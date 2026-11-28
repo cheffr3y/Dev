@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { commandActions, type CommandAction } from "@/lib/navigation/command-actions";
+import { navFor } from "@/lib/navigation/nav";
 
 type Recipe = { id: string; name: string; category: string; station: string | null };
 type Item = { id: string; name: string; unit: string };
-type Result = CommandAction | { kind: "recipe" | "item"; id: string; name: string; meta: string; href: string };
+type Result = CommandAction | { kind: "recipe" | "item" | "page"; id: string; name: string; meta: string; href: string };
 const LIMIT = 6;
 
-export function CommandSearch({ recipes, items, role }: { recipes: Recipe[]; items: Item[]; role: "ADMIN" | "MANAGER" | "STAFF" }) {
+// Recipes and ingredients are searched on the server as you type (roadmap 3.8); pages and actions are local.
+export function CommandSearch({ role }: { role: "ADMIN" | "MANAGER" | "STAFF" }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -22,6 +24,22 @@ export function CommandSearch({ recipes, items, role }: { recipes: Recipe[]; ite
   const dialogRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const downloadRef = useRef(false);
+  const [found, setFound] = useState<{ query: string; recipes: Recipe[]; items: Item[] }>({ query: "", recipes: [], items: [] });
+  const pages = useMemo(() => navFor(role).flatMap(group => group.pages.map(page => ({ kind: "page" as const, id: page.href, name: page.label,
+    meta: group.label === page.label ? "Page" : `${group.label} page`, href: page.href }))), [role]);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (!open || !q) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(`/api/search?${new URLSearchParams({ q })}`, { signal: controller.signal })
+        .then(response => response.ok ? response.json() : { recipes: [], items: [] })
+        .then(result => setFound({ query: q, recipes: result.recipes ?? [], items: result.items ?? [] }))
+        .catch(() => {});
+    }, 150);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [query, open]);
 
   const openPalette = useCallback(() => {
     setQuery("");
@@ -59,8 +77,12 @@ export function CommandSearch({ recipes, items, role }: { recipes: Recipe[]; ite
     const normalize = (text: string) => text.toLowerCase().replace(/[’‘]/g, "'");
     const tokens = normalize(query.trim()).split(/\s+/).filter(Boolean);
     const matches = (text: string) => tokens.every(token => normalize(text).includes(token));
+    // Server results only count for the query they were fetched for.
+    const fresh = found.query === query.trim();
+    const recipes = fresh ? found.recipes : [], items = fresh ? found.items : [];
     const groups: Array<{ name: string; results: Result[] }> = [
       { name: "Actions", results: actions.filter(action => matches(`${action.name} ${action.meta} ${action.keywords}`)) },
+      { name: "Pages", results: tokens.length ? pages.filter(page => matches(`${page.name} ${page.meta}`)).slice(0, LIMIT) : [] },
       { name: "Recipes", results: recipes.filter(recipe => matches(`${recipe.name} ${recipe.category} ${recipe.station ?? ""}`)).slice(0, LIMIT).map(recipe => ({
         kind: "recipe", id: recipe.id, name: recipe.name,
         meta: recipe.station ? `${recipe.category} · ${recipe.station}` : recipe.category, href: `/recipes?${new URLSearchParams({ inspect: `recipe:${recipe.id}` })}`,
@@ -70,7 +92,7 @@ export function CommandSearch({ recipes, items, role }: { recipes: Recipe[]; ite
       })) },
     ];
     return { groups, flat: groups.flatMap(group => group.results) };
-  }, [query, recipes, items, actions]);
+  }, [query, found, actions, pages]);
 
   const selected = Math.min(active, Math.max(0, flat.length - 1));
   useEffect(() => {
@@ -162,7 +184,7 @@ export function CommandSearch({ recipes, items, role }: { recipes: Recipe[]; ite
               {group.results.map((result, index) => <button key={`${result.kind}-${result.id}`} id={`command-${result.kind}-${result.id}`} type="button" role="option" aria-selected={offset + index === selected} disabled={busy}
                 onFocus={() => setActive(offset + index)} onClick={() => { void go(result); }}
                 className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left disabled:opacity-50 ${offset + index === selected ? "bg-stone" : "hover:bg-stone"}`}>
-                <span className="flex min-w-0 items-center gap-3"><span aria-hidden="true" className="text-xs text-zinc-500">{result.kind === "action" ? "↗" : result.kind === "recipe" ? "R" : "I"}</span><span className="text-sm font-medium text-ink">{result.name}</span></span>
+                <span className="flex min-w-0 items-center gap-3"><span aria-hidden="true" className="text-xs text-zinc-500">{result.kind === "action" ? "↗" : result.kind === "page" ? "→" : result.kind === "recipe" ? "R" : "I"}</span><span className="text-sm font-medium text-ink">{result.name}</span></span>
                 <span className="shrink-0 text-xs text-zinc-500">{result.meta}</span>
               </button>)}
             </div>;

@@ -18,15 +18,8 @@ const ROLE_LABEL: Record<string, string> = {
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePrepUser();
-  const [recipes, items, cleanupCount, venueScope] = await Promise.all([
-    prisma.recipe.findMany({
-      select: { id: true, name: true, category: true, station: true },
-      orderBy: { name: "asc" },
-    }),
-    prisma.item.findMany({
-      select: { id: true, name: true, unit: true },
-      orderBy: { name: "asc" },
-    }),
+  // The search box queries /api/search as you type; the shell no longer loads the whole catalog.
+  const [cleanupCount, venueScope] = await Promise.all([
     prisma.item.count({ where: cleanupBadgeWhere() }),
     getActiveVenue(user.homeVenueId),
   ]);
@@ -46,7 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <ShallotMark className="h-6 w-6" />
               <Wordmark className="hidden text-lg leading-none min-[420px]:inline" />
             </span>
-            <CommandSearch recipes={recipes} items={items} role={user.role} />
+            <CommandSearch role={user.role} />
           </div>
           <div className="flex items-center gap-3 md:gap-4">
             <VenueSwitcher venues={venueOptions} activeId={venueScope.active?.id ?? null} />
