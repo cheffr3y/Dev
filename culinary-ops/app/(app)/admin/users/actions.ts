@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db/prisma";
@@ -66,10 +68,43 @@ export async function updateUser(formData: FormData) {
   revalidatePath("/admin/users");
 }
 
+const backToUsers = (message: { notice?: string; error?: string }) =>
+  redirect(`/admin/users?${new URLSearchParams(message as Record<string, string>)}`);
+
+/** Deactivating keeps every record this person made; they are signed out on their next click. */
+export async function deactivateUser(formData: FormData) {
+  const me = await requireRole("ADMIN");
+  const id = String(formData.get("id"));
+  if (id === me.id) backToUsers({ error: "You cannot deactivate your own account." });
+  const user = await prisma.user.update({ where: { id }, data: { deactivatedAt: new Date() }, select: { name: true } });
+  revalidatePath("/admin/users");
+  backToUsers({ notice: `${user.name} is deactivated and can no longer sign in. Their history is kept.` });
+}
+
+export async function reactivateUser(formData: FormData) {
+  await requireRole("ADMIN");
+  const id = String(formData.get("id"));
+  const user = await prisma.user.update({ where: { id }, data: { deactivatedAt: null }, select: { name: true } });
+  revalidatePath("/admin/users");
+  backToUsers({ notice: `${user.name} can sign in again.` });
+}
+
+/** Only accounts with no recorded work can be deleted; the database protects everyone else's history. */
 export async function deleteUser(formData: FormData) {
   const me = await requireRole("ADMIN");
   const id = String(formData.get("id"));
-  if (id === me.id) throw new Error("You cannot delete your own account.");
-  await prisma.user.delete({ where: { id } });
+  if (id === me.id) backToUsers({ error: "You cannot delete your own account." });
+  let name = "";
+  try {
+    name = (await prisma.user.delete({ where: { id }, select: { name: true } })).name;
+  } catch (error) {
+    // Restrict/foreign-key refusals mean this person has prep, production or audit history.
+    const known = error instanceof Prisma.PrismaClientKnownRequestError && (error.code === "P2003" || error.code === "P2014");
+    const restrict = error instanceof Prisma.PrismaClientUnknownRequestError && /23001|23503|foreign key/i.test(error.message);
+    if (!known && !restrict) throw error;
+    const user = await prisma.user.findUnique({ where: { id }, select: { name: true } });
+    backToUsers({ error: `${user?.name ?? "This person"} has recorded work (prep orders, production or audits), so they can't be deleted. Deactivate them instead — their history stays and they can no longer sign in.` });
+  }
   revalidatePath("/admin/users");
+  backToUsers({ notice: `${name} was deleted.` });
 }

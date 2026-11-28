@@ -3,14 +3,14 @@ import { cache } from "react";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
 
-import { resolveCurrentUser, type CurrentUser } from "./current-user";
+import { resolveCurrentUser, type CurrentUser, type StoredUser } from "./current-user";
 
 export type AppUser = CurrentUser;
 
 // One database read per request, however many helpers ask for the user.
-const loadUser = cache((id: string): Promise<AppUser | null> => prisma.user.findUnique({
+const loadUser = cache((id: string): Promise<StoredUser | null> => prisma.user.findUnique({
   where: { id },
-  select: { id: true, name: true, email: true, role: true, homeVenueId: true },
+  select: { id: true, name: true, email: true, role: true, homeVenueId: true, deactivatedAt: true },
 }));
 
 export async function getCurrentUser(): Promise<AppUser | null> {
@@ -18,7 +18,7 @@ export async function getCurrentUser(): Promise<AppUser | null> {
   return resolveCurrentUser(session?.user, loadUser);
 }
 
-/** Signed in with a cookie, but the account is gone: clear the cookie, then log in again. */
+/** Signed in with a cookie, but the account is gone or deactivated: clear the cookie, then log in again. */
 export const SESSION_ENDED_PATH = "/session-ended";
 
 async function redirectSignedOut(): Promise<never> {

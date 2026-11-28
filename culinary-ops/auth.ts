@@ -32,7 +32,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           console.error("[auth] Unable to query the user database", error);
           throw new SignInServiceUnavailable();
         }
-        if (!user) return null;
+        if (!user || user.deactivatedAt) return null;
         const ok = await bcrypt.compare(password, user.passwordHash);
         if (!ok) return null;
         return {

@@ -23,6 +23,7 @@ How to use it:
 - **Never claim allergen-free or vegan without data.** Unknown prints "not recorded", never blank.
 - **Home venue for the chef: The Station.**
 - **Keep the brand.** Aubergine, porcelain, paprika, Fraunces / Inter / IBM Plex Mono, and the shallot divider as the house print accent.
+- **The app is angryshallot, at angryshallot.com** (Jeff owns the domain, 2026-11-28). Move off `foxtownhq.thecatmeows.com` once Phases 1–3 are done (D.1).
 
 ---
 
@@ -84,6 +85,15 @@ Goal: the same recipe, ingredient and event tell the same story on every screen.
 
 ---
 
+## Domain move — angryshallot.com (after Phases 1–3)
+
+Jeff, 2026-11-28: fix the app up first, then move it to its own domain.
+
+| ID | Status | Item | Start from | Done when |
+|---|---|---|---|---|
+| D.0 | ⬜ | **Check printed QR codes now.** The repo's deploy file sets `APP_BASE_URL=https://angryshallot.com`, which isn't hosted yet. If the live app uses it, QR codes printed since ~Nov 25 point nowhere. Scan one recent packet; if it fails, set `APP_BASE_URL` in DigitalOcean to the current address until the move. | `.do/app.yaml`, `components/ProductionJobQr.tsx` | A freshly printed QR code opens the right page on a phone. |
+| D.1 | ⏸ | **Move the app to angryshallot.com.** Add the domain in DigitalOcean (Settings → Domains) and the DNS records at the registrar; set `AUTH_URL` and `APP_BASE_URL` to `https://angryshallot.com`; keep `foxtownhq.thecatmeows.com` forwarding to the new address for months, because already-printed QR codes use it. Everyone signs in once more after the switch. | `.do/app.yaml`, DigitalOcean dashboard, domain registrar | Both addresses open the app; old QR codes still work; login works on the new address. Waiting on Phases 1–3. |
+
 ## Phase 4 — Connect the planning modules (next release, 1–3 months)
 
 Goal: plan once, prep once, buy once.
@@ -141,9 +151,11 @@ Goal: plan once, prep once, buy once.
 5. Does Cleanup stay in the top-level sidebar?
 6. Upgrade the server size? (1.7)
 7. Which POS system, if any?
+8. When to move to angryshallot.com (D.1) — planned for after Phases 1–3.
 
 ## Change log
 
+- **2026-11-28** — Added the domain move to angryshallot.com (D.0 QR check now, D.1 after Phases 1–3).
 - **2026-11-28** — 1.2 done (database-checked roles). 1.3 done: Inventory and Order Guide pages retired at Jeff's request; README's separate roadmap list removed.
 - **2026-11-28** — CI found two more app bugs (older-browser invoice reading, sidebar Escape); both fixed.
 - **2026-11-28** — 1.1 started: CI workflow, 4 browser tests repaired, 2 app bugs fixed; 1.8 added for the remaining stale suites.
