@@ -64,26 +64,17 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
   };
   const plan = buildDayPlan([party], recipeRows);
 
-  // Purchasing metadata + venue inventory hint for every item on the list.
+  // Purchasing metadata for every item on the list. (The retired venue Inventory
+  // page no longer feeds an on-hand hint; festival counts below are the source.)
   const itemIds = plan.shoppingList.categories.flatMap((c) => c.items.map((i) => i.itemId));
-  const [items, venueInventory] = await Promise.all([
-    itemIds.length
-      ? prisma.item.findMany({ where: { id: { in: itemIds } }, select: festivalItemMetaSelect })
-      : Promise.resolve([]),
-    festival.venueId && itemIds.length
-      ? prisma.inventoryItem.findMany({
-          where: { venueId: festival.venueId, itemId: { in: itemIds } },
-          select: { itemId: true, quantity: true, unit: true, venue: { select: { name: true } } },
-        })
-      : Promise.resolve([]),
-  ]);
+  const items = itemIds.length
+    ? await prisma.item.findMany({ where: { id: { in: itemIds } }, select: festivalItemMetaSelect })
+    : [];
 
   const itemMeta = new Map<string, FestivalItemMeta>(items.map((i) => [i.id, i]));
   const onHandMap = new Map<string, OnHandEntry>(
     festival.onHand.map((oh) => [oh.itemId, { quantity: oh.quantity, unit: oh.unit }]),
   );
-  const venueHint = new Map(venueInventory.map((vi) => [vi.itemId, vi]));
-  const venueName = venueInventory[0]?.venue.name;
 
   const guide = buildFestivalOrderGuide(
     plan.shoppingList,
@@ -152,7 +143,6 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
                     <th className="px-4 py-2 font-medium">Item</th>
                     <th className="px-3 py-2 text-right font-medium">Need</th>
                     <th className="px-3 py-2 text-right font-medium">Raw (÷ yield)</th>
-                    {venueName && <th className="px-3 py-2 text-right font-medium no-print">@ {venueName}</th>}
                     <th className="px-3 py-2 text-right font-medium">On Hand</th>
                     <th className="px-3 py-2 text-right font-medium">Net</th>
                     <th className="px-3 py-2 text-right font-medium">Packs</th>
@@ -163,7 +153,6 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
                 <tbody className="divide-y divide-zinc-100">
                   {group.rows.map((r) => {
                     const meta = itemMeta.get(r.itemId);
-                    const hint = venueHint.get(r.itemId);
                     const savedOnHand = onHandById.get(r.itemId);
                     return (
                       <tr key={r.itemId} className="align-top">
@@ -224,11 +213,6 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
                             <span className="ml-1 text-xs text-zinc-400">÷{num(meta.yieldFactor)}</span>
                           )}
                         </td>
-                        {venueName && (
-                          <td className={`px-3 py-2 text-right text-xs no-print ${CALC_CELL}`}>
-                            {hint ? `${num(hint.quantity)} ${unitLabel(hint.unit)}` : "—"}
-                          </td>
-                        )}
                         <td className="px-3 py-2 text-right">
                           {canEdit ? (
                             <form action={upsertFestivalOnHand} className="inline-flex items-center justify-end gap-1">
@@ -265,7 +249,7 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
                 </tbody>
                 <tfoot>
                   <tr className="border-t border-zinc-200 bg-zinc-50 font-medium">
-                    <td className="px-4 py-2 text-zinc-700" colSpan={venueName ? 8 : 7}>
+                    <td className="px-4 py-2 text-zinc-700" colSpan={7}>
                       {group.vendorName} subtotal
                     </td>
                     <td className="px-3 py-2 text-right text-zinc-900">{money(group.subtotal)}</td>

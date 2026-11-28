@@ -1159,17 +1159,17 @@ test("inline catalog edits preserve unrelated fields, freshness and concurrent c
   assert.equal((await saveWorkspaceCell(prisma, admin, edit("packQty", 40, "5"))).ok, false);
 });
 
-test("inline edits check current database roles and keep guide units separate from catalog units", async () => {
+test("inline edits check current database roles; retired order-guide lines are no longer editable", async () => {
   const { saveWorkspaceCell } = await import("../workspace/workspace-editing");
-  const ingredient = await prisma.item.create({ data: { name: "Inline guide fixture", unit: "lb", unitCost: 4 } });
-  const guide = await prisma.orderGuide.create({ data: { name: "Inline guide", venueId: venueA, lines: { create: { itemId: ingredient.id, par: 16, unit: "oz" } } }, include: { lines: true } });
-  const edit = { entity: "guideLine", id: guide.lines[0].id, field: "par", expected: 16, value: "32" };
+  const ingredient = await prisma.item.create({ data: { name: "Inline edit fixture", unit: "lb", unitCost: 4 } });
+  const edit = { entity: "item", id: ingredient.id, field: "unitCost", expected: 4, value: "5" };
   assert.equal((await saveWorkspaceCell(prisma, staff, edit)).ok, false);
-  assert.deepEqual(await saveWorkspaceCell(prisma, chefManager, edit), { ok: true, value: 32 });
-  assert.equal((await prisma.item.findUniqueOrThrow({ where: { id: ingredient.id } })).unit, "lb");
-  assert.equal((await prisma.orderGuideLine.findUniqueOrThrow({ where: { id: edit.id } })).unit, "oz");
+  assert.deepEqual(await saveWorkspaceCell(prisma, chefManager, edit), { ok: true, value: 5 });
+  const guide = await prisma.orderGuide.create({ data: { name: "Retired guide", venueId: venueA, lines: { create: { itemId: ingredient.id, par: 16, unit: "oz" } } }, include: { lines: true } });
+  assert.equal((await saveWorkspaceCell(prisma, chefManager, { entity: "guideLine", id: guide.lines[0].id, field: "par", expected: 16, value: "32" })).ok, false);
+  assert.equal((await prisma.orderGuideLine.findUniqueOrThrow({ where: { id: guide.lines[0].id } })).par, 16, "Retired order-guide data is kept unchanged");
   const demoted = await prisma.user.create({ data: { name: "Demoted editor", email: `demoted-${key()}@local.test`, passwordHash: "unused", role: "STAFF" } });
-  assert.equal((await saveWorkspaceCell(prisma, demoted.id, { entity: "item", id: ingredient.id, field: "unitCost", expected: 4, value: "9" })).ok, false);
+  assert.equal((await saveWorkspaceCell(prisma, demoted.id, { entity: "item", id: ingredient.id, field: "unitCost", expected: 5, value: "9" })).ok, false);
 });
 
 test("inspector yield edits record one audit change, preserve batches and deduplicate retries", async () => {

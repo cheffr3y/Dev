@@ -6,10 +6,8 @@ import { saveWorkspaceCell } from "@/lib/workspace/workspace-editing";
 import { buildCostMap } from "@/lib/recipes/costing";
 import { effectiveAllergens } from "@/lib/recipes/allergens";
 
-async function actor() {
-  const session = await getCurrentUser();
-  return session ? prisma.user.findUnique({ where: { id: session.id }, select: { id: true, role: true } }) : null;
-}
+// getCurrentUser reads the current role from the database.
+const actor = getCurrentUser;
 export async function PATCH(request: Request) {
   const user = await actor();
   if (!user) return NextResponse.json({ ok: false, error: "Sign in again before saving." }, { status: 401 });

@@ -1,11 +1,10 @@
 # Faster catalog and recipe editing
 
-Managers and admins can edit catalog cells in **Ingredients** and **Order Guides**. Staff retain read-only access.
+Managers and admins can edit catalog cells in **Ingredients**. Staff retain read-only access.
 
 - Click a price, cost unit, vendor, item number, GCODE, or pack size to edit it. Tab and Shift+Tab move between cells; Enter and Shift+Enter move down/up the same column. Arrow keys move between adjacent cells; horizontal arrows preserve caret editing until the text edge, or navigate immediately when the whole value is selected. Vendor lists retain native arrow selection; Alt+arrows navigate out of the list. Leaving a changed cell saves it. Escape restores the last saved value.
 - A small pending indicator and a green check/border flash confirm save progress and persistence. Failed edits keep your entry and show a retry control. If another person changed the same field, choose **Use latest** or explicitly retry your edit. Changes to other fields are preserved.
 - Price is per cost unit. Pack size is descriptive; structured pack quantities and yield factors remain in the full ingredient editor. Catalog changes apply wherever that ingredient is used.
-- Order Guide totals update immediately when a valid cell is committed, while its save runs in the background. Errors roll the estimate back to the last known server value and retain the typed draft for retry. Par and order unit apply only to that guide. Stock and price quantities are converted between compatible units. Incompatible units or missing prices produce a partial total with a visible warning.
 
 ## Daily prep keyboard entry
 

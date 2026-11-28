@@ -23,7 +23,6 @@ try {
   const vendor = await db.vendor.create({ data: { name: "Workspace Vendor" } });
   const ingredients = await Promise.all(["A", "B"].map(letter => db.item.create({ data: { name: `Workspace Butter ${letter}`, category: "Dairy", unit: "lb", unitCost: 8, vendorId: vendor.id, packQty: 40, packUnit: "lb", allergens: "milk", priceUpdatedAt: new Date("2026-01-01") } })));
   const [a, b] = ingredients;
-  const guide = await db.orderGuide.create({ data: { name: "Workspace guide", venueId: "clipboard-venue", lines: { create: ingredients.map((item, index) => ({ itemId: item.id, par: index ? 0 : 32, unit: "oz" })) } } });
   await db.inventoryItem.create({ data: { venueId: "clipboard-venue", itemId: a.id, quantity: 1, unit: "lb" } });
   const keyboardItems = await Promise.all(Array.from({ length: 10 }, (_, i) => db.item.create({ data: { name: `Keyboard test ingredient ${String(i + 1).padStart(2, "0")}`, unit: "lb", unitCost: 1 } })));
   const keyboardRecipe = await db.recipe.create({ data: { name: "Keyboard entry recipe", prodCode: "KEYBOARD", yieldQty: 1, yieldUnit: "each" } });
@@ -87,48 +86,7 @@ try {
   await admin.screenshot({ path: `${output}/items-grid.png`, fullPage: true });
   console.log("Inline grid keyboard navigation, validation, conflicts, lost-response retry, vendor changes and metadata preservation passed.");
 
-  await admin.goto(`${base}/order-guides/${guide.id}`);
-  assert.equal(await admin.getByLabel("Estimated order total", { exact: true }).textContent(), "$16.00");
-  await cost(admin, a.name).fill("20"); await cost(admin, a.name).press("Tab"); await saved(admin);
-  assert.equal(await admin.getByLabel("Estimated order total", { exact: true }).textContent(), "$20.00");
-  const par = admin.getByLabel(`Par for ${a.name}`, { exact: true });
-  // Estimates update while the server is deliberately held; a second cell stays usable.
-  let release;
-  const gate = new Promise(resolve => { release = resolve; });
-  await admin.route("**/api/workspace", async route => {
-    if (route.request().method() === "PATCH") await gate;
-    await route.continue();
-  });
-  await par.fill("48"); await par.press("Enter");
-  assert.equal(await admin.getByLabel(`Par for ${b.name}`, { exact: true }).evaluate(el => el === document.activeElement), true);
-  assert.equal(await admin.getByLabel("Estimated order total", { exact: true }).textContent(), "$40.00");
-  assert.equal((await db.orderGuideLine.findFirstOrThrow({ where: { orderGuideId: guide.id, itemId: a.id } })).par, 32);
-  await admin.getByLabel(`Par for ${b.name}`, { exact: true }).fill("8");
-  await admin.keyboard.press("ArrowRight");
-  assert.equal(await admin.getByLabel(`Order unit for ${b.name}`, { exact: true }).evaluate(el => el === document.activeElement), true);
-  assert.equal(await admin.getByLabel("Estimated order total", { exact: true }).textContent(), "$44.00", "Independent pending edits must both contribute to the estimate");
-  await admin.keyboard.press("ArrowLeft");
-  assert.equal(await admin.getByLabel(`Par for ${b.name}`, { exact: true }).evaluate(el => el === document.activeElement), true, "Mixed catalog/guide IDs must navigate as one row");
-  release(); await saved(admin); await admin.unroute("**/api/workspace");
-  await admin.getByLabel(`Par for ${b.name}`, { exact: true }).fill("0");
-  await admin.getByLabel(`Par for ${b.name}`, { exact: true }).press("Enter"); await saved(admin);
-  assert.equal(await admin.getByLabel("Estimated order total", { exact: true }).textContent(), "$40.00");
-  await admin.route("**/api/workspace", async route => {
-    if (route.request().method() === "PATCH") await route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ ok: false, current: 48, error: "Someone changed this par." }) });
-    else await route.continue();
-  });
-  await par.fill("64"); await par.press("ArrowDown");
-  await admin.getByRole("alert").filter({ hasText: "Someone changed this par" }).waitFor();
-  assert.equal(await par.inputValue(), "64", "Rejected draft must remain available to retry");
-  assert.equal(await admin.getByLabel("Estimated order total", { exact: true }).textContent(), "$40.00", "Rejected optimistic estimates must roll back");
-  await admin.getByRole("button", { name: "Use latest", exact: true }).click();
-  await admin.unroute("**/api/workspace");
-  await admin.getByLabel(`Order unit for ${a.name}`, { exact: true }).fill("each"); await admin.getByLabel(`Order unit for ${a.name}`, { exact: true }).press("Tab"); await saved(admin);
-  await admin.getByText("Check units", { exact: true }).first().waitFor(); assert.match(await admin.locator("tfoot").textContent(), /partial/);
-  await admin.getByLabel(`Order unit for ${a.name}`, { exact: true }).fill("oz"); await admin.getByLabel(`Order unit for ${a.name}`, { exact: true }).press("Tab"); await saved(admin);
-  await admin.screenshot({ path: `${output}/order-guide-grid.png`, fullPage: true });
-  await admin.emulateMedia({ media: "print" }); assert.equal(await cost(admin, a.name).isVisible(), false); assert.equal(await admin.locator("thead th:visible").count(), 6); assert.equal(await admin.locator("tfoot tr:visible td").count(), 2); await admin.emulateMedia({ media: "screen" });
-
+  // (The Order Guides grid was retired in roadmap 1.3; its checks were removed.)
   await admin.goto(`${base}/recipes/${keyboardRecipe.id}`);
   for (let i = 0; i < keyboardItems.length; i++) {
     const form = admin.getByRole("form", { name: "Add recipe ingredients" }); const picker = form.getByRole("combobox", { name: "Add ingredient", exact: true });
@@ -144,7 +102,7 @@ try {
   }
   const entered = await db.recipeItem.findMany({ where: { recipeId: keyboardRecipe.id }, orderBy: { sortOrder: "asc" } }); assert.deepEqual(entered.map(line => line.quantity), [1,2,3,4,5,6,7,8,9,10]);
   assert.equal(new Set(entered.map(line => line.itemId)).size, 10);
-  console.log("Order guide unit-aware estimates and print controls, plus ten consecutive ingredients entered without mouse input, passed.");
+  console.log("Ten consecutive ingredients entered without mouse input passed.");
 
   await admin.goto(`${base}/menus/clipboard-menu`);
   const dish = admin.getByRole("link", { name: "Clipboard Nested Dish", exact: true }).first();
