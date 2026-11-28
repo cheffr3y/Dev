@@ -142,7 +142,8 @@ function NavEntry({ group, flyout, activeHref, children }: {
 function GroupLink({ group, active, collapsed, onNavigate, badge }: {
   group: NavGroup; active: boolean; collapsed: boolean; onNavigate?: () => void; badge: number;
 }) {
-  const label = badge ? `${group.label}, ${badge} to review` : group.label;
+  // Cleanup's badge: ingredients used in recipes that need a label check or a price (cleanupBadgeWhere).
+  const label = badge ? (group.key === "cleanup" ? `${group.label}: ${badge} ingredients used in recipes need a label check or a price` : `${group.label}, ${badge} to review`) : group.label;
   return (
     <Link
       href={group.pages[0].href}
@@ -162,7 +163,7 @@ function GroupLink({ group, active, collapsed, onNavigate, badge }: {
         {collapsed && badge > 0 && <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-paprika" aria-hidden />}
       </span>
       <span className={collapsed ? "sr-only" : "flex-1 whitespace-nowrap"}>{group.label}</span>
-      {!collapsed && badge > 0 && <span aria-hidden className="rounded-full bg-paprika/90 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">{badge > 999 ? "999+" : badge}</span>}
+      {!collapsed && badge > 0 && <span aria-hidden title={label} className="rounded-full bg-paprika/90 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">{badge > 999 ? "999+" : badge}</span>}
     </Link>
   );
 }

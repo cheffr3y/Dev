@@ -9,6 +9,8 @@ import { businessDate } from "@/lib/prep/prep-dates";
 import { pct } from "@/lib/recipes/costing";
 import { Badge, Card, CardHeader, LinkButton, PageHeader } from "@/components/ui";
 import { guestLabel } from "@/lib/banquets/guest-count";
+import { prisma } from "@/lib/db/prisma";
+import { cleanupBadgeWhere } from "@/lib/cleanup/cleanup-badge";
 
 export default async function DashboardPage() {
   const user = await requirePrepUser();
@@ -16,6 +18,7 @@ export default async function DashboardPage() {
   const admin = user.role === "ADMIN";
   const pulse = await loadMorningPulse(active?.id ?? null, admin);
   const { integrity, margins, queue, dates } = pulse;
+  const cleanupCount = await prisma.item.count({ where: cleanupBadgeWhere() });
   const split = queue ? splitCloseoutQueue(queue, dates.day) : null;
   const transfersOpen = split ? split.current.reduce((sum, row) => sum + row.transfers, 0) : 0;
   const load = [
@@ -76,8 +79,8 @@ export default async function DashboardPage() {
           <CardHeader><h2>Costing & price integrity</h2></CardHeader>
           <div className="space-y-4 p-4">
             <div className="flex items-center justify-between gap-3">
-              <p><strong className="text-3xl tabular-nums text-ink">{integrity.total}</strong><span className="ml-2 text-sm text-zinc-500">ingredients need attention</span></p>
-              <Badge color={integrity.total ? "amber" : "green"}>{integrity.total ? "Review needed" : "Complete"}</Badge>
+              <p><strong className="text-3xl tabular-nums text-ink">{integrity.total}</strong><span className="ml-2 text-sm text-zinc-500">{integrity.total === 1 ? "ingredient is" : "ingredients are"} missing a price, unit or vendor</span></p>
+              <Badge color={integrity.total ? "amber" : "green"}>{integrity.total ? "Review needed" : "Prices, units & vendors set"}</Badge>
             </div>
             <dl className="grid grid-cols-3 gap-3 text-xs text-zinc-500">
               <div><dt>Missing cost</dt><dd className="mt-1 text-lg tabular-nums text-ink">{integrity.missingCost}</dd></div>
@@ -86,6 +89,7 @@ export default async function DashboardPage() {
             </dl>
             <p className="text-xs text-zinc-500">Company-wide · {integrity.inUse} ingredients used in recipes, custom menus or festival counts. Each ingredient counts once in the total.</p>
             <LinkButton href={hasRole(user, "MANAGER") ? "/items/cleanup#price-integrity" : "/items?flag=integrity"} variant="secondary">Review ingredient integrity →</LinkButton>
+            {cleanupCount > 0 && <p className="text-xs text-zinc-500">Separately, {cleanupCount} {cleanupCount === 1 ? "ingredient" : "ingredients"} used in recipes {cleanupCount === 1 ? "needs" : "need"} a label check or a price — the number on the <Link href="/cleanup" className="underline">Cleanup</Link> badge.</p>}
           </div>
         </Card>
 

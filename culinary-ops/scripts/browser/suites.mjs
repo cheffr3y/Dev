@@ -11,6 +11,7 @@ export const suites = {
   "invoice-quick-create": "prep_workflow_test",
   "venue-switcher": "prep_workflow_test",
   "cost-completeness": "prep_workflow_test",
+  "command-search": "prep_workflow_test",
   "schedule-editor": "prep_workflow_test",
   "style-cascade": "prep_workflow_test",
   smoking: "prep_workflow_test",

@@ -42,6 +42,10 @@ try {
   await admin.getByText("50.0%", { exact: true }).waitFor();
   await admin.getByText("1 dish needs price", { exact: false }).waitFor();
   await admin.screenshot({ path: `${output}/dashboard-desktop.png`, fullPage: true });
+  // Roadmap 3.4: Today's label-check note and the sidebar Cleanup badge report the same count.
+  const badgeLabel = await admin.locator("aside").getByRole("link", { name: /^Cleanup: \d+ ingredients/ }).getAttribute("aria-label");
+  const badgeCount = Number(badgeLabel.match(/Cleanup: (\d+)/)[1]);
+  assert.match(await admin.locator("main").innerText(), new RegExp(`Separately, ${badgeCount} ingredients? used in recipes`));
   await admin.getByRole("link", { name: "Review ingredient integrity" }).click();
   await admin.waitForURL(/items\/cleanup#price-integrity/);
   const integrity = admin.locator("#price-integrity");
