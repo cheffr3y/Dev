@@ -6,7 +6,7 @@
 > paprika / olive / porcelain palette, Fraunces + Inter type) lives in
 > `app/styles/tokens.css`, `components/Brand.tsx`, and `app/icon.svg`.
 
-A single operational hub for multi-venue culinary teams: standardized **recipes & builds** with live costing, per-venue **inventory** with par levels, vendor **order guides** that compute what to buy, and **event planning** with auto-generated prep and shopping lists.
+A single operational hub for multi-venue culinary teams: standardized **recipes & builds** with live costing, purchasing lists with on-hand counts, invoice review, and **event planning** with auto-generated prep and shopping lists.
 
 Built with Next.js (App Router), TypeScript, Prisma, and PostgreSQL. Role-based login (Admin / Manager / Staff) is included.
 
@@ -19,8 +19,6 @@ Built with Next.js (App Router), TypeScript, Prisma, and PostgreSQL. Role-based 
 | **Dashboard** | Morning Pulse: in-use ingredient integrity, seven-day event/banquet load, admin closeout queue, and active-menu margin exceptions for your venue. |
 | **Recipes & Builds** | Standardized recipes with ingredients, method, yield, menu price → automatic **batch cost, cost per yield unit, and food-cost %** (color-coded against targets). |
 | **Ingredients** | Shared ingredient list with allergen tags, unit cost, pack size, category, and vendor. Recipes inherit allergens and costing from here. |
-| **Inventory** | Per-venue on-hand counts vs. par levels, low-stock highlighting, and inventory value. |
-| **Order Guides** | Per-venue / per-vendor order sheets. Computes **order quantity = par − on-hand** and an estimated order total. Print-friendly. |
 | **Events** | Plan events with a menu of recipes scaled to servings. Rolls up estimated food cost and a single **aggregated prep & shopping list** across all dishes. Print-friendly. |
 | **Festivals** | Forecast sales from attendance and menu mix, scale recipes and nested sub-recipes, build prep/order guides, and produce a live **proposal P&L** with labor, fees, event expenses, break-even revenue, and target-margin pricing. **Print Packet** combines proposed menu costing, allergens, scaled recipes, and a prep pull list. |
 | **Custom Menus** | One-off menus for a single occasion (internal events, pop-ups, tastings). Add saved recipes, sub-recipes or raw ingredients (e.g. buns) by portion per guest or fixed total; see food cost per guest and food cost %. Prints a **full packet** (menu with descriptions, costing rollup, allergen grid, scaled recipes, pull list) or a **kitchen / client copy** with no dollars. See [custom menus](docs/custom-menus.md). |
@@ -47,11 +45,13 @@ Chunk 9 implements a **smoking program** with multi-product runs, thermometer ph
 Use **⌘K / Ctrl+K** to search recipes/ingredients or run actions: print this week’s banquet packet, download week-to-date prep accounting (Sunday through today), open daily closeout/prep, review duplicate ingredients, or create a recipe. Actions follow existing role permissions; closeout and accounting are admin-only.
 
 ### Roles
-- **Staff** — view everything, take inventory counts.
-- **Manager** — all of the above plus manage recipes, ingredients, vendors, order guides, events, and venues.
+- **Staff** — view everything.
+- **Manager** — all of the above plus manage recipes, ingredients, vendors, events, and venues.
 - **Admin** — full access including user management.
 
-The **active venue** selector in the header scopes the Inventory and Order Guide views; recipes and ingredients are shared company-wide.
+Roles are read from the database on every request, so a role change or removed account takes effect on the user's next click. Inventory is kept by the accounting team outside this app; the old Inventory and Order Guide pages are retired (their data is kept). Menu rollouts still generate their own vendor order guide.
+
+Today, Schedule and Monthly Tracker use your home venue (a visible venue switcher is roadmap item 2.1); recipes and ingredients are shared company-wide.
 
 ---
 
@@ -198,14 +198,8 @@ venues, and users? See **[MIGRATION.md](./MIGRATION.md)** for the full cutover
 runbook. The data migration is automated (`npm run db:migrate-legacy`), reads the
 old database read-only, and leaves it intact as your backup.
 
-## Roadmap ideas
-- Sub-recipes (a build used as an ingredient in another build).
-- Density-based volume↔weight conversion per item (e.g. cups of flour from an item costed per lb).
-- Inventory count sessions with history and variance reporting.
-- Convert an order guide into a placed order + receiving workflow.
-- Per-venue recipe availability and pricing.
-- CSV import/export and vendor catalog sync.
-- Photo uploads for recipes.
+## Roadmap
+All planned work lives in [ROADMAP.md](ROADMAP.md).
 
 ### Prep workflow verification
 

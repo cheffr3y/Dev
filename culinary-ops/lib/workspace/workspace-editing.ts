@@ -11,7 +11,7 @@ export async function saveWorkspaceCell(db: PrismaClient, actorId: string, input
     return await db.$transaction(async tx => {
       const actor = await tx.user.findUnique({ where: { id: actorId } });
       if (!actor || !["ADMIN", "MANAGER"].includes(actor.role)) return { ok: false, error: "Manager access is required to edit." };
-      const row = edit.entity === "item" ? await tx.item.findUnique({ where: { id: edit.id } }) : edit.entity === "recipe" ? await tx.recipe.findUnique({ where: { id: edit.id } }) : await tx.orderGuideLine.findUnique({ where: { id: edit.id } });
+      const row = edit.entity === "item" ? await tx.item.findUnique({ where: { id: edit.id } }) : await tx.recipe.findUnique({ where: { id: edit.id } });
       if (!row) return { ok: false, error: "This record was removed. Refresh the page." };
       const current = (row as unknown as Record<string, string | number | null>)[edit.field];
       // A retry after a lost response must not overwrite or duplicate an audit entry.
@@ -21,8 +21,6 @@ export async function saveWorkspaceCell(db: PrismaClient, actorId: string, input
         if (edit.field === "unit" && "measurementReviewedAt" in row && row.measurementReviewedAt) return {ok:false,error:"Use the ingredient measurement review to change its cost unit."};
         if (edit.field === "vendorId" && value && !await tx.vendor.findUnique({ where: { id: String(value) } })) return { ok: false, error: "That vendor no longer exists." };
         await tx.item.update({ where: { id: edit.id }, data: { [edit.field]: value, ...(["unitCost", "unit"].includes(edit.field) ? { priceUpdatedAt: new Date() } : {}) } });
-      } else if (edit.entity === "guideLine") {
-        await tx.orderGuideLine.update({ where: { id: edit.id }, data: { [edit.field]: value } });
       } else {
         const recipe = await tx.recipe.update({ where: { id: edit.id }, data: { [edit.field]: value, version: { increment: 1 } } });
         await tx.recipeChange.create({ data: { recipeId: recipe.id, version: recipe.version, summary: "Edited yield", detail: `${edit.field}: ${current ?? "—"} → ${value}`, userId: actor.id, userName: actor.name } });

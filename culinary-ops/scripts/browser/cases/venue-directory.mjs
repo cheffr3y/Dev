@@ -133,12 +133,9 @@ try {
   await admin.getByText("+ New HMR Rollout", { exact: true }).click();
   await admin.screenshot({ path: `${output}/holiday-selector.png`, fullPage: true });
 
-  // A legacy home venue still resolves its own stock; it must not silently
-  // become the first standard venue after an upgrade.
+  // The Inventory page is retired (legacy stock rows stay in the database, checked above).
   const manager = await login("manager");
-  await manager.goto(`${process.env.AUTH_URL}/inventory`);
-  assert.match(await manager.locator("body").innerText(), /Legacy stock item/);
-  assert.equal(await manager.getByRole("row").filter({ hasText: "Legacy stock item" }).locator('input[name="quantity"]').inputValue(), "7");
+  assert.equal((await manager.goto(`${process.env.AUTH_URL}/inventory`)).status(), 404);
   const staff = await login("staff");
   await staff.goto(`${process.env.AUTH_URL}/venues`);
   await staff.waitForURL(`${process.env.AUTH_URL}/`);
