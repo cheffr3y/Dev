@@ -156,6 +156,17 @@ export async function freezePacket(
   });
 }
 type PacketContents = Awaited<ReturnType<typeof packetContents>>;
+/** Load many frozen packets in one query (avoids one query per prep order). */
+export async function loadFrozenPackets(scopes: string[]): Promise<Map<string, PacketContents>> {
+  if (!scopes.length) return new Map();
+  const rows = await prisma.prepPacketSnapshot.findMany({ where: { scope: { in: [...new Set(scopes)] } } });
+  return new Map(rows.map(row => {
+    const data = row.contents as unknown as PacketContents;
+    data.order.forDate = new Date(data.order.forDate);
+    return [row.scope, data] as const;
+  }));
+}
+
 export async function loadFrozenPacket(
   scope: string,
 ): Promise<PacketContents | null> {

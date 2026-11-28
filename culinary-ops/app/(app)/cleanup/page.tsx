@@ -10,13 +10,16 @@ import { duplicateIngredientGroups } from "@/lib/ingredients/ingredient-cleanup"
 import { nameHasNotes, similarCategoryGroups, stepLooksClipped, unitProblems } from "@/lib/cleanup/cleanup-checks";
 import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
 import { moveIngredientCategory, reviewIngredientLabel } from "./actions";
+import { ingredientUsageSelect } from "@/lib/ingredients/ingredient-replacement";
+import { ingredientIntegrity } from "@/lib/dashboard/morning-pulse";
+import { IngredientMergePicker } from "@/components/IngredientMergePicker";
 
 // One place for everything that makes food cost, allergen lines, pull lists
 // or printed recipe cards wrong. Most-used first; every row links to the fix.
 
 const GRAIN_HINT = /\b(barley|rye|malt|malted|beer|ale|lager|stout|porter|ipa|pilsner|amber|seitan|spelt|farro|bulgur|semolina|couscous)\b/i;
 const LIST_LIMIT = 60;
-type Query = { all?: string | string[]; moved?: string; from?: string; to?: string };
+type Query = { all?: string | string[]; moved?: string; from?: string; to?: string; source?: string; merged?: string };
 
 export default async function CleanupPage({ searchParams }: { searchParams: Promise<Query> }) {
   const user = await requireUser();
@@ -25,7 +28,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
   const showAll = query.all === "1";
   const [items, recipes, lines] = await Promise.all([
     prisma.item.findMany({
-      select: { id: true, name: true, category: true, allergens: true, diet: true, allergenReviewedAt: true, unitCost: true, unit: true, priceUpdatedAt: true, _count: { select: { recipeItems: true } } },
+      select: { id: true, name: true, category: true, allergens: true, diet: true, allergenReviewedAt: true, unitCost: true, unit: true, priceUpdatedAt: true, sku: true, gcode: true, vendorId: true, vendor: { select: { name: true } }, _count: { select: ingredientUsageSelect } },
       orderBy: { name: "asc" },
     }),
     prisma.recipe.findMany({ select: { id: true, name: true, instructions: true }, orderBy: { name: "asc" } }),
@@ -61,21 +64,28 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
   const clipped = methods.map(({ recipe, steps }) => ({ recipe, steps: steps.map((text, i) => ({ n: i + 1, text })).filter(({ text }) => stepLooksClipped(text)) }))
     .filter(({ steps }) => steps.length);
   const noisyNames = items.filter((item) => nameHasNotes(item.name));
+  // Folded in from the old /items/cleanup page (roadmap 3.10).
+  const usage = (item: (typeof items)[number]) => Object.values(item._count).reduce((sum, count) => sum + count, 0);
+  const unused = items.filter((item) => usage(item) === 0);
+  const integrity = items.filter((item) => usage(item) > 0).map((item) => ({ item, issues: ingredientIntegrity(item) }))
+    .filter(({ issues }) => issues.missingCost || issues.missingUnit || issues.missingVendor);
   // Matches the sidebar badge (lib/cleanup/cleanup-badge.ts).
   const reviewIds = new Set(review.map(({ item }) => item.id));
   const badge = items.filter((item) => item._count.recipeItems > 0 && (reviewIds.has(item.id) || priceFreshness(item.priceUpdatedAt, item.unitCost, now).unpriced)).length;
 
   const sections = [
     { id: "allergens", label: "Allergens & diet", count: review.length + glutenCheck.length },
-    { id: "prices", label: "Prices", count: missingPrice.length + stalePrice.length },
+    { id: "prices", label: "Prices", count: missingPrice.length + stalePrice.length + integrity.length },
     { id: "duplicates", label: "Duplicates", count: duplicates.length + categoryGroups.length },
     { id: "units", label: "Units", count: units.length },
     { id: "recipes", label: "Recipes & names", count: noMethod.length + clipped.length + noisyNames.length },
+    { id: "unused", label: "Unused", count: unused.length },
   ];
 
   return <div className="space-y-6">
     <PageHeader title="Cleanup" subtitle={`Everything that makes food cost, allergen lines, pull lists or recipe cards wrong. Most-used first. ${badge ? `${badge} ingredient${badge === 1 ? "" : "s"} used in recipes need a label check or a price.` : "Every ingredient used in a recipe has a current label check and a price."}`} />
 
+    {query.merged && <p role="status" className="rounded-lg border border-sage-soft bg-pale-sage p-3 text-sm">Ingredient replacement completed. Recipe quantities and prep notes were retained; any matching lines were combined using compatible units.</p>}
     {query.moved && <p role="status" className="rounded-lg border border-sage-soft bg-pale-sage p-3 text-sm">
       Moved {query.moved} ingredient{query.moved === "1" ? "" : "s"} from “{query.from}” to “{query.to}”.
     </p>}
@@ -148,6 +158,16 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
           </div>
         </Card>
       </div>
+      <Card id="integrity" className="scroll-mt-28">
+        <CardHeader><h3>Missing a price, unit or vendor ({integrity.length})</h3></CardHeader>
+        <p className="px-4 pt-3 text-sm text-zinc-600 sm:px-5">In-use ingredients (recipes, custom menus, counts or invoices). This is the number on Today&apos;s integrity card.</p>
+        <div className="p-4 text-sm sm:p-5">
+          {integrity.length ? <PriceList rows={limit(integrity).map(({ item, issues }) => ({ id: item.id, name: item.name, uses: item._count.recipeItems,
+            detail: [issues.missingCost && "Missing cost", issues.missingUnit && "Missing unit", issues.missingVendor && "No vendor"].filter(Boolean).join(" · ") }))} />
+            : <Done>All in-use ingredients have a price, unit and vendor.</Done>}
+          <ShowAll shown={limit(integrity).length} total={integrity.length} anchor="integrity" />
+        </div>
+      </Card>
     </section>
 
     {/* Duplicates */}
@@ -171,15 +191,29 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
       </Card>
       <Card>
         <CardHeader><h3>Possible duplicate ingredients ({duplicates.length})</h3></CardHeader>
-        <div className="p-4 text-sm sm:p-5">
-          <p className="mb-2 text-zinc-600">Same words in a different order or plural. Compare product and vendor before merging. Names that differ more (e.g. “Black Pepper” vs “Black Pepper, Coarse Grind”) won&apos;t show here; use the compare tool for those.</p>
-          {duplicates.length ? <ul className="space-y-1">{duplicates.map((group) => <li key={group[0].id}>
-            {group.map((item, i) => <span key={item.id}>{i > 0 && " / "}<Link href={`/items/${item.id}`} className="underline">{item.name}</Link></span>)}
-            {canEdit && <Link href={`/items/merge?source=${group[1].id}&target=${group[0].id}`} className="ml-2 text-xs text-gold underline">Compare</Link>}
-          </li>)}</ul> : <Done>No look-alike names.</Done>}
-          {canEdit && <Link href="/items/cleanup" className="mt-3 inline-block text-sm text-gold underline">Open the compare &amp; merge tool →</Link>}
+        <div className="space-y-4 p-4 text-sm sm:p-5">
+          <p className="text-zinc-600">Same words in a different order or plural. Compare product, vendor, codes and measurement basis before treating two records as the same ingredient.</p>
+          {!duplicates.length && <Done>No look-alike names.</Done>}
+          {duplicates.map((group) => <div key={group[0].id} className="overflow-x-auto rounded-lg border border-hairline">
+            <table className="w-full text-left text-sm"><thead className="bg-stone text-xs text-zinc-500"><tr>{["Ingredient", "Vendor / codes", "Cost basis", "Recipes", "Other uses", ...(canEdit ? ["Merge"] : [])].map((label) => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr></thead>
+              <tbody>{group.map((item) => <tr key={item.id} className="border-t border-hairline align-top">
+                <td className="px-3 py-2"><Link href={`/items/${item.id}`} className="font-medium underline-offset-2 hover:underline">{item.name}</Link></td>
+                <td className="px-3 py-2">{item.vendor?.name ?? "—"}<span className="block font-mono text-xs text-zinc-500">{item.sku ?? "—"} · {item.gcode ?? "—"}</span></td>
+                <td className="px-3 py-2 tabular-nums">{money(item.unitCost, 5)} / {item.unit}</td>
+                <td className="px-3 py-2 tabular-nums">{item._count.recipeItems}</td>
+                <td className="px-3 py-2 tabular-nums">{usage(item) - item._count.recipeItems}</td>
+                {canEdit && <td className="space-y-1 px-3 py-2">{group.filter((target) => target.id !== item.id).map((target) => <Link key={target.id} href={`/items/merge?source=${item.id}&target=${target.id}`} className="block text-gold underline">Keep {target.name} →</Link>)}</td>}
+              </tr>)}</tbody></table>
+          </div>)}
         </div>
       </Card>
+      {canEdit && <Card id="compare" className="scroll-mt-28">
+        <CardHeader><h3>Compare any two ingredients</h3></CardHeader>
+        <div className="p-4 text-sm sm:p-5">
+          <p className="mb-3 text-zinc-600">For names that differ more (e.g. “Black Pepper” vs “Black Pepper, Coarse Grind”).</p>
+          <IngredientMergePicker sourceId={query.source} items={items.map((item) => ({ id: item.id, name: item.name, meta: `${item._count.recipeItems} recipes · ${item.vendor?.name ?? "No vendor"} · ${money(item.unitCost, 5)}/${item.unit}` }))} />
+        </div>
+      </Card>}
     </section>
 
     {/* Units */}
@@ -233,6 +267,15 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
         </Card>
       </div>
     </section>
+
+    {/* Unused */}
+    <section id="unused" className="scroll-mt-28 space-y-4">
+      <SectionTitle title="Unused" note="No recipe, custom menu, purchase count, festival count or invoice uses these (old Inventory and Order Guide records also count). Safe candidates to delete." />
+      <Card><div className="p-4 text-sm sm:p-5">
+        {unused.length ? <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{limit(unused).map((item) => <li key={item.id}><Link href={`/items/${item.id}`} className="underline-offset-2 hover:underline">{item.name}</Link></li>)}</ul> : <Done>Every ingredient is in use.</Done>}
+        <ShowAll shown={limit(unused).length} total={unused.length} anchor="unused" />
+      </div></Card>
+    </section>
   </div>;
 }
 
@@ -257,8 +300,8 @@ function ItemLinks({ items }: { items: { id: string; name: string; meta: string 
 }
 
 function PriceList({ rows }: { rows: { id: string; name: string; uses: number; detail: string }[] }) {
-  return <ul className="divide-y divide-hairline">{rows.map((row) => <li key={row.id} className="flex items-baseline justify-between gap-3 py-1.5">
+  return <ul className="divide-y divide-hairline">{rows.map((row) => <li key={row.id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5">
     <Link href={`/items/${row.id}`} className="min-w-0 truncate underline-offset-2 hover:underline">{row.name}</Link>
-    <span className="shrink-0 text-xs tabular-nums text-zinc-500">{row.detail} · {usedIn(row.uses)}</span>
+    <span className="min-w-0 text-xs tabular-nums text-zinc-500">{row.detail} · {usedIn(row.uses)}</span>
   </li>)}</ul>;
 }

@@ -47,8 +47,8 @@ try {
   const badgeCount = Number(badgeLabel.match(/Cleanup: (\d+)/)[1]);
   assert.match(await admin.locator("main").innerText(), new RegExp(`Separately, ${badgeCount} ingredients? used in recipes`));
   await admin.getByRole("link", { name: "Review ingredient integrity" }).click();
-  await admin.waitForURL(/items\/cleanup#price-integrity/);
-  const integrity = admin.locator("#price-integrity");
+  await admin.waitForURL(/\/cleanup#integrity/);
+  const integrity = admin.locator("#integrity");
   await integrity.getByRole("link", { name: "Pulse Missing Details", exact: true }).waitFor();
   assert.equal(await integrity.getByText("Pulse Unused Missing", { exact: true }).count(), 0);
   await integrity.getByRole("link", { name: "Pulse Missing Details", exact: true }).click();

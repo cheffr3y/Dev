@@ -3,7 +3,7 @@ import { prisma } from "../db/prisma";
 import { buildForecast } from "../menus/festival";
 import { buildToGoRollup } from "../menus/to-go-rollup";
 import { menuRecipeInclude } from "../menus/menu-rollout-data";
-import { loadFrozenPacket } from "../prep/prep-packets";
+import { loadFrozenPacket, loadFrozenPackets } from "../prep/prep-packets";
 import { planningRange, type PlanningSource, type PurchasingItem } from "./production-planning";
 import type { ShoppingRecipeNode } from "../purchasing/shopping";
 
@@ -34,8 +34,10 @@ export async function loadProductionPlanning(from: string, to: string, includeUn
     sources.push({ id: `to-go:${r.id}`, kind: "Home Meal Replacement", name: r.name, date: r.orderCutoff || null, dateLabel: "Order cutoff (service date unspecified)", time: r.pickupNotes || "Pickup / production deadline to confirm", destination: r.venue?.name || "Company-wide / destination to confirm", venueId: r.venueId, notes: r.notes || "", href: `/to-go/${r.id}`, packetHref: `/to-go/${r.id}/packet?mode=packing`,
       lines: plan.rows.map(l => ({ id: l.id, recipeId: l.recipeId, name: l.name, quantity: l.productionYield, unit: l.recipe?.yieldUnit || "", notes: [l.packingNotes, l.notes].filter(Boolean).join("\n"), warning: l.productionYield == null ? "Production quantity or package mapping is missing; excluded from purchasing totals." : undefined })) });
   }
+  // One query for every printed order's own packet; the per-day fallback below stays rare.
+  const ownPackets = await loadFrozenPackets(prep.filter(p => p.lines.some(l => l.lot)).map(p => p.id));
   for (const p of prep) {
-    let frozen = p.lines.some(l => l.lot) ? await loadFrozenPacket(p.id) : null;
+    let frozen = p.lines.some(l => l.lot) ? ownPackets.get(p.id) ?? null : null;
     if (!frozen && p.lines.some(l => l.lot)) {
       const daily = await prisma.prepPacketSnapshot.findFirst({ where: {
         scope: { startsWith: `day-${p.forDate.toISOString().slice(0, 10)}-` },

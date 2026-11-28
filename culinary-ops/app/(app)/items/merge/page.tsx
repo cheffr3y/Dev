@@ -10,13 +10,13 @@ import { applyIngredientReplacement } from "../actions";
 export default async function IngredientMergePage({ searchParams }: { searchParams: Promise<{ source?: string; target?: string; error?: string }> }) {
   await requireRole("MANAGER");
   const { source, target, error } = await searchParams;
-  if (!source || !target || source === target) return <div><PageHeader title="Compare ingredients" subtitle="Choose two different ingredients to compare." /><Link href="/items/cleanup" className="text-blue-600 underline">Choose ingredients →</Link></div>;
+  if (!source || !target || source === target) return <div><PageHeader title="Compare ingredients" subtitle="Choose two different ingredients to compare." /><Link href="/cleanup#compare" className="text-blue-600 underline">Choose ingredients →</Link></div>;
   let preview;
   try { preview = await ingredientReplacementPreview(prisma, source, target); }
-  catch { return <div><PageHeader title="Comparison unavailable" subtitle="An ingredient may have been removed. Refresh the ingredient list." /><Link href="/items/cleanup" className="text-blue-600 underline">Back to cleanup</Link></div>; }
+  catch { return <div><PageHeader title="Comparison unavailable" subtitle="An ingredient may have been removed. Refresh the ingredient list." /><Link href="/cleanup#compare" className="text-blue-600 underline">Back to cleanup</Link></div>; }
   const conflicts = preview.plan.some(line => line.error);
   return <div className="space-y-6">
-    <Link href="/items/cleanup" className="text-sm text-blue-600 hover:underline">← Ingredient cleanup</Link>
+    <Link href="/cleanup#duplicates" className="text-sm text-blue-600 hover:underline">← Cleanup</Link>
     <PageHeader title="Compare and replace" subtitle="Review the ingredient to keep and every affected recipe before applying." />
     {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
     <div className="grid gap-5 md:grid-cols-2">{[preview.source, preview.target].map((item, index) => <Card key={item.id}><CardHeader>{index === 0 ? "Replace this ingredient" : "Keep this ingredient"}</CardHeader><div className="space-y-2 p-5"><h2 className="font-display text-2xl">{item.name}</h2><p>{money(item.unitCost, 5)} / {item.unit}</p><p className="text-sm text-zinc-500">{item.vendor?.name ?? "No vendor"} · Item # {item.sku ?? "—"} · GCODE {item.gcode ?? "—"}</p><p className="text-sm">Pack: {item.packQty != null ? `${num(item.packQty)} ${item.packUnit ?? item.unit}` : item.packSize ?? "—"}</p>{item.packSize && item.packQty != null && <p className="text-xs text-zinc-500">{item.packSize}</p>}<p className="text-sm">Usable yield factor: {num(item.yieldFactor)}</p><AllergenBadges allergens={item.allergens} /><Link className="block text-sm text-blue-600 underline" href={`/items/${item.id}`}>View full details and usage</Link></div></Card>)}</div>

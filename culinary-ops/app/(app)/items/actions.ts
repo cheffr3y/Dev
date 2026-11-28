@@ -59,5 +59,5 @@ export async function applyIngredientReplacement(formData: FormData) {
   } catch (error) { failure = error instanceof Error ? error.message : "Replacement failed. Review the comparison again."; }
   if (failure) redirect(`/items/merge?${new URLSearchParams({ source: sourceId, target: targetId, error: failure })}`);
   revalidatePath("/", "layout");
-  redirect("/items/cleanup?done=1");
+  redirect("/cleanup?merged=1#duplicates");
 }

@@ -88,7 +88,7 @@ export default async function DashboardPage() {
               <div><dt>No vendor</dt><dd className="mt-1 text-lg tabular-nums text-ink">{integrity.missingVendor}</dd></div>
             </dl>
             <p className="text-xs text-zinc-500">Company-wide · {integrity.inUse} ingredients used in recipes, custom menus or festival counts. Each ingredient counts once in the total.</p>
-            <LinkButton href={hasRole(user, "MANAGER") ? "/items/cleanup#price-integrity" : "/items?flag=integrity"} variant="secondary">Review ingredient integrity →</LinkButton>
+            <LinkButton href={hasRole(user, "MANAGER") ? "/cleanup#integrity" : "/items?flag=integrity"} variant="secondary">Review ingredient integrity →</LinkButton>
             {cleanupCount > 0 && <p className="text-xs text-zinc-500">Separately, {cleanupCount} {cleanupCount === 1 ? "ingredient" : "ingredients"} used in recipes {cleanupCount === 1 ? "needs" : "need"} a label check or a price — the number on the <Link href="/cleanup" className="underline">Cleanup</Link> badge.</p>}
           </div>
         </Card>

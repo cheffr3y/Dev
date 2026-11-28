@@ -61,8 +61,9 @@ try {
   await screenshot(page, "duplicate-comparison.png");
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Apply reviewed replacement", exact: true }).click();
-  await page.waitForURL(`${base}/items/cleanup?done=1`);
-  await page.getByRole("status").waitFor();
+  await page.waitForURL(`${base}/cleanup?merged=1#duplicates`);
+  await page.getByRole("status").filter({ hasText: "Ingredient replacement completed" }).waitFor();
+  await page.getByRole("heading", { name: "Compare any two ingredients" }).waitFor(); // merge tools live on the one Cleanup page
   await page.goto(base + soupPath);
   await page.getByRole("row").filter({ hasText: "Tomato, Roma" }).filter({ hasText: "finely diced" }).waitFor();
   await page.getByText("finely diced", { exact: true }).filter({ visible: true }).first().waitFor(); // the closed editor holds a hidden copy
@@ -73,7 +74,10 @@ try {
   assert.equal(await page.locator(`a[href="${targetPath}"]`).filter({hasText:/^2$/}).count(), 1);
   await screenshot(page, "ingredient-list.png");
   console.log("Reviewed consolidation replaces two recipes, converts/sums matching quantities, retains prep notes and removes only the confirmed duplicate.");
-  const staff = await login("staff"); await staff.goto(`${base}/items/cleanup`); await staff.waitForURL(`${base}/`);
+  // The old address forwards to the one Cleanup page; staff can read it but get no merge tools.
+  const staff = await login("staff"); await staff.goto(`${base}/items/cleanup`); await staff.waitForURL(`${base}/cleanup#duplicates`);
+  assert.equal(await staff.getByRole("heading", { name: "Compare any two ingredients" }).count(), 0);
+  assert.equal(await staff.getByRole("link", { name: /^Keep .+ →$/ }).count(), 0);
   await staff.goto(base + targetPath); assert.equal(await staff.locator("#ingredientForm").count(), 0);
   console.log("Cleanup writes and full ingredient editing remain manager-only; staff can inspect usage.");
 } catch (error) {
