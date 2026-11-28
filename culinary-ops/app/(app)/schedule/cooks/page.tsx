@@ -4,6 +4,7 @@ import { requireUser, hasRole } from "@/lib/auth/session";
 import { getActiveVenue } from "@/lib/venues/venue";
 import { Badge, Button, Card, EmptyState, Field, Input, PageHeader } from "@/components/ui";
 import { createCook, deleteCook, setCookActive, updateCook } from "../actions";
+import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 
 export default async function CooksPage() {
   const user = await requireUser();
@@ -114,9 +115,9 @@ function RosterList({ cooks, canEdit, muted }: { cooks: CookRow[]; canEdit: bool
                 </form>
                 <form action={deleteCook}>
                   <input type="hidden" name="id" value={cook.id} />
-                  <button type="submit" className="rounded-full border border-red-200 px-3 py-1.5 text-sm text-red-600 transition-colors hover:border-red-600">
+                  <ConfirmSubmitButton message={`Permanently delete ${cook.name}? This also erases all of their past shifts. To keep their schedule history, choose Deactivate instead.`} className="rounded-full border border-red-200 px-3 py-1.5 text-sm text-red-600 transition-colors hover:border-red-600">
                     Delete
-                  </button>
+                  </ConfirmSubmitButton>
                 </form>
               </div>
             )}

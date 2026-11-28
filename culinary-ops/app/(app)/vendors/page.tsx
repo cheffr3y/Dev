@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
 import { Button, Card, Field, Input, PageHeader, Textarea } from "@/components/ui";
 import { createVendor, updateVendor, deleteVendor } from "./actions";
+import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 
 function VendorFields({
   vendor,
@@ -89,7 +90,7 @@ export default async function VendorsPage() {
                 </details>
                 <form action={deleteVendor}>
                   <input type="hidden" name="id" value={v.id} />
-                  <button disabled={v._count.quotes > 0} title={v._count.quotes > 0 ? "Invoice quote history preserves this vendor" : undefined} className="text-xs text-red-500 hover:underline disabled:opacity-40">delete</button>
+                  <ConfirmSubmitButton message={`Permanently delete the vendor ${v.name}?`} disabled={v._count.quotes > 0} title={v._count.quotes > 0 ? "Invoice quote history preserves this vendor" : undefined} className="text-xs text-red-500 hover:underline disabled:opacity-40">delete</ConfirmSubmitButton>
                 </form>
               </div>
             )}

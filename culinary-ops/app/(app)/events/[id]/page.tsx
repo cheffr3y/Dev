@@ -21,6 +21,7 @@ import {
 } from "../actions";
 import { AddDishForm } from "../AddDishForm";
 import { STATUS_COLOR, EVENT_STATUSES as STATUSES, statusLabel } from "@/lib/banquets/event-status";
+import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 
 export default async function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -283,9 +284,9 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
           <div className="border-t border-zinc-100 p-4">
             <form action={deleteEvent}>
               <input type="hidden" name="id" value={event.id} />
-              <Button type="submit" variant="danger">
+              <ConfirmSubmitButton variant="danger" message={`Delete the event ${event.name} and its menu? This can't be undone.`}>
                 Delete event
-              </Button>
+              </ConfirmSubmitButton>
             </form>
           </div>
         </Card>

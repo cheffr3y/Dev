@@ -11,6 +11,7 @@ import { Badge, Button, Card, CardHeader, Field, Input, PageHeader, Select, Stat
 import { STATUS_COLOR, EVENT_STATUSES as STATUSES, statusLabel } from "@/lib/banquets/event-status";
 import { updateFestival, deleteFestival, addTent, updateTent, removeTent } from "../actions";
 import { FestivalTabs } from "./FestivalTabs";
+import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 
 const CONFIDENCES = ["LOW", "MEDIUM", "HIGH"] as const;
 const CONFIDENCE_COLOR = { LOW: "red", MEDIUM: "amber", HIGH: "green" } as const;
@@ -339,9 +340,9 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
             <p className="text-sm text-zinc-500">Deletes the festival, its tents, menu lines, and on-hand counts.</p>
             <form action={deleteFestival}>
               <input type="hidden" name="id" value={festival.id} />
-              <Button type="submit" variant="danger">
+              <ConfirmSubmitButton variant="danger" message={`Delete the festival ${festival.name}, its tents, menu lines and on-hand counts? This can't be undone.`}>
                 Delete festival
-              </Button>
+              </ConfirmSubmitButton>
             </form>
           </div>
         </Card>

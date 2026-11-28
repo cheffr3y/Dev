@@ -7,6 +7,7 @@ import { requireUser, hasRole } from "@/lib/auth/session";
 import { money, priceFreshness, PRICE_STALE_DAYS } from "@/lib/recipes/costing";
 import { Badge, Button, Card, Input, PageHeader, LinkButton, Select } from "@/components/ui";
 import { createItem, deleteItem } from "./actions";
+import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { AllergenBadges } from "@/components/AllergenBadges";
 import Link from "next/link";
 import Form from "next/form";
@@ -24,7 +25,7 @@ function DeleteIngredient({ id, disabled = false }: { id: string; disabled?: boo
   return (
     <form action={deleteItem}>
       <input type="hidden" name="id" value={id} />
-      <button disabled={disabled} className="text-xs text-red-500 hover:underline disabled:cursor-not-allowed disabled:text-zinc-300" title="Only ingredients with no usage can be deleted">Delete</button>
+      <ConfirmSubmitButton message="Permanently delete this ingredient? Only ingredients with no usage can be deleted." disabled={disabled} className="text-xs text-red-500 hover:underline disabled:cursor-not-allowed disabled:text-zinc-300" title="Only ingredients with no usage can be deleted">Delete</ConfirmSubmitButton>
     </form>
   );
 }
