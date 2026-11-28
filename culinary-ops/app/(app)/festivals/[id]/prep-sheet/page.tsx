@@ -11,7 +11,7 @@ import { PriceIntegrityNotice } from "@/components/PriceIntegrityNotice";
 import { FestivalTabs } from "../FestivalTabs";
 
 function fmtDate(d: Date): string {
-  return d.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  return d.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 }
 
 // Kitchen prep / pull sheet for a festival — the printable companion to the
@@ -95,7 +95,7 @@ export default async function FestivalPrepSheetPage({ params }: { params: Promis
   const reviewStaleNames = names(reviewStale);
 
   const list = plan.shoppingList;
-  const printedOn = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  const printedOn = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/Chicago" });
 
   return (
     <div>

@@ -38,10 +38,14 @@ export function InvoicePurchaseReview({invoice,vendorId,lineRevision,lines,expen
   const [data,setData] = useState<Data|null>(null), [rows,setRows] = useState<Row[]>([]), [loaded,setLoaded] = useState(false);
   const [busy,setBusy] = useState(false), [recognizing,setRecognizing] = useState(false), [status,setStatus] = useState(""), [selected,setSelected] = useState<string|null>(draft.selectedKey);
   const [revision,setRevision] = useState(lineRevision), [expenseRevision,setExpenseRevision] = useState(expense?.revision??null);
+  const [creating,setCreating] = useState<string|null>(null), [createErrors,setCreateErrors] = useState<Record<string,string>>({});
+  const createOps = useRef(new Map<string,{hash:string;operationId:string}>());
   const source = useInvoiceSource(), router = useRouter(), grid = useRef<HTMLDivElement>(null), abort = useRef<AbortController|null>(null);
   const supplier = draft.supplier || vendorId || lines[0]?.vendorId || "";
   const date = draft.date, venue = draft.venue;
-  const catalog:Item[] = data ? data.items.map(item=>({...items.find(original=>original.id===item.id),...item,label:item.name})) : items;
+  const [createdItems,setCreatedItems] = useState<Item[]>([]);
+  const loadedCatalog = data ? data.items.map(item=>({...items.find(original=>original.id===item.id),...item,label:item.name})) as Item[] : items;
+  const catalog:Item[] = [...loadedCatalog,...createdItems.filter(added=>!loadedCatalog.some(item=>item.id===added.id))];
 
   useEffect(()=>{
     const controller=new AbortController();
@@ -161,6 +165,31 @@ export function InvoicePurchaseReview({invoice,vendorId,lineRevision,lines,expen
     setSelected(key);
     requestAnimationFrame(()=>grid.current?.querySelector<HTMLTextAreaElement>(`[data-row-key="${key}"] textarea[data-grid-column="description"]`)?.focus());
   }
+  // Quick-create: add a missing ingredient from this line and match it, without leaving the invoice.
+  async function createIngredient(row:Row) {
+    const name=(row.newName||row.rawDescription).trim(), unit=(row.newUnit||row.packUnit||"").trim();
+    const fail=(message:string)=>setCreateErrors(previous=>({...previous,[row.key]:message}));
+    if(!supplier) return fail("Choose the invoice supplier first.");
+    if(!name) return fail("Enter a name for the new ingredient.");
+    if(!unit) return fail("Enter its cost unit, e.g. lb, oz or each.");
+    const payload={action:"createItem",documentId:invoice.id,vendorId:supplier,key:row.key,rawCode:row.rawCode,description:row.rawDescription.trim()||name,itemId:null,isIgnored:false,remember:row.remember,name,unit};
+    const hash=JSON.stringify(payload), previous=createOps.current.get(row.key);
+    const operationId=previous?.hash===hash?previous.operationId:crypto.randomUUID();
+    createOps.current.set(row.key,{hash,operationId});
+    setCreating(row.key);setCreateErrors(previous=>{const next={...previous};delete next[row.key];return next;});
+    try {
+      await flush();
+      const response=await fetch("/api/invoice-ocr",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,operationId})});
+      const result=await response.json();
+      if(!response.ok||!result.ok||!result.item)throw new Error(result.error||"Could not create the ingredient. Retry.");
+      createOps.current.delete(row.key);
+      const item={...result.item,sku:row.rawCode,vendorId:supplier,label:result.item.name};
+      setCreatedItems(previous=>[...previous,item]);
+      patch(row.key,{itemId:item.id,ignored:false,manual:true,confidence:"Selected",packText:row.packText||formatInvoicePack({unit:row.unit,packQty:row.packQty,packUnit:row.packUnit||unit})});
+      setStatus(`Created ${item.name} and matched it to this line. Confirm its pack and price, then approve.`);
+    } catch(error) { fail(error instanceof Error?error.message:"Could not create the ingredient. Retry."); }
+    finally { setCreating(null); }
+  }
   function focusNextIssue() {
     const current = remaining.findIndex(row => row.key === selected);
     const next = remaining[(current + 1) % remaining.length];
@@ -225,7 +254,15 @@ export function InvoicePurchaseReview({invoice,vendorId,lineRevision,lines,expen
           return <tr role="row" key={row.key} data-row-key={row.key} tabIndex={0} onFocus={()=>focusRow(row)} onClick={()=>focusRow(row)} className={`grid grid-cols-6 gap-2 border-t border-hairline p-3 outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-form-focus md:table-row md:border-t-0 md:border-b md:p-0 md:align-top ${selected===row.key?"bg-blue-500/5":""} ${row.ignored?"opacity-50":""}`}>
             <td role="cell" className="col-span-6 md:p-2"><label className="flex items-center gap-2"><input aria-label={`Include ${row.rawDescription||"new line"}`} type="checkbox" checked={!row.ignored} onChange={event=>patch(row.key,{ignored:!event.target.checked})}/><span className="text-xs text-zinc-500 md:hidden">Include in review</span></label></td>
             <td role="cell" className="col-span-6 min-w-0 md:p-1"><span className={mobileLabel}>Description / SKU</span><textarea aria-label="OCR description" data-grid-column="description" rows={2} title={row.rawDescription} className={`${cellClass} resize-none whitespace-normal font-semibold leading-tight`} maxLength={500} value={row.rawDescription} placeholder="Description" onChange={event=>patch(row.key,{rawDescription:event.target.value})}/><div className="flex items-center gap-1 px-2 text-xs text-zinc-500"><input {...gridCell("code","Vendor SKU")} className="w-20 min-w-0 bg-transparent outline-none focus:ring-1 focus:ring-form-focus" maxLength={100} placeholder="SKU" value={row.rawCode??""} onChange={event=>patch(row.key,{rawCode:event.target.value||null})}/><span className="truncate" title={row.rawText}>{row.rawText.match(/\d+(?:\.\d+)?\s*[/x]\s*\d+(?:\.\d+)?\s*(?:OZ|LB|KG|GR|G|EA)\b/i)?.[0]||""}</span></div></td>
-            <td role="cell" className="col-span-6 min-w-0 md:p-1"><span className={mobileLabel}>Matched ingredient</span><ComboPicker name={`ingredient-${row.key}`} ariaLabel={`Ingredient for ${row.rawDescription||"new line"}`} options={catalog.map(item=>({id:item.id,label:item.label,keywords:`${item.sku??""} ${item.keywords??""}`,meta:`${money(item.unitCost??0,3)} / ${item.unit||""}`}))} valueId={row.itemId} defaultId={row.itemId} selectOnTab gridColumn="ingredient" onSelect={choice=>ingredient(row,choice?.id||"")}/><span className="mt-1 inline-block text-[10px]"><Badge color={row.itemId?"green":"amber"}>{row.confidence}</Badge></span><label className="ml-2 text-xs text-zinc-500 md:text-[10px]"><input type="checkbox" checked={row.remember} onChange={event=>patch(row.key,{remember:event.target.checked})}/> Remember</label></td>
+            <td role="cell" className="col-span-6 min-w-0 md:p-1"><span className={mobileLabel}>Matched ingredient</span><ComboPicker name={`ingredient-${row.key}`} ariaLabel={`Ingredient for ${row.rawDescription||"new line"}`} options={catalog.map(item=>({id:item.id,label:item.label,keywords:`${item.sku??""} ${item.keywords??""}`,meta:`${money(item.unitCost??0,3)} / ${item.unit||""}`}))} valueId={row.itemId} defaultId={row.itemId} selectOnTab gridColumn="ingredient" onSelect={choice=>ingredient(row,choice?.id||"")}/><span className="mt-1 inline-block text-[10px]"><Badge color={row.itemId?"green":"amber"}>{row.confidence}</Badge></span><label className="ml-2 text-xs text-zinc-500 md:text-[10px]"><input type="checkbox" checked={row.remember} onChange={event=>patch(row.key,{remember:event.target.checked})}/> Remember</label>
+              {!row.itemId&&!row.ignored&&<details className="mt-1 text-xs"><summary className="cursor-pointer font-medium text-blue-600">+ New ingredient</summary>
+                <div className="mt-2 space-y-2 rounded border border-hairline bg-canvas p-2">
+                  <label className="block">Name<input aria-label={`New ingredient name for ${row.rawDescription||"new line"}`} className={cellClass} maxLength={500} value={row.newName||row.rawDescription} onChange={event=>patch(row.key,{newName:event.target.value})}/></label>
+                  <label className="block">Cost unit<input aria-label={`New ingredient cost unit for ${row.rawDescription||"new line"}`} className={cellClass} maxLength={40} placeholder="lb, oz, each" value={row.newUnit||row.packUnit||""} onChange={event=>patch(row.key,{newUnit:event.target.value})}/></label>
+                  <Button type="button" variant="secondary" disabled={busy||creating===row.key} onClick={()=>void createIngredient(row)}>{creating===row.key?"Creating…":"Create & match"}</Button>
+                  {createErrors[row.key]&&<p role="alert" className="text-amber-700">{createErrors[row.key]}</p>}
+                  <p className="text-zinc-500">Added to Ingredients under &ldquo;Other&rdquo; with this supplier. Set its category and allergens later.</p>
+                </div></details>}</td>
             <td role="cell" className="col-span-2 min-w-0 md:p-1"><span className={mobileLabel}>Billed qty</span><input {...gridCell("quantity","Billed quantity")} type="number" step="any" min="0.000001" value={row.quantity??""} onChange={event=>patch(row.key,{quantity:numeric(event.target.value)})}/></td>
             <td role="cell" className="col-span-4 min-w-0 md:p-1"><span className={mobileLabel}>Pack / unit size</span><input {...gridCell("pack","Pack / unit size")} aria-invalid={!parseInvoicePack(row.packText||"")} maxLength={100} placeholder="16 oz x 16" value={row.packText??""} onChange={event=>{const pack=parseInvoicePack(event.target.value);patch(row.key,{packText:event.target.value,...(pack??{packQty:null,packUnit:""})});}}/>{item?.eachWeightOz!=null&&<label className="block px-2 text-[10px] text-zinc-500">oz / each override<input {...gridCell("weight","Received weight oz per each")} type="number" min="0.000001" step="any" placeholder={String(item.eachWeightOz)} value={row.eachWeightOz??""} onChange={event=>patch(row.key,{eachWeightOz:numeric(event.target.value)})}/></label>}</td>
             <td role="cell" className="col-span-3 min-w-0 md:p-1"><span className={mobileLabel}>Line total ($)</span><input {...gridCell("amount","Line total ($)")} type="number" step="0.01" value={invoiceLineAmounts(row).total??""} onChange={event=>patch(row.key,{extendedPrice:numeric(event.target.value),totalMode:"entered"})}/></td>

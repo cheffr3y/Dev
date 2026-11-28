@@ -8,6 +8,7 @@ export const suites = {
   "url-state": "prep_workflow_test",
   "access-revocation": "prep_workflow_test",
   "delete-confirmations": "prep_workflow_test",
+  "invoice-quick-create": "prep_workflow_test",
   "schedule-editor": "prep_workflow_test",
   "style-cascade": "prep_workflow_test",
   smoking: "prep_workflow_test",

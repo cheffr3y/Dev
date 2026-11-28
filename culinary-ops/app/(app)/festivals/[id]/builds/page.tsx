@@ -64,7 +64,7 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
 
   const dishes = plan.recipeRollup.filter((r) => !r.isSubRecipe);
   const subs = plan.recipeRollup.filter((r) => r.isSubRecipe);
-  const printedOn = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  const printedOn = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/Chicago" });
 
   // Price-check across the dishes actually being built (sub-recipes included).
   const nameByItemId = new Map<string, string>();
@@ -90,7 +90,7 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
 
       <PageHeader
         title="Scaled Builds"
-        subtitle={`${festival.name} · ${festival.date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} · est. food cost ${money(plan.totalCost)}`}
+        subtitle={`${festival.name} · ${festival.date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })} · est. food cost ${money(plan.totalCost)}`}
       />
 
       <FestivalTabs festivalId={festival.id} />

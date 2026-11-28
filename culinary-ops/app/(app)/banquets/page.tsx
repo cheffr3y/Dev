@@ -8,6 +8,7 @@ import { Badge, Button, Card, EmptyState, Field, Input, LinkButton, PageHeader, 
 import { EventsTabs } from "@/components/EventsTabs";
 import { createBanquet } from "./actions";
 import { STATUS_COLOR } from "@/lib/banquets/event-status";
+import { businessDate, chicagoToday, isUpcomingPlan } from "@/lib/prep/prep-dates";
 
 export default async function BanquetsPage() {
   const user = await requireUser();
@@ -21,14 +22,15 @@ export default async function BanquetsPage() {
     }),
   ]);
 
-  const now = new Date();
-  const upcoming = banquets.filter((b) => b.date >= now);
-  const past = banquets.filter((b) => b.date < now);
+  // A dated plan stays upcoming through its whole day in Chicago, not until midnight UTC.
+  const today = businessDate(chicagoToday());
+  const upcoming = banquets.filter((b) => isUpcomingPlan(b.date));
+  const past = banquets.filter((b) => !isUpcomingPlan(b.date));
 
   // The week the kitchen is currently in — the once-a-week print spot. Falls
   // forward to the next week that has events so the buttons always point at
   // something printable.
-  const thisWeekStart = startOfUtcWeek(now);
+  const thisWeekStart = startOfUtcWeek(today);
   const printWeekStart =
     banquets.some((b) => b.date >= thisWeekStart && b.date < addDays(thisWeekStart, 7))
       ? thisWeekStart
@@ -198,7 +200,7 @@ function BanquetCard({
           <Badge color={STATUS_COLOR[banquet.status]}>{banquet.status.toLowerCase()}</Badge>
         </div>
         <p className="mt-2 text-sm font-medium text-zinc-700">
-          {banquet.date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}
+          {banquet.date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
           {banquet.timeLabel ? ` · ${banquet.timeLabel}` : ""}
         </p>
       </Card>

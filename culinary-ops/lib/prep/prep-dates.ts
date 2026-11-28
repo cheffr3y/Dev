@@ -18,3 +18,8 @@ export function businessDate(value: string) {
     throw new Error("Invalid business date.");
   return date;
 }
+
+/** A dated plan (banquet, event, festival) stays upcoming through its whole Chicago calendar day. */
+export function isUpcomingPlan(date: Date, now = new Date()) {
+  return date >= businessDate(chicagoToday(now));
+}

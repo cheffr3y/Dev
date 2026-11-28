@@ -44,7 +44,7 @@ export default async function FestivalProposalPage({ params }: { params: Promise
   const meetsTarget = margin != null && margin >= festival.targetMarginPct;
   const hasCostRisk = unlinkedCount > 0 || priceGaps.unpriced.length > 0 || priceGaps.stale.length > 0;
   const approvalReady = menuItems.length > 0 && !hasCostRisk;
-  const preparedOn = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  const preparedOn = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Chicago" });
 
   return (
     <div className="proposal-print">
@@ -67,7 +67,7 @@ export default async function FestivalProposalPage({ params }: { params: Promise
               <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-500">Festival menu proposal</p>
               <h1 className="mt-2 font-display text-4xl leading-none tracking-tight text-ink">{festival.name}</h1>
               <p className="mt-3 text-sm text-zinc-600">
-                {festival.date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
+                {festival.date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}
                 {festival.venue ? ` · ${festival.venue.name}` : ""}
               </p>
             </div>
