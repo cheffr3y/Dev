@@ -23,6 +23,7 @@ import { updatePrepOrder, deletePrepOrder, generatePacket } from "../actions";
 import { isOpenStatus } from "@/lib/prep/prep";
 import { PrepLineCard } from "../PrepLineCard";
 import { AddLineForm } from "../AddLineForm";
+import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 
 export default async function PrepOrderDetailPage({
   params,
@@ -210,9 +211,9 @@ export default async function PrepOrderDetailPage({
               <div className="border-t border-zinc-100 p-4">
                 <form action={deletePrepOrder}>
                   <input type="hidden" name="id" value={order.id} />
-                  <Button type="submit" variant="danger">
+                  <ConfirmSubmitButton variant="danger" message="Delete this prep order and its lines? This can't be undone.">
                     Delete prep order
-                  </Button>
+                  </ConfirmSubmitButton>
                 </form>
               </div>
             </Card>

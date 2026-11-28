@@ -16,6 +16,7 @@ import { Badge, Button, Card, CardHeader, Field, Input, LinkButton, PageHeader, 
 import { STATUS_COLOR, EVENT_STATUSES as STATUSES, statusLabel } from "@/lib/banquets/event-status";
 import { AddBanquetItemForm } from "../AddBanquetItemForm";
 import { updateBanquetMenuItem, removeBanquetMenuItem, updateBanquet, deleteBanquet } from "../actions";
+import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 
 export default async function BanquetDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -362,9 +363,9 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
           <div className="border-t border-zinc-100 p-4">
             <form action={deleteBanquet}>
               <input type="hidden" name="id" value={banquet.id} />
-              <Button type="submit" variant="danger">
+              <ConfirmSubmitButton variant="danger" message={`Delete the banquet ${banquet.name}, its menu and setup? This can't be undone.`}>
                 Delete banquet
-              </Button>
+              </ConfirmSubmitButton>
             </form>
           </div>
         </Card>
