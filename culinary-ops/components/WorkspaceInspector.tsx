@@ -14,7 +14,7 @@ import type { CatalogItem } from "@/lib/workspace/workspace-options";
 import { AllergenBadges } from "./AllergenBadges";
 
 type InspectorData = { kind: "item"; canEdit: boolean; item: CatalogItem; vendors: { id: string; name: string }[] } | {
-  kind: "recipe"; canEdit: boolean; totalCost: number; allergenKeys: string[];
+  kind: "recipe"; canEdit: boolean; totalCost: number; costComplete: boolean; costBlockers: string[]; allergenKeys: string[];
   recipe: DossierRecipe & {
     items: { id: string; quantity: number; unit: string; note: string | null; groupName: string | null; sortOrder: number; item: CatalogItem }[];
     components: { id: string; childId: string; quantity: number; unit: string; note: string | null; child: { name: string } }[];
@@ -96,7 +96,9 @@ export function WorkspaceInspector({ children }: { children: ReactNode }) {
           <p className="text-sm text-zinc-500">{data.item.category} · Shared ingredient. Price is per cost unit; pack size is descriptive.</p><AllergenBadges allergens={data.item.allergens} />
           <div key={data.item.id} data-edit-grid className="grid grid-cols-2 gap-4">{catalogColumns.map(([field, label]) => <div key={`${data.item.id}:${field}`}><p className="mb-1 text-xs text-zinc-500">{label}</p>{data.canEdit ? <CatalogCell item={data.item} field={field} vendors={data.vendors} onSaved={afterSaved} /> : <p>{field === "vendorId" ? data.vendors.find(vendor => vendor.id === data.item.vendorId)?.name ?? "—" : data.item[field] ?? "—"}</p>}</div>)}</div>
         </> : <>
-          <p className="text-sm text-zinc-500">Standard batch cost <strong className="tabular-nums">{money(data.totalCost, 5)}</strong> · <span className="tabular-nums">{money(data.totalCost / data.recipe.yieldQty, 5)} / {data.recipe.yieldUnit}</span></p>
+          {data.costComplete
+            ? <p className="text-sm text-zinc-500">Standard batch cost <strong className="tabular-nums">{money(data.totalCost, 5)}</strong> · <span className="tabular-nums">{money(data.totalCost / data.recipe.yieldQty, 5)} / {data.recipe.yieldUnit}</span></p>
+            : <p className="text-sm text-amber-700">Cost incomplete: {data.costBlockers.join("; ").toLowerCase()}. Open the full recipe to review.</p>}
           {data.canEdit ? <div key={data.recipe.id} data-edit-grid className="grid grid-cols-2 gap-4 rounded border border-hairline p-3"><div><p className="text-xs text-zinc-500">Standard yield quantity</p><InlineCell entity="recipe" id={data.recipe.id} field="yieldQty" value={data.recipe.yieldQty} label="Standard yield quantity" onSaved={afterSaved} /></div><div><p className="text-xs text-zinc-500">Standard yield unit</p><InlineCell entity="recipe" id={data.recipe.id} field="yieldUnit" value={data.recipe.yieldUnit} label="Standard yield unit" onSaved={afterSaved} /></div><p className="col-span-2 text-xs text-zinc-500">Updates the shared recipe and its cost per yield unit. Ingredient quantities stay as entered.</p></div> : <p>Yield: {num(data.recipe.yieldQty)} {data.recipe.yieldUnit}</p>}
           <div className="inspector-dossier"><RecipeDossier recipe={data.recipe} scale={1} allergenKeys={data.allergenKeys} lines={[
             ...data.recipe.items.map(line => ({ ...line, name: line.item.name, category: line.item.category, reference: { kind: "item" as const, id: line.item.id } })),

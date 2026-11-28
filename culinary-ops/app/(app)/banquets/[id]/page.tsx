@@ -92,7 +92,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
         <StatCard
           label="Est. Food Cost"
           value={money(plan.totalCost)}
-          sub={banquet.guestCount > 0 ? `${money(plan.totalCost / banquet.guestCount)} / guest` : undefined}
+          sub={!plan.costComplete ? `Estimate · ${plan.incompleteDishes} ${plan.incompleteDishes === 1 ? "dish" : "dishes"} incomplete` : banquet.guestCount > 0 ? `${money(plan.totalCost / banquet.guestCount)} / guest` : undefined}
         />
       </div>
 

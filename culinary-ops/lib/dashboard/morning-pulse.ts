@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { buildCostMap, buildPriceGapMap, componentBatchFactor, costPerYieldUnit, foodCostPct, isUnpriced, lineCost, type RecipeCostNode } from "../recipes/costing";
+import { buildCostStatus, buildPriceGapMap, costPerYieldUnit, foodCostPct, isUnpriced, type RecipeCostNode } from "../recipes/costing";
 import { addDays, isoDate, startOfUtcWeek } from "../banquets/banquet-week";
 import { businessDate, chicagoToday } from "../prep/prep-dates";
 
@@ -30,34 +30,23 @@ type PulseMenu = {
 
 export function buildMarginWatchlist(menus: PulseMenu[], recipes: PulseRecipe[], now = new Date()) {
   const byId = new Map(recipes.map(recipe => [recipe.id, recipe]));
-  const costs = buildCostMap(recipes);
   const gaps = buildPriceGapMap(recipes.map(recipe => ({
     id: recipe.id, components: recipe.components,
     items: recipe.items.map(({ item }) => ({ itemId: item.id, unitCost: item.unitCost, priceUpdatedAt: item.priceUpdatedAt })),
   })), now);
-  // A fallback unit conversion, missing dependency, cycle, or invalid yield
-  // cannot support a trustworthy margin. Check the complete recipe tree.
-  function valid(id: string, path = new Set<string>()): boolean {
-    const recipe = byId.get(id);
-    if (!recipe || path.has(id) || !(recipe.yieldQty > 0) || recipe.items.length + recipe.components.length === 0) return false;
-    const next = new Set(path).add(id);
-    return recipe.items.every(item => lineCost(item).converted)
-      && recipe.components.every(component => {
-        const child = byId.get(component.childId);
-        return child && componentBatchFactor(component.quantity, component.unit, child.yieldQty, child.yieldUnit).converted
-          && valid(child.id, next);
-      });
-  }
+  // The shared completeness rule: fallback conversions, missing dependencies,
+  // cycles, invalid yields and missing prices cannot support a margin.
+  const status = buildCostStatus(recipes);
   let needsReview = 0;
   const rows = menus.flatMap(menu => menu.items.flatMap(item => {
     const recipe = byId.get(item.recipeId);
     const price = item.menuPrice ?? recipe?.menuPrice;
     const gap = gaps.get(item.recipeId);
-    if (!recipe || !price || price <= 0 || gap?.unpriced.size || !valid(item.recipeId)) {
+    if (!recipe || !price || price <= 0 || gap?.unpriced.size || !status.get(item.recipeId)?.complete) {
       needsReview++;
       return [];
     }
-    const fcp = foodCostPct(costPerYieldUnit(costs.get(recipe.id) ?? 0, recipe.yieldQty), price)!;
+    const fcp = foodCostPct(costPerYieldUnit(status.get(recipe.id)!.total, recipe.yieldQty), price)!;
     return fcp > menu.targetFcp ? [{
       id: item.id, menuId: menu.id, menuName: menu.name, recipeId: recipe.id,
       title: item.menuTitle || recipe.name, fcp, target: menu.targetFcp, stale: !!gap?.stale.size,

@@ -23,6 +23,8 @@ export type RecipeRow = {
   staleNames?: string[];
   unpriced: number; // ingredients in the tree with no price on file
   stale: number; // priced ingredients not re-costed within the window
+  complete: boolean; // shared cost-completeness rule (buildCostStatus)
+  blockers: string[];
 };
 
 export function RecipesTable({ rows }: { rows: RecipeRow[] }) {
@@ -46,9 +48,9 @@ export function RecipesTable({ rows }: { rows: RecipeRow[] }) {
     const q = query.trim().toLowerCase();
     return rows.filter((r) => {
       if (category && r.category !== category) return false;
-      if (price === "missing" && r.unpriced === 0) return false;
+      if (price === "missing" && r.unpriced === 0 && r.complete) return false;
       if (price === "stale" && r.stale === 0) return false;
-      if (price === "current" && (r.unpriced > 0 || r.stale > 0)) return false;
+      if (price === "current" && (r.unpriced > 0 || r.stale > 0 || !r.complete)) return false;
       if (!q) return true;
       return (
         r.name.toLowerCase().includes(q) ||
@@ -159,8 +161,8 @@ export function RecipesTable({ rows }: { rows: RecipeRow[] }) {
                     <Badge>{r.category}</Badge>
                   </td>
                   <td className="whitespace-nowrap px-3 py-1"><RecipePriceStatus row={r} /></td>
-                  <td className="whitespace-nowrap px-3 py-1 text-right tabular-nums text-zinc-600">{money(r.cost)}</td>
-                  <td className="px-3 py-1 text-right tabular-nums text-zinc-600">{unitMoney(r.perUnit)} / {r.costUnit}</td>
+                  <td className="whitespace-nowrap px-3 py-1 text-right tabular-nums text-zinc-600">{r.complete ? money(r.cost) : <span className="text-zinc-400" title={r.blockers.join("; ")}>—</span>}</td>
+                  <td className="px-3 py-1 text-right tabular-nums text-zinc-600">{r.complete ? <>{unitMoney(r.perUnit)} / {r.costUnit}</> : <span className="text-zinc-400">—</span>}</td>
                   <td className="px-3 py-1 text-right tabular-nums text-zinc-600">{r.menuPrice ? money(r.menuPrice) : "—"}</td>
                   <td className="px-3 py-1 text-right tabular-nums">
                     {r.fcp == null ? (
@@ -183,8 +185,8 @@ export function RecipesTable({ rows }: { rows: RecipeRow[] }) {
             <RecipePriceStatus row={r} />
           </div>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-            <div><dt className="text-zinc-500">Batch cost</dt><dd className="tabular-nums">{money(r.cost)}</dd></div>
-            <div><dt className="text-zinc-500">Cost / {r.costUnit}</dt><dd className="tabular-nums">{unitMoney(r.perUnit)}</dd></div>
+            <div><dt className="text-zinc-500">Batch cost</dt><dd className="tabular-nums">{r.complete ? money(r.cost) : "—"}</dd></div>
+            <div><dt className="text-zinc-500">Cost / {r.costUnit}</dt><dd className="tabular-nums">{r.complete ? unitMoney(r.perUnit) : "—"}</dd></div>
             <div><dt className="text-zinc-500">Menu price</dt><dd className="tabular-nums">{r.menuPrice ? money(r.menuPrice) : "—"}</dd></div>
             <div><dt className="text-zinc-500">Food cost</dt><dd className="tabular-nums">{r.fcp == null ? "—" : pct(r.fcp)}</dd></div>
           </dl>
@@ -225,6 +227,7 @@ function RecipePriceStatus({ row }: { row: RecipeRow }) {
   return <span className="inline-flex flex-wrap gap-1">
     {row.unpriced > 0 && <Badge color="amber">Missing {row.unpriced}</Badge>}
     {row.stale > 0 && <Badge color="amber">Stale {row.stale}</Badge>}
-    {row.unpriced === 0 && row.stale === 0 && <Badge color="green">Current prices</Badge>}
+    {!row.complete && row.unpriced === 0 && <span title={row.blockers.join("; ")}><Badge color="amber">Incomplete: {row.blockers[0]?.toLowerCase()}</Badge></span>}
+    {row.complete && row.unpriced === 0 && row.stale === 0 && <Badge color="green">Current prices</Badge>}
   </span>;
 }
