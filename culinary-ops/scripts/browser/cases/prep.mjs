@@ -24,7 +24,7 @@ try {
   await staff.goto(`${base}/prep-orders?date=2026-12-01`);
   assert.equal(
     await staff
-      .getByRole("link", { name: "Closeout & Accounting", exact: true })
+      .getByRole("link", { name: "Closeout", exact: true })
       .count(),
     0,
   );

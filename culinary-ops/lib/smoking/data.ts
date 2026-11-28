@@ -510,7 +510,9 @@ export async function mutateSmoke(actorId: string, raw: unknown) {
       }
       if (!lot) throw new SmokeError("Choose a lot.");
       const data = lotSchema.parse(lot.data);
-      correction(c.reason);
+      // Logging a brand-new checkpoint is routine; only corrections, voids and reviews need a reason.
+      const newCheckpoint = c.action === "reading" && !c.readingId;
+      if (!newCheckpoint) correction(c.reason);
       if (c.action === "state") {
         if (c.status === "REVIEWED" && !isSmokeManager(user))
           fail("Managers review smoking records.", 403);
@@ -565,7 +567,7 @@ export async function mutateSmoke(actorId: string, raw: unknown) {
         user,
         lot,
         { ...data, status: "OPEN", review: null },
-        `Checkpoint: ${c.reason}`,
+        `Checkpoint: ${c.reason || "new reading"}`,
       );
       return { id };
     },

@@ -5,7 +5,6 @@ import { requireUser, hasRole } from "@/lib/auth/session";
 import { getVenues, getActiveVenue } from "@/lib/venues/venue";
 import { isoDate, startOfUtcWeek, addDays, fmtWeekRange } from "@/lib/banquets/banquet-week";
 import { Badge, Button, Card, EmptyState, Field, Input, LinkButton, PageHeader, Select } from "@/components/ui";
-import { EventsTabs } from "@/components/EventsTabs";
 import { createBanquet } from "./actions";
 import { STATUS_COLOR } from "@/lib/banquets/event-status";
 import { businessDate, chicagoToday, isUpcomingPlan } from "@/lib/prep/prep-dates";
@@ -44,7 +43,6 @@ export default async function BanquetsPage() {
   return (
     <div>
       <PageHeader title="Banquets" subtitle="Transcribe BEOs and scale every dish to the ordered count." />
-      <EventsTabs current="banquets" />
 
       {printWeekStart && (
         <Card className="mb-5 p-4">

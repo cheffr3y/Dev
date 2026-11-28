@@ -686,7 +686,7 @@ function ReadingForm({
           </label>
         )}
       </div>
-      <Reason required />
+      <Reason required={!!reading} />
     </SaveForm>
   );
 }

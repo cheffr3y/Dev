@@ -183,7 +183,7 @@ test("current venue and assignment access restrict both reads and writes", async
     /Managers assign/,
   );
 });
-test("checkpoint corrections preserve originals, require reasons and serialize concurrent changes", async () => {
+test("new checkpoints need no reason; corrections preserve originals, require reasons and serialize concurrent changes", async () => {
   const body = {
     action: "reading",
     runId,
@@ -192,7 +192,7 @@ test("checkpoint corrections preserve originals, require reasons and serialize c
     readingId: null,
     readingRevision: null,
     data: checkpoint,
-    reason: "Probe checked",
+    reason: "",
     operationId: op(),
   };
   const result = await mutateSmoke(staff, body);
