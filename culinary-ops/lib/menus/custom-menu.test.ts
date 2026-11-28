@@ -127,3 +127,19 @@ test("every menu dish prints an allergen line; missing tags never read as allerg
   assert.equal(allergenText([]), "Allergens not recorded — ask the kitchen");
   assert.equal(allergenText(null), "Allergens not recorded — ask the kitchen");
 });
+
+test("a dish missing an ingredient price counts as costed only as an estimate; no food-cost % until all are complete", () => {
+  const f = fixture();
+  const unpricedItem = { id: "Saffron", name: "Saffron", category: "Spice", unitCost: 0, unit: "oz", priceUpdatedAt: now };
+  const paella: CustomMenuRecipe = { id: "Paella", name: "Paella", yieldQty: 10, yieldUnit: "each", items: [{ quantity: 1, unit: "oz", item: unpricedItem }], components: [] };
+  const plan = buildCustomMenuPlan({ guestCount: 10, pricePerGuest: 25, targetFcp: 30 }, [
+    line("sauce", f.sauce.id, { totalQty: 1, totalUnit: "gallon" }),
+    line("paella", paella.id, { portionQty: 1, portionUnit: "each" }),
+  ], [...f.recipes, paella], now);
+  assert.equal(plan.issueCount, 0, "Both dishes can be calculated");
+  assert.equal(plan.completeDishes, 1, "Only the fully priced dish is complete");
+  assert.equal(plan.costComplete, false);
+  assert.equal(plan.fcp, null, "No food-cost % on an estimate");
+  const done = buildCustomMenuPlan({ guestCount: 10, pricePerGuest: 25, targetFcp: 30 }, [line("sauce", f.sauce.id, { totalQty: 1, totalUnit: "gallon" })], f.recipes, now);
+  assert.equal(done.costComplete, true); close(done.fcp, 8 / 250 * 100);
+});

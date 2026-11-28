@@ -42,6 +42,7 @@ import { loadDependencyData } from "@/lib/recipes/recipe-dependencies-data";
 import { buildDependencyPlan } from "@/lib/recipes/recipe-dependencies";
 import { InspectorLink } from "@/components/InspectorLink";
 import { WorkspaceInspector } from "@/components/WorkspaceInspector";
+import { labelReviewText } from "@/lib/recipes/label-review";
 
 // One changelog row per recipe version: all the change entries recorded in
 // that editing session, newest session first (input is already createdAt desc).
@@ -277,7 +278,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
                 <DetailRow label="Production labor" value={recipe.productionPersonMinutes != null ? `${num(recipe.productionPersonMinutes)} person-min / standard yield` : null} /><DetailRow label="Prod. code" value={recipe.prodCode} />
               </dl>}
             </Card>
-            <Card><CardHeader><h2>Safety & Allergen Summary</h2></CardHeader><div className="space-y-3 p-4 text-xs"><RecipeAllergenSummary /><p className="text-zinc-500">{recipe.shelfLife || "Shelf life not recorded"}{recipe.holdLifeDays != null ? ` · ${recipe.holdLifeDays} day hold` : ""}</p><RecipeTabButton tab="compliance">Open HACCP & Compliance →</RecipeTabButton></div></Card>
+            <Card><CardHeader><h2>Safety & Allergen Summary</h2></CardHeader><div className="space-y-3 p-4 text-xs"><RecipeAllergenSummary />{labelReviewText({ unreviewed: gap?.unreviewed.size ?? 0, overdue: gap?.reviewStale.size ?? 0 }) && <p className="font-medium text-amber-800">{labelReviewText({ unreviewed: gap?.unreviewed.size ?? 0, overdue: gap?.reviewStale.size ?? 0 })}</p>}<p className="text-zinc-500">{recipe.shelfLife || "Shelf life not recorded"}{recipe.holdLifeDays != null ? ` · ${recipe.holdLifeDays} day hold` : ""}</p><RecipeTabButton tab="compliance">Open HACCP & Compliance →</RecipeTabButton></div></Card>
             {canEdit && <DeleteRecipeForm id={recipe.id} action={deleteRecipe} />}
           </aside>
         </div>

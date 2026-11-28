@@ -7,6 +7,7 @@ import { splitMethodAndNotes, splitStep } from "@/lib/recipes/method";
 import { MethodCues } from "./MethodCues";
 import { groupMiseLines } from "@/lib/recipes/recipe-groups";
 import { PrintPageRules, ScaledProductionBanner } from "./PrintSpecHeader";
+import { labelReviewText, type LabelReviewGaps } from "@/lib/recipes/label-review";
 
 // Optional metadata supports immutable packets captured before this design.
 export type DossierRecipe = {
@@ -49,6 +50,8 @@ export type RecipeDossierProps = {
   recipe: DossierRecipe;
   scale: number;
   allergenKeys: string[];
+  /** Unchecked / overdue ingredient labels in this recipe tree (roadmap 3.3). */
+  labelReview?: LabelReviewGaps;
   lines?: MiseLine[];
   weightInGrams?: boolean;
   context?: ReactNode;
@@ -64,7 +67,7 @@ export type RecipeDossierProps = {
 };
 
 export function RecipeDossier({
-  recipe, scale, allergenKeys, lines = [], weightInGrams = false,
+  recipe, scale, allergenKeys, labelReview, lines = [], weightInGrams = false,
   context, projectCode,
   children, footerNote, batchLabel, supporting = false, titleLevel = 2, id, className = "",
 }: RecipeDossierProps) {
@@ -121,6 +124,7 @@ export function RecipeDossier({
                 </span>
               )) : <span className="text-[10px] text-zinc-500">None recorded</span>}
             </dd>
+            {labelReviewText(labelReview) && <p className="recipe-label-review mt-1 text-[9px] font-semibold leading-snug text-[#8A3A2A]">{labelReviewText(labelReview)}</p>}
           </div>
         </dl>
 

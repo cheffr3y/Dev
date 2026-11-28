@@ -4,7 +4,8 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { packageBasisConflict, planIngredientReplacement } from "./ingredient-cleanup";
 import { parseAllergens, serializeAllergens } from "../recipes/allergens";
 
-export const ingredientUsageSelect = { recipeItems: true, inventoryItems: true, orderGuideLines: true, festivalOnHand: true, purchaseLines: true } as const;
+// Every table that points at an ingredient. Usage counts, "unused" filters, deletes and merges all read this one list.
+export const ingredientUsageSelect = { recipeItems: true, inventoryItems: true, orderGuideLines: true, festivalOnHand: true, purchaseLines: true, customMenuItems: true, purchaseCountLines: true } as const;
 
 export async function ingredientReplacementPreview(tx: Prisma.TransactionClient, sourceId: string, targetId: string) {
   if (!sourceId || !targetId || sourceId === targetId) throw new Error("Choose two different ingredients.");
@@ -18,7 +19,7 @@ export async function ingredientReplacementPreview(tx: Prisma.TransactionClient,
   if (packageBasisConflict(source, target)) for (const line of plan) line.error = "Package measurements differ. Review the recipe quantities before replacing cases, bags or other package units.";
   if((source.measurementReviewedAt || target.measurementReviewedAt) && source.usableCosting!==target.usableCosting) for(const line of plan)line.error="Recipe quantity bases differ. Review purchased versus usable quantities before replacing this ingredient.";
   if(target.measurementReviewedAt)for(const line of plan)if(recipePurchaseQuantity(line.quantity,line.unit,target)==null)line.error="The target ingredient cannot interpret this recipe quantity. Review its measurements first.";
-  const otherUses = source._count.inventoryItems + source._count.orderGuideLines + source._count.festivalOnHand + source._count.purchaseLines;
+  const otherUses = source._count.inventoryItems + source._count.orderGuideLines + source._count.festivalOnHand + source._count.purchaseLines + source._count.customMenuItems + source._count.purchaseCountLines;
   const fingerprint = createHash("sha256").update(JSON.stringify({ source, target, lines })).digest("hex");
   return { source, target, plan, otherUses, fingerprint };
 }
@@ -35,7 +36,7 @@ export async function replaceIngredientRecipes(db: PrismaClient, input: {
     if (preview.fingerprint !== input.fingerprint) throw new Error("Ingredient usage changed. Review the refreshed comparison before applying.");
     const conflict = preview.plan.find(line => line.error);
     if (conflict) throw new Error(`${conflict.source.recipe.name}: ${conflict.error}`);
-    if (input.removeSource && preview.otherUses) throw new Error("Festival counts, invoice history or old records from the retired Inventory and Order Guide pages still use this ingredient. Replace recipes only, or resolve those uses before consolidating.");
+    if (input.removeSource && preview.otherUses) throw new Error("Custom menus, purchase counts, festival counts, invoice history or old Inventory/Order Guide records still use this ingredient. Replace recipes only, or resolve those uses before consolidating.");
     for (const line of preview.plan) {
       if (line.target) {
         await tx.recipeItem.update({ where: { id: line.target.id }, data: { quantity: line.quantity, unit: line.unit, note: line.note } });
