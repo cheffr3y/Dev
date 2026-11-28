@@ -28,7 +28,7 @@ export async function IngredientPriceHistory({ itemId, unit }: { itemId: string;
   const y = (price: number) => high > low ? 130 - (price - low) / (high - low) * 110 : 75;
   const colors = ["var(--color-gold)", "var(--color-sage)", "var(--color-amber-600)", "var(--color-red-500)", "var(--color-zinc-400)"];
   return <Card><CardHeader>Invoice price history</CardHeader><div className="p-4">
-    <PriceTrend trend={trend} /><p className="mb-4 text-sm text-zinc-500">Latest {observations.length} recorded invoice lines (up to 100). Prices are normalized to {unit} when compatible. Changes compare consecutive positive purchases from the same supplier; credits are listed but excluded from trends. Approved eligible food purchases update catalog costs and live recipe/menu costing. Credits and non-food lines do not set catalog costs.</p>
+    <PriceTrend trend={trend} explainEmpty /><p className="mb-4 text-sm text-zinc-500">Latest {observations.length} recorded invoice lines (up to 100). Prices are normalized to {unit} when compatible. Changes compare consecutive positive purchases from the same supplier; credits are listed but excluded from trends. Approved eligible food purchases update catalog costs and live recipe/menu costing. Credits and non-food lines do not set catalog costs.</p>
     {!observations.length ? <p className="text-sm">Match this ingredient to a stored invoice line to start tracking paid prices.</p> : <>
       {chartRows.length > 0 && <figure className="mb-5" aria-label={`Paid ingredient prices in USD per ${unit} by invoice date`}>
         <figcaption className="mb-2 text-sm font-semibold">Paid price · USD / {unit}</figcaption>

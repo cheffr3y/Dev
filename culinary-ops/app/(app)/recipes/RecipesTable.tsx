@@ -5,7 +5,7 @@ import { InspectorLink } from "@/components/InspectorLink";
 import { useWorkspaceUrl } from "@/components/useWorkspaceUrl";
 import { Badge, Button, Card, Select, TableScroll, cn } from "@/components/ui";
 import { CostIntegrityBanner } from "@/components/CostAudit";
-import { money, pct } from "@/lib/recipes/costing";
+import { money, pct, unitMoney } from "@/lib/recipes/costing";
 
 // Costing (including nested sub-recipes) is done on the server; this island
 // only filters/renders, so it ships numbers already reduced per recipe.
@@ -160,8 +160,8 @@ export function RecipesTable({ rows }: { rows: RecipeRow[] }) {
                   </td>
                   <td className="whitespace-nowrap px-3 py-1"><RecipePriceStatus row={r} /></td>
                   <td className="whitespace-nowrap px-3 py-1 text-right tabular-nums text-zinc-600">{money(r.cost)}</td>
-                  <td className="px-3 py-1 text-right tabular-nums text-zinc-600">{money(r.perUnit, 5)} / {r.costUnit}</td>
-                  <td className="px-3 py-1 text-right tabular-nums text-zinc-600">{r.menuPrice ? money(r.menuPrice, 5) : "—"}</td>
+                  <td className="px-3 py-1 text-right tabular-nums text-zinc-600">{unitMoney(r.perUnit)} / {r.costUnit}</td>
+                  <td className="px-3 py-1 text-right tabular-nums text-zinc-600">{r.menuPrice ? money(r.menuPrice) : "—"}</td>
                   <td className="px-3 py-1 text-right tabular-nums">
                     {r.fcp == null ? (
                       <span className="text-zinc-400">—</span>
@@ -184,8 +184,8 @@ export function RecipesTable({ rows }: { rows: RecipeRow[] }) {
           </div>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             <div><dt className="text-zinc-500">Batch cost</dt><dd className="tabular-nums">{money(r.cost)}</dd></div>
-            <div><dt className="text-zinc-500">Cost / {r.costUnit}</dt><dd className="tabular-nums">{money(r.perUnit, 5)}</dd></div>
-            <div><dt className="text-zinc-500">Menu price</dt><dd className="tabular-nums">{r.menuPrice ? money(r.menuPrice, 5) : "—"}</dd></div>
+            <div><dt className="text-zinc-500">Cost / {r.costUnit}</dt><dd className="tabular-nums">{unitMoney(r.perUnit)}</dd></div>
+            <div><dt className="text-zinc-500">Menu price</dt><dd className="tabular-nums">{r.menuPrice ? money(r.menuPrice) : "—"}</dd></div>
             <div><dt className="text-zinc-500">Food cost</dt><dd className="tabular-nums">{r.fcp == null ? "—" : pct(r.fcp)}</dd></div>
           </dl>
         </li>)}

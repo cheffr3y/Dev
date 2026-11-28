@@ -4,7 +4,7 @@ import { WorkspaceInspector } from "@/components/WorkspaceInspector";
 import { InspectorLink } from "@/components/InspectorLink";
 import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
-import { money, priceFreshness, PRICE_STALE_DAYS } from "@/lib/recipes/costing";
+import { money, priceFreshness, PRICE_STALE_DAYS, unitMoney } from "@/lib/recipes/costing";
 import { Badge, Button, Card, Input, PageHeader, LinkButton, Select } from "@/components/ui";
 import { createItem, deleteItem } from "./actions";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
@@ -99,7 +99,7 @@ export default async function ItemsPage({
       <PageHeader
         title="Ingredients"
         subtitle="Shared ingredients, allergen tags, costs, and vendors."
-        action={canEdit ? <LinkButton href="/items/cleanup">Review duplicates ({groups.length})</LinkButton> : undefined}
+        action={canEdit && groups.length > 0 ? <LinkButton href="/items/cleanup" variant="secondary">Review {groups.length} possible {groups.length === 1 ? "duplicate" : "duplicates"}</LinkButton> : undefined}
       />
 
       <Card className="mb-4 space-y-3 p-4">
@@ -188,7 +188,7 @@ export default async function ItemsPage({
                 </td>
                 <td className="px-4 py-2.5 text-zinc-600">{canEdit ? <CatalogCell item={item} field="unit" vendors={vendors} /> : item.unit}</td>
                 <td className={`px-4 py-2.5 text-right ${freshness.unpriced ? "text-red-600" : "text-zinc-800"}`}>
-                  {canEdit ? <CatalogCell item={item} field="unitCost" vendors={vendors} trend={trends[item.id]} /> : freshness.unpriced ? "—" : <>{money(item.unitCost, 5)}<PriceTrend trend={trends[item.id]} /></>}
+                  {canEdit ? <CatalogCell item={item} field="unitCost" vendors={vendors} trend={trends[item.id]} /> : freshness.unpriced ? "—" : <>{unitMoney(item.unitCost)}<PriceTrend trend={trends[item.id]} /></>}
                 </td>
                 <td className="px-4 py-2.5 text-xs">
                   {freshness.unpriced ? (
@@ -224,7 +224,7 @@ export default async function ItemsPage({
                 <div className="flex flex-wrap items-center justify-between gap-x-3">
                   <InspectorLink kind="item" id={item.id} className="min-w-0 break-words py-3 font-semibold text-blue-600 hover:underline">{item.name}</InspectorLink>
                   {freshness.unpriced ? <Badge color="red">No price</Badge> : (
-                    <span className="tabular-nums text-sm font-medium">{money(item.unitCost, 5)} / {item.unit}</span>
+                    <span className="tabular-nums text-sm font-medium">{unitMoney(item.unitCost)} / {item.unit}</span>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">

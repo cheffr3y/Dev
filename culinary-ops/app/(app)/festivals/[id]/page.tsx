@@ -157,11 +157,11 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
           value={projectedCovers.toLocaleString()}
           sub={`${Math.round(festival.captureRate * 100)}% capture rate`}
         />
-        <StatCard label="Projected revenue" value={money(forecast.totals.revenue)} sub={`${forecast.totals.portions.toLocaleString()} portions`} />
+        <StatCard label="Projected revenue" value={forecast.totals.portions > 0 ? money(forecast.totals.revenue) : "—"} sub={forecast.totals.portions > 0 ? `${forecast.totals.portions.toLocaleString()} portions` : "Not forecast yet — set the menu mix"} />
         <StatCard
           label="Est. food cost"
-          value={money(plan.totalCost)}
-          sub={forecast.totals.revenue > 0 ? `${((plan.totalCost / forecast.totals.revenue) * 100).toFixed(1)}% of revenue` : undefined}
+          value={forecast.totals.portions > 0 ? money(plan.totalCost) : "—"}
+          sub={forecast.totals.portions > 0 ? (forecast.totals.revenue > 0 ? `${((plan.totalCost / forecast.totals.revenue) * 100).toFixed(1)}% of revenue` : undefined) : "Not forecast yet"}
         />
       </div>
 
