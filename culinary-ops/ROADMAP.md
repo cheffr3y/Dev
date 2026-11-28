@@ -121,7 +121,7 @@ Goal: plan once, prep once, buy once.
 | 5.2 | 🔧 | Fonts. Done: Cormorant Garamond and JetBrains Mono (108 KB) are no longer preloaded on every page; they load only where a printed recipe card or packet uses them, so nothing looks different. ❓ Jeff: moving printed cards to Fraunces + IBM Plex Mono (the approved v3 print look) would retire them entirely — a visible print change. |
 | 5.3 | ⬜ | One page template: title, context line (venue · date · status), one primary action, overflow menu. Smoking, Specials and Events move onto it. Fix the nested `<main>` in Smoking. |
 | 5.4 | ⬜ | Type floor: no text under 12px (156 current uses). Monospace only for numbers and codes. No emoji in the UI. |
-| 5.5 | 🔧 | Loading states. Done: one app-wide loading skeleton, shown instantly while any page loads. Still to do: shared Empty / Saving / Saved / Retry components. |
+| 5.5 | ⬜ | Loading states. Tried an app-wide loading skeleton (2026-11-28) and backed it out: with it, Next.js streams pages before access checks finish, so "not allowed" redirects happen in the browser a moment later instead of on the server (six browser suites caught it). Revisit per section, keeping access checks ahead of the skeleton. Also: shared Empty / Saving / Saved / Retry components. |
 | 5.6 | 🔧 | **Print redesign.** The branded client menu was paused partway. Then station cards in the approved v3 look and the chef's copy (costing, allergen grid, make-ahead list, order list by vendor). Then carry these to banquet, festival, menu, prep and to-go packets. Open question: does a sub-recipe from a different station print with its parent dish or with its own station? |
 | 5.7 | ⬜ | Move all printouts onto `PrintController`, and remove the doubled print headers. |
 
@@ -155,7 +155,7 @@ Goal: plan once, prep once, buy once.
 
 ## Change log
 
-- **2026-11-28** — 3.9 done (recipe page ~38% smaller); 5.2 print fonts lazy-loaded; 5.5 app-wide loading skeleton.
+- **2026-11-28** — 3.9 done (recipe page ~38% smaller); 5.2 print fonts lazy-loaded; 5.5 loading skeleton tried and backed out (it delayed access redirects).
 - **2026-11-28** — 3.10 one Cleanup page; 3.9 batched packet loading and lookup indexes.
 - **2026-11-28** — 3.4 self-describing counts, 3.5 verified price dates, 3.8 server-side search.
 - **2026-11-28** — 3.1 extended to Custom Menus; 3.3 label-review status on recipe cards and packets; 3.7 every ingredient reference counted.
