@@ -91,6 +91,8 @@ model User {
   role         Role     @default(STAFF)
   homeVenueId  String?
   homeVenue    Venue?   @relation(fields: [homeVenueId], references: [id], onDelete: SetNull)
+  /// Set when an admin deactivates the account: it can no longer sign in or act, and its history stays.
+  deactivatedAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

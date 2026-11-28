@@ -3,7 +3,8 @@ import { prisma } from "@/lib/db/prisma";
 import { requireRole } from "@/lib/auth/session";
 import { getVenues } from "@/lib/venues/venue";
 import { Badge, Button, Card, Field, Input, PageHeader, Select } from "@/components/ui";
-import { createUser, updateUser, deleteUser } from "./actions";
+import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
+import { createUser, updateUser, deleteUser, deactivateUser, reactivateUser } from "./actions";
 
 const ROLES = ["STAFF", "MANAGER", "ADMIN"] as const;
 const ROLE_COLOR: Record<string, "gray" | "blue" | "green"> = {
@@ -12,8 +13,9 @@ const ROLE_COLOR: Record<string, "gray" | "blue" | "green"> = {
   ADMIN: "green",
 };
 
-export default async function UsersPage() {
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
   const me = await requireRole("ADMIN");
+  const { notice, error } = await searchParams;
   const [users, venues] = await Promise.all([
     prisma.user.findMany({ include: { homeVenue: true }, orderBy: { name: "asc" } }),
     getVenues(),
@@ -22,6 +24,8 @@ export default async function UsersPage() {
   return (
     <div>
       <PageHeader title="Users" subtitle="Team members and their access levels." />
+      {notice && <p role="status" className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{notice}</p>}
+      {error && <p role="alert" className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">{error}</p>}
 
       <details className="mb-5">
         <summary className="cursor-pointer text-sm font-medium text-blue-600">+ Add user</summary>
@@ -64,12 +68,13 @@ export default async function UsersPage() {
               <th className="px-4 py-2.5 font-medium">Email</th>
               <th className="px-4 py-2.5 font-medium">Role</th>
               <th className="px-4 py-2.5 font-medium">Home venue</th>
+              <th className="px-4 py-2.5 font-medium">Status</th>
               <th className="px-4 py-2.5"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
             {users.map((u) => (
-              <tr key={u.id} className="align-top">
+              <tr key={u.id} className={`align-top ${u.deactivatedAt ? "bg-zinc-50 text-zinc-500" : ""}`}>
                 <td className="px-4 py-2.5 font-medium text-zinc-800">
                   {u.name}
                   {u.id === me.id && <span className="ml-1 text-xs text-zinc-400">(you)</span>}
@@ -107,12 +112,26 @@ export default async function UsersPage() {
                   <Badge color={ROLE_COLOR[u.role]}>{u.role}</Badge>
                 </td>
                 <td className="px-4 py-2.5 text-zinc-600">{u.homeVenue?.name ?? "—"}</td>
+                <td className="px-4 py-2.5">{u.deactivatedAt ? <Badge color="gray">Deactivated</Badge> : <span className="text-xs text-zinc-500">Active</span>}</td>
                 <td className="px-4 py-2.5 text-right">
                   {u.id !== me.id && (
-                    <form action={deleteUser}>
-                      <input type="hidden" name="id" value={u.id} />
-                      <button className="text-xs text-red-500 hover:underline">delete</button>
-                    </form>
+                    <div className="flex flex-col items-end gap-2">
+                      {u.deactivatedAt ? (
+                        <form action={reactivateUser}>
+                          <input type="hidden" name="id" value={u.id} />
+                          <ConfirmSubmitButton message={`Let ${u.name} sign in again?`} className="text-xs text-blue-600 hover:underline">Reactivate</ConfirmSubmitButton>
+                        </form>
+                      ) : (
+                        <form action={deactivateUser}>
+                          <input type="hidden" name="id" value={u.id} />
+                          <ConfirmSubmitButton message={`Deactivate ${u.name}? They are signed out right away and can't sign in. Their prep, production and audit history is kept.`} className="text-xs font-medium text-amber-700 hover:underline">Deactivate</ConfirmSubmitButton>
+                        </form>
+                      )}
+                      <form action={deleteUser}>
+                        <input type="hidden" name="id" value={u.id} />
+                        <ConfirmSubmitButton message={`Permanently delete ${u.name}? This only works for accounts with no recorded work; otherwise deactivate them.`} className="text-xs text-red-500 hover:underline">Delete</ConfirmSubmitButton>
+                      </form>
+                    </div>
                   )}
                 </td>
               </tr>
