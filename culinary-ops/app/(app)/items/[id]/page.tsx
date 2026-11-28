@@ -20,7 +20,8 @@ export default async function IngredientPage({ params }: { params: Promise<{ id:
     prisma.item.findUnique({ where: { id }, include: {
       vendor: true, recipeItems: { include: { recipe: { select: { id: true, name: true } } }, orderBy: { recipe: { name: "asc" } } },
       // Inventory and Order Guides are retired pages; their old rows are only counted.
-      _count: { select: { inventoryItems: true, orderGuideLines: true } },
+      _count: { select: { inventoryItems: true, orderGuideLines: true, purchaseCountLines: true } },
+      customMenuItems: { include: { customMenu: { select: { id: true, name: true } } } },
       festivalOnHand: { include: { festival: { select: { name: true } } } },
     } }),
     prisma.vendor.findMany({ orderBy: { name: "asc" } }),
@@ -39,7 +40,8 @@ export default async function IngredientPage({ params }: { params: Promise<{ id:
     <div className="grid gap-5 lg:grid-cols-2">
       <Card><CardHeader>Recipes using this ingredient ({item.recipeItems.length})</CardHeader>{item.recipeItems.length ? <ul className="divide-y divide-hairline">{item.recipeItems.map(line => <li key={line.id} className="flex justify-between gap-4 p-4 text-sm"><Link href={`/recipes/${line.recipe.id}`} className="text-blue-600 hover:underline">{line.recipe.name}</Link><span className="font-mono">{num(line.quantity)} {line.unit}</span></li>)}</ul> : <p className="p-5 text-sm text-zinc-500">No current recipe uses.</p>}</Card>
       <Card><CardHeader>Other usage</CardHeader><div className="space-y-3 p-5 text-sm">
-        <p>Festival counts: {item.festivalOnHand.length}</p>
+        <p>Custom menus: {item.customMenuItems.length} · Purchase counts: {item._count.purchaseCountLines} · Festival counts: {item.festivalOnHand.length}</p>
+        {item.customMenuItems.map(line => <Link className="block text-blue-600 hover:underline" href={`/custom-menus/${line.customMenu.id}`} key={line.id}>{line.customMenu.name}</Link>)}
         {item._count.inventoryItems + item._count.orderGuideLines > 0 && <p className="text-zinc-500">Old records from the retired Inventory and Order Guide pages: {item._count.inventoryItems + item._count.orderGuideLines}. They are kept for history and block deleting or merging this ingredient.</p>}
         {item.festivalOnHand.map(line => <p key={line.id}>{line.festival.name}: {num(line.quantity)} {line.unit}</p>)}
       </div></Card>

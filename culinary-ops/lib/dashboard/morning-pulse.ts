@@ -4,9 +4,10 @@ import { addDays, isoDate, startOfUtcWeek } from "../banquets/banquet-week";
 import { businessDate, chicagoToday } from "../prep/prep-dates";
 
 // Items have no archive flag. Current operational references define in-use items.
-// Old rows from the retired Inventory and Order Guide pages no longer count.
+// Old rows from the retired Inventory and Order Guide pages no longer count;
+// raw ingredients on custom menus (e.g. buns) do.
 export const inUseIngredientWhere = {
-  OR: [{ recipeItems: { some: {} } }, { festivalOnHand: { some: {} } }],
+  OR: [{ recipeItems: { some: {} } }, { festivalOnHand: { some: {} } }, { customMenuItems: { some: {} } }],
 } satisfies Prisma.ItemWhereInput;
 
 export function ingredientIntegrity(item: { unitCost: number; unit: string; vendorId: string | null }) {

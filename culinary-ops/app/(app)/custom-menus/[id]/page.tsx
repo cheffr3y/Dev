@@ -41,10 +41,10 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
     </aside>}
 
     <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <StatCard label="Total food cost" value={money(plan.totalCost)} sub={`${plan.rows.length - plan.issueCount} of ${plan.rows.length} dishes costed`} />
+      <StatCard label={plan.costComplete ? "Total food cost" : "Food cost estimate"} value={money(plan.totalCost)} sub={`${plan.completeDishes} of ${plan.rows.length} dishes fully costed`} />
       <StatCard label="Cost per guest" value={money(plan.costPerGuest)} sub={`${menu.guestCount} guests`} />
       <StatCard label="Price per guest" value={money(menu.pricePerGuest)} sub={menu.pricePerGuest ? `${money(plan.revenue)} total` : "Cost-only menu"} />
-      <StatCard label="Food cost %" value={pct(plan.fcp)} sub={`Target ${pct(menu.targetFcp)}${plan.overTarget ? " · over target" : ""}`} />
+      <StatCard label="Food cost %" value={pct(plan.fcp)} sub={plan.costComplete || !menu.pricePerGuest ? `Target ${pct(menu.targetFcp)}${plan.overTarget ? " · over target" : ""}` : "Shown once every dish is fully costed"} />
     </div>
 
     {plan.sections.length === 0 && <Card className="mb-6 p-8 text-center text-zinc-500">Add your first recipe or sub-recipe below.</Card>}

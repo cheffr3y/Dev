@@ -40,6 +40,7 @@ export type BanquetLineCost = {
   factor: number; // batch multiplier the recipe was scaled by
   converted: boolean; // false when the ordered unit didn't convert to the yield unit
   cost: number; // fully-loaded scaled cost for this line
+  complete: boolean; // unit converts and the recipe's cost is complete (buildCostStatus)
 };
 
 export type BanquetPlan = {
@@ -68,7 +69,7 @@ export function buildBanquetPlan(lines: BanquetLine[], recipes: BanquetRecipeRow
     const { batches, converted } = componentBatchFactor(l.orderedQty, l.unit, y?.qty ?? 1, y?.unit ?? l.unit);
     const cost = (costStatus.get(l.recipeId)?.total ?? 0) * batches;
     totalCost += cost;
-    return { factor: batches, converted, cost };
+    return { factor: batches, converted, cost, complete: converted && costStatus.get(l.recipeId)?.complete === true };
   });
 
   const shoppingNodes: ShoppingRecipeNode[] = recipes.map((r) => ({
@@ -90,7 +91,7 @@ export function buildBanquetPlan(lines: BanquetLine[], recipes: BanquetRecipeRow
     shoppingNodes,
   );
 
-  const incompleteDishes = lines.filter((l, index) => !lineCosts[index].converted || !costStatus.get(l.recipeId)?.complete).length;
+  const incompleteDishes = lineCosts.filter(line => !line.complete).length;
   return { lineCosts, totalCost, costComplete: incompleteDishes === 0, incompleteDishes, shoppingList };
 }
 

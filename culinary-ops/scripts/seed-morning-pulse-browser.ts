@@ -61,7 +61,7 @@ async function main() {
   assert.equal(pulse.queue?.some(row => row.day === isoDate(addDays(start, 1))), false);
   assert.equal((await loadMorningPulse(venue.id, false)).queue, null);
   // Rows from the retired Inventory and Order Guide pages no longer make an ingredient "in use".
-  const inUse = await prisma.item.count({ where: { OR: [{ recipeItems: { some: {} } }, { festivalOnHand: { some: {} } }] } });
+  const inUse = await prisma.item.count({ where: { OR: [{ recipeItems: { some: {} } }, { festivalOnHand: { some: {} } }, { customMenuItems: { some: {} } }] } });
   assert.equal(pulse.integrity.inUse, inUse);
   console.log("Morning Pulse database checks passed: dates, statuses, venue/shared scope, nested margins, in-use counts, closeouts, and restricted queue.");
 }

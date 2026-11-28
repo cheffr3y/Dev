@@ -82,6 +82,7 @@ export type CustomMenuRow = CustomMenuLine & {
   cost: number | null; // null when the amount can't be costed
   costPerGuest: number | null;
   issue: LineIssue | null;
+  costComplete: boolean; // shared completeness rule; false for lines with an issue
 };
 
 export type CustomMenuSection = { name: string; rows: CustomMenuRow[] };
@@ -98,6 +99,8 @@ export type CustomMenuPlan = {
   shoppingList: ShoppingList;
   priceGaps: { unpriced: string[]; stale: string[]; unreviewed: string[]; reviewStale: string[] };
   issueCount: number;
+  completeDishes: number; // dishes whose cost is complete, not just calculable
+  costComplete: boolean;
 };
 
 export const ISSUE_TEXT: Record<LineIssue, string> = {
@@ -164,7 +167,7 @@ export function buildCustomMenuPlan(
         recipeName: item?.name ?? "Missing ingredient",
         itemAllergens: keys ? ALLERGENS.filter((a) => keys.has(a.key)).map((a) => a.key) : null,
         yieldQty: 1, yieldUnit: unit, mode, qty, unit,
-        batches: issue ? 0 : qty, cost: null, costPerGuest: null, issue,
+        batches: issue ? 0 : qty, cost: null, costPerGuest: null, issue, costComplete: false,
       };
     }
     const recipe = byId.get(line.recipeId);
@@ -194,6 +197,7 @@ export function buildCustomMenuPlan(
       batches,
       cost: null,
       costPerGuest: null,
+      costComplete: false,
       issue,
     };
   });
@@ -203,6 +207,7 @@ export function buildCustomMenuPlan(
   costable.forEach((c, i) => {
     const cost = plan.lineCosts[i].cost;
     rows[c.index].cost = cost;
+    rows[c.index].costComplete = plan.lineCosts[i].complete;
     rows[c.index].costPerGuest = guests > 0 ? cost / guests : null;
   });
 
@@ -216,7 +221,9 @@ export function buildCustomMenuPlan(
 
   const totalCost = plan.totalCost;
   const revenue = menu.pricePerGuest != null && menu.pricePerGuest > 0 && guests > 0 ? menu.pricePerGuest * guests : null;
-  const fcp = revenue ? (totalCost / revenue) * 100 : null;
+  // A food-cost % needs every dish fully costed; an estimate never reads as a margin.
+  const allComplete = rows.length > 0 && rows.every((row) => row.costComplete);
+  const fcp = revenue && allComplete ? (totalCost / revenue) * 100 : null;
   const costedIds = [...new Set(costable.map((c) => c.line.recipeId))];
   const costedRecipeIds = costedIds.filter((id) => !id.startsWith(RAW_PREFIX));
 
@@ -245,6 +252,8 @@ export function buildCustomMenuPlan(
     shoppingList: plan.shoppingList,
     priceGaps,
     issueCount: rows.filter((row) => row.issue).length,
+    completeDishes: rows.filter((row) => row.costComplete).length,
+    costComplete: rows.length > 0 && rows.every((row) => row.costComplete),
   };
 }
 

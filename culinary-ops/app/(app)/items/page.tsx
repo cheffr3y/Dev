@@ -4,7 +4,7 @@ import { WorkspaceInspector } from "@/components/WorkspaceInspector";
 import { InspectorLink } from "@/components/InspectorLink";
 import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
-import { money, priceFreshness, PRICE_STALE_DAYS, unitMoney } from "@/lib/recipes/costing";
+import { priceFreshness, PRICE_STALE_DAYS, unitMoney } from "@/lib/recipes/costing";
 import { Badge, Button, Card, Input, PageHeader, LinkButton, Select } from "@/components/ui";
 import { createItem, deleteItem } from "./actions";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
