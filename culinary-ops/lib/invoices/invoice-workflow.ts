@@ -32,8 +32,9 @@ export function invoiceDetailsFromText(pages: { text: string }[], venues: { id: 
 
 /** Contents per billed unit. Qty lives in its own grid column. */
 export function parseInvoicePack(text: string) {
-  const value=text.trim().toLowerCase().replace(/\b(?:lbs|pounds?)\b/g,"lb").replace(/\bounces?\b/g,"oz");
-  const unit="(oz|lb|kg|g|gr|gal|qt|pt|ml|l|each|ea|pc)";
+  // "fl oz" is two words; fold its spellings into one token first so "case (64 fl oz)" parses (it is also what formatInvoicePack writes).
+  const value=text.trim().toLowerCase().replace(/\bfl(?:uid)?\.?\s*(?:oz|ounces?)\b|\bfloz\b/g,"floz").replace(/\b(?:lbs|pounds?)\b/g,"lb").replace(/\bounces?\b/g,"oz");
+  const unit="(floz|oz|lb|kg|g|gr|gal|qt|pt|ml|l|each|ea|pc)";
   const number="(\\d+(?:\\.\\d+)?)";
   const counted=value.match(new RegExp(`^${number}\\s*[/x]\\s*${number}\\s*${unit}(?:\\s+(?:pk|cs|case|pack))?$`));
   const sized=value.match(new RegExp(`^${number}\\s*${unit}\\s*[x×]\\s*${number}$`));
@@ -46,8 +47,16 @@ export function parseInvoicePack(text: string) {
   else if(simple){packQty=Number(simple[1]);packUnit=simple[2];purchaseUnit=simple[3]|| (packQty===1?packUnit:"case");}
   else return null;
   if(!Number.isFinite(packQty)||packQty<=0||packQty>1e8)return null;
-  return {unit:purchaseUnit,packQty,packUnit:packUnit.replace(/^(ea|pc)$/,"each").replace(/^gr$/,"g")};
+  return {unit:purchaseUnit,packQty,packUnit:packUnit.replace(/^(ea|pc)$/,"each").replace(/^gr$/,"g").replace(/^floz$/,"fl oz")};
 }
+/**
+ * The pack box shows "case" when no billed unit was read ("case (5 lb)"); store that same
+ * unit so the line isn't held for "Enter the billed unit" while the screen already says case.
+ */
+export function withBilledUnit<T extends InvoicePack>(pack: T): T {
+  return pack.unit?.trim() || !(pack.packQty && pack.packUnit) ? pack : { ...pack, unit: "case" };
+}
+
 export function formatInvoicePack(pack: InvoicePack) {
   return pack.packQty && pack.packUnit ? `${pack.unit||"case"} (${pack.packQty} ${pack.packUnit})` : "";
 }

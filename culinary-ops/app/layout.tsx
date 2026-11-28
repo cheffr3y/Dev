@@ -38,6 +38,8 @@ const mono = localFont({
 
 const atelierSerif = localFont({
   variable: "--font-atelier-serif",
+  // Print-card face: fetched only where a recipe card or packet renders, not preloaded on every page (roadmap 5.2).
+  preload: false,
   src: [
     { path: "./fonts/cormorant-garamond-normal-400-700-latin.woff2", weight: "400 700", style: "normal" },
     { path: "./fonts/cormorant-garamond-italic-400-700-latin.woff2", weight: "400 700", style: "italic" },
@@ -48,6 +50,8 @@ const atelierSerif = localFont({
 });
 const atelierMono = localFont({
   variable: "--font-atelier-mono",
+  // Print-card face: fetched only where a recipe card or packet renders, not preloaded on every page (roadmap 5.2).
+  preload: false,
   src: "./fonts/jetbrains-mono-normal-400-600-latin.woff2",
   weight: "400 600",
   style: "normal",

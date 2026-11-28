@@ -69,3 +69,28 @@ test("noisy shipped units remain product boundaries and quoted case/weight price
   assert.equal(lines[3].packQty,2.2);assert.equal(lines[3].unitPrice,42.566);assert.equal(lines[3].extendedPrice,42.57);
   assert.equal(lines[4].packQty,24);
 });
+
+test("fluid-ounce packs parse and price against a fl oz ingredient (Heavy Cream case)", async () => {
+  const { parseInvoicePack, formatInvoicePack } = await import("./invoice-workflow");
+  const { normalizedInvoicePrice } = await import("./invoice-purchases");
+  for (const text of ["case (64 fl oz)", "case (64 fl. oz)", "64 floz", "case (64 fluid ounces)"]) assert.deepEqual(parseInvoicePack(text), { unit: "case", packQty: 64, packUnit: "fl oz" }, text);
+  assert.deepEqual(parseInvoicePack("6/64 fl oz"), { unit: "case", packQty: 384, packUnit: "fl oz" });
+  assert.deepEqual(parseInvoicePack(formatInvoicePack({ unit: "case", packQty: 64, packUnit: "fl oz" })), { unit: "case", packQty: 64, packUnit: "fl oz" }, "The app can read back what it writes");
+  assert.deepEqual(parseInvoicePack("case (64 oz)"), { unit: "case", packQty: 64, packUnit: "oz" }, "Weight ounces are unchanged");
+  // 2 cases of 64 fl oz for $19.90 → $0.1555 per fl oz.
+  assert.ok(Math.abs(normalizedInvoicePrice(1990, 2, 64, "fl oz", "fl oz") - 19.9 / 128) < 1e-9);
+});
+
+test("a pack read without a billed unit stores the same 'case' the pack box shows (cremini stuffers line)", async () => {
+  const { withBilledUnit, formatInvoicePack } = await import("./invoice-workflow");
+  const { invoiceLineReview } = await import("./invoice-review");
+  const read = { unit: "", packQty: 5, packUnit: "lb" };
+  assert.equal(formatInvoicePack(read), "case (5 lb)", "What the screen shows");
+  assert.deepEqual(withBilledUnit(read), { unit: "case", packQty: 5, packUnit: "lb" }, "What is now stored");
+  assert.deepEqual(withBilledUnit({ unit: "each", packQty: 1, packUnit: "each" }).unit, "each", "A real billed unit is kept");
+  assert.equal(withBilledUnit({ unit: "", packQty: null, packUnit: "" }).unit, "", "No pack, no guess");
+  const row = { rawDescription: "CRIMINI MUSHROOMS STUFFERS", warnings: [], quantity: 1, unitPrice: null, extendedPrice: 18.75, totalMode: "entered" as const, itemId: "mushroom", ignored: false, ...withBilledUnit(read) };
+  assert.ok(invoiceLineReview({ ...row, unit: "" } as never, { unit: "oz", unitCost: 0.234 } as never).problems.includes("Enter the billed unit."), "The line as read was held");
+  const review = invoiceLineReview(row as never, { unit: "oz", unitCost: 0.234 } as never);
+  assert.equal(review.problems.includes("Enter the billed unit."), false);
+});

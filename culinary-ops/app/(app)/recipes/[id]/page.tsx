@@ -43,6 +43,7 @@ import { buildDependencyPlan } from "@/lib/recipes/recipe-dependencies";
 import { InspectorLink } from "@/components/InspectorLink";
 import { WorkspaceInspector } from "@/components/WorkspaceInspector";
 import { labelReviewText } from "@/lib/recipes/label-review";
+import { IngredientOptionsProvider } from "@/components/IngredientOptionsContext";
 
 // One changelog row per recipe version: all the change entries recorded in
 // that editing session, newest session first (input is already createdAt desc).
@@ -164,7 +165,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
     <WorkspaceInspector>
     <RecipeWorkspace key={recipe.id} recipe={identity} canEdit={canEdit} totalCost={totalCost} ingredientsCost={ingredientsCost} subRecipesCost={subRecipesCost} complete={complete}
       allergens={ownAllergens} inheritedAllergens={[...inheritedAllergens.keys()]} staleItems={staleItems} saveAction={updateRecipe}>
-      <RecipeTabPanel tab="formula">
+      <RecipeTabPanel tab="formula"><IngredientOptionsProvider items={items}>
         <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-12">
           <div className="min-w-0 space-y-4 xl:col-span-8">
             <Card id="recipe-ingredients">
@@ -187,7 +188,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
                         <td className="text-right tabular-nums"><ScaledQuantity quantity={ri.quantity} unit={ri.unit} />{ri.item.measurementReviewedAt && <span className="block text-[10px] text-zinc-500">Purchased: {purchased == null ? "Needs review" : <ScaledQuantity quantity={purchased} unit={ri.item.unit} purchased />}</span>}</td>
                         <td className="text-right text-xs">{freshness.unpriced ? <Badge color="amber">No price</Badge> : <><span className="tabular-nums">{money(ri.item.unitCost, 5)}/{unitLabel(ri.item.unit)}</span><span className={`mt-1 block text-[10px] ${freshness.stale ? "text-amber-700" : freshness.untracked ? "text-zinc-500" : "text-emerald-600"}`}>{freshness.stale ? <Badge color="amber">90d+ stale</Badge> : freshness.label}</span>{priceTrends[ri.item.id] && <PriceTrend trend={priceTrends[ri.item.id]} />}</>}</td>
                         <td className="text-right font-medium"><ScaledCost value={freshness.unpriced ? null : lc.cost} share={complete && totalCost > 0 ? lc.cost / totalCost * 100 : null} /></td>
-                        {canEdit && <td className="recipe-row-actions"><RecipeIngredientEditor recipeId={recipe.id} line={ri} items={items} groupNames={groupNames} /><form action={removeRecipeItem}><input type="hidden" name="id" value={ri.id} /><input type="hidden" name="recipeId" value={recipe.id} /><button className="text-xs text-red-600 hover:underline" aria-label={`Remove ${ri.item.name}`}>Remove</button></form></td>}
+                        {canEdit && <td className="recipe-row-actions"><RecipeIngredientEditor recipeId={recipe.id} line={ri} groupNames={groupNames} /><form action={removeRecipeItem}><input type="hidden" name="id" value={ri.id} /><input type="hidden" name="recipeId" value={recipe.id} /><button className="text-xs text-red-600 hover:underline" aria-label={`Remove ${ri.item.name}`}>Remove</button></form></td>}
                       </tr>;
                     })}
                   </tbody>
@@ -282,7 +283,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
             {canEdit && <DeleteRecipeForm id={recipe.id} action={deleteRecipe} />}
           </aside>
         </div>
-      </RecipeTabPanel>
+      </IngredientOptionsProvider></RecipeTabPanel>
       <RecipeTabPanel tab="dependencies"><RecipeDependencyTree rootId={id} {...dependencyData} asOf={asOf.toISOString()} /></RecipeTabPanel>
       <RecipeTabPanel tab="compliance"><Card><CardHeader><h2>HACCP & Compliance</h2></CardHeader><div className="p-4 sm:p-5">
         {canEdit ? <div className="recipe-compliance-fields">
