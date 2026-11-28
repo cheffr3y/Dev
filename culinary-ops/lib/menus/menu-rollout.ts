@@ -1,6 +1,6 @@
 import { convertQty } from "../recipes/units";
 import { recipePurchaseQuantity } from "../ingredients/measurements";
-import { buildCostMap, buildPriceGapMap, componentBatchFactor, costPerYieldUnit, emptyGap, foodCostPct, type PriceGap } from "../recipes/costing";
+import { buildCostStatus, buildPriceGapMap, componentBatchFactor, costPerYieldUnit, emptyGap, foodCostPct, type PriceGap } from "../recipes/costing";
 import { buildBanquetPlan, type BanquetRecipeRow } from "../banquets/banquet";
 import { effectiveAllergens } from "../recipes/allergens";
 
@@ -55,7 +55,7 @@ export function platedServingSpec(recipe: { yieldQty: number; yieldUnit: string 
 
 export function buildMenuRollout(rollout: { items: RolloutLine[] }, recipes: RolloutRecipe[], now = new Date()) {
   const byId = new Map(recipes.map(recipe => [recipe.id, recipe]));
-  const costMap = buildCostMap(recipes);
+  const costStatus = buildCostStatus(recipes);
   const gapMap = buildPriceGapMap(recipes.map(recipe => ({
     id: recipe.id, components: recipe.components,
     items: recipe.items.map(({ item }) => ({ itemId: item.id, unitCost: item.unitCost, priceUpdatedAt: item.priceUpdatedAt, allergenReviewedAt: item.allergenReviewedAt })),
@@ -63,12 +63,13 @@ export function buildMenuRollout(rollout: { items: RolloutLine[] }, recipes: Rol
   const rows = [...rollout.items].sort((a, b) => a.sortOrder - b.sortOrder).flatMap(item => {
     const recipe = byId.get(item.recipeId);
     if (!recipe) return [];
-    const batchCost = costMap.get(recipe.id) ?? 0;
+    const status = costStatus.get(recipe.id)!;
+    const batchCost = status.total;
     // Existing costing uses the recipe's saved yield unit, including non-serving yields.
     const portionCost = costPerYieldUnit(batchCost, recipe.yieldQty);
     const effectiveMenuPrice = item.menuPrice ?? recipe.menuPrice;
     return [{ ...item, recipe, title: item.menuTitle || recipe.name, batchCost, portionCost,
-      effectiveMenuPrice, fcp: foodCostPct(portionCost, effectiveMenuPrice),
+      effectiveMenuPrice, fcp: foodCostPct(portionCost, effectiveMenuPrice), costComplete: status.complete, costBlockers: status.blockers,
       grossMargin: effectiveMenuPrice != null ? effectiveMenuPrice - portionCost : null,
       priceGaps: gapMap.get(recipe.id) ?? emptyGap(),
       allergens: effectiveAllergens(recipe.id, byId),
@@ -157,7 +158,9 @@ export function buildMenuRollout(rollout: { items: RolloutLine[] }, recipes: Rol
     vendorGroups, guideLines, orderLines, openingPlan, priceGaps,
     unpricedNames: names(priceGaps.unpriced), staleNames: names(priceGaps.stale), unreviewedNames: names(priceGaps.unreviewed), reviewStaleNames: names(priceGaps.reviewStale),
     averageMenuPrice: average(rows.map(row => row.effectiveMenuPrice)),
-    averageFcp: average(rows.map(row => row.fcp)), averageMargin: average(rows.map(row => row.grossMargin)),
+    // Averages use validated dishes only (complete cost and a menu price), the same rule as the margin matrix.
+    averageFcp: average(rows.map(row => row.costComplete ? row.fcp : null)), averageMargin: average(rows.map(row => row.costComplete ? row.grossMargin : null)),
+    validatedDishes: rows.filter(row => row.costComplete && row.fcp != null).length,
     parWeightedFcp: parRevenue > 0 ? parCost / parRevenue * 100 : null,
     totalOpeningFoodCost: openingPlan.totalCost,
     missingMenuPrices: rows.filter(row => row.fcp == null).length,

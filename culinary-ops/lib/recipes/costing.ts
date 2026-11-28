@@ -93,6 +93,51 @@ export function buildCostMap(recipes: RecipeCostNode[]): Map<string, number> {
   return cache;
 }
 
+export type CostStatus = { total: number; complete: boolean; blockers: string[] };
+
+/**
+ * One cost-completeness rule for every surface (roadmap 3.1). A total is
+ * "complete" only when every input supports it: a valid yield, at least one
+ * line, every ingredient priced and convertible to its cost unit, and every
+ * sub-recipe present, convertible, acyclic and itself complete. Incomplete
+ * totals are still returned as estimates, but callers must not present them
+ * as a cost or margin.
+ */
+export function buildCostStatus(recipes: RecipeCostNode[]): Map<string, CostStatus> {
+  const byId = new Map(recipes.map(recipe => [recipe.id, recipe]));
+  const totals = buildCostMap(recipes);
+  const cache = new Map<string, CostStatus>();
+  function status(id: string, stack: Set<string>): CostStatus {
+    const cached = cache.get(id);
+    if (cached) return cached;
+    const node = byId.get(id);
+    if (!node) return { total: 0, complete: false, blockers: ["Missing sub-recipe"] };
+    if (stack.has(id)) return { total: 0, complete: false, blockers: ["Recipe cycle"] };
+    const blockers = new Set<string>();
+    if (!(node.yieldQty > 0) || !Number.isFinite(node.yieldQty) || !node.yieldUnit.trim()) blockers.add("Invalid yield");
+    if (!node.items.length && !node.components.length) blockers.add("No ingredients yet");
+    for (const line of node.items) {
+      if (!Number.isFinite(line.quantity) || line.quantity < 0) blockers.add("Invalid ingredient quantity");
+      if (isUnpriced(line.item.unitCost) || !Number.isFinite(line.item.unitCost)) blockers.add("Missing ingredient price");
+      if (!lineCost(line).converted) blockers.add("Unit can't convert to the ingredient's cost unit");
+    }
+    const next = new Set(stack).add(id);
+    for (const component of node.components) {
+      const child = byId.get(component.childId);
+      if (!child) { blockers.add("Missing sub-recipe"); continue; }
+      if (!Number.isFinite(component.quantity) || component.quantity < 0) blockers.add("Invalid sub-recipe quantity");
+      if (!componentBatchFactor(component.quantity, component.unit, child.yieldQty, child.yieldUnit).converted) blockers.add("Sub-recipe unit can't convert to its yield");
+      const childStatus = status(child.id, next);
+      if (!childStatus.complete) blockers.add(childStatus.blockers.includes("Recipe cycle") ? "Recipe cycle" : "Incomplete sub-recipe");
+    }
+    const result = { total: totals.get(id) ?? 0, complete: blockers.size === 0, blockers: [...blockers] };
+    if (!stack.size) cache.set(id, result); else if (result.complete) cache.set(id, result);
+    return result;
+  }
+  for (const recipe of recipes) cache.set(recipe.id, status(recipe.id, new Set()));
+  return cache;
+}
+
 // A yield may be weight, volume, count, or servings. The denominator always
 // stays in the saved yield unit; 5 lb at $4.69 is $0.938/lb, not per serving.
 export function costPerYieldUnit(totalCost: number, yieldQty: number): number {

@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 import { saveWorkspaceCell } from "@/lib/workspace/workspace-editing";
-import { buildCostMap } from "@/lib/recipes/costing";
+import { buildCostStatus } from "@/lib/recipes/costing";
 import { effectiveAllergens } from "@/lib/recipes/allergens";
 
 // getCurrentUser reads the current role from the database.
@@ -38,6 +38,6 @@ export async function GET(request: Request) {
   const recipes = await prisma.recipe.findMany({ include: { items: { include: { item: true }, orderBy: [{ sortOrder: "asc" }, { item: { name: "asc" } }] }, components: { include: { child: { select: { name: true } } } } } });
   const recipe = recipes.find(row => row.id === id);
   if (!recipe) return NextResponse.json({ error: "Recipe no longer exists." }, { status: 404 });
-  const costs = buildCostMap(recipes);
-  return NextResponse.json({ kind: "recipe", recipe, totalCost: costs.get(id) ?? 0, allergenKeys: effectiveAllergens(id, new Map(recipes.map(row => [row.id, row]))), canEdit: user.role !== "STAFF" });
+  const status = buildCostStatus(recipes).get(id)!;
+  return NextResponse.json({ kind: "recipe", recipe, totalCost: status.total, costComplete: status.complete, costBlockers: status.blockers, allergenKeys: effectiveAllergens(id, new Map(recipes.map(row => [row.id, row]))), canEdit: user.role !== "STAFF" });
 }

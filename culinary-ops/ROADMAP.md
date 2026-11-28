@@ -14,7 +14,7 @@ How to use it:
 
 ## Standing decisions (carry forward)
 
-- **Personal use first.** The chef is the main user. A dedicated Cook view and team rollout were deferred on Nov 4. ❓ Jeff: is that still true? (It decides when Phase 4 happens.)
+- **Personal use first.** The chef is the main user. A dedicated Cook view and team rollout were deferred on Nov 4, and confirmed again on Nov 28: **no phones for cooks yet**, so phone-only work (2.6, 2.7, 4.7, 4.10) waits.
 - **Biggest weekly time sink is ordering: knowing what to order.** On-hand counts shipped on Nov 26 (`8b226ac`).
 - **Paper is the line cook's interface.** Kitchen sheets print black and white; client documents print in color.
 - **Local OCR only.** Paid AI extraction stays off.
@@ -69,8 +69,8 @@ Goal: the same recipe, ingredient and event tell the same story on every screen.
 
 | ID | Status | Item | Start from | Done when |
 |---|---|---|---|---|
-| 3.1 | ⬜ | **One cost-completeness rule.** A single shared result: known estimate, complete or partial, what's blocking it, and price freshness. Reuse the recipe editor's stricter logic. An empty formula, missing price, failed unit conversion or missing sub-recipe shows as "incomplete", never `$0.00`. | `lib/recipes/costing.ts`, recipe list and inspector, menus list and detail, custom menus, banquets, packets | Cheese Curds (no ingredients) shows incomplete everywhere. Annex Small Plates shows the same food cost % on the list and the detail page, with its denominator shown (e.g. "4 of 6 dishes"). |
-| 3.2 | ⬜ | **One rounding rule for pull lists.** Today the Event list rounds Butter to 4 lb while the Banquet list shows 1.45 lb, from the same planner. | `buildBanquetPlan` and its callers | Events and Banquets print the same quantity for the same food. |
+| 3.1 | 🔧 | **One cost-completeness rule.** `buildCostStatus` (lib/recipes/costing.ts) decides complete vs. estimate everywhere: valid yield, at least one line, every ingredient priced with a real quantity and a convertible unit, every sub-recipe present, convertible, acyclic and complete. **Done:** Recipes list ("Incomplete: …" instead of $0.00 or a green badge; no food-cost % on estimates), recipe quick-view, Menus list and detail (same validated-dish average, "4 of 6 dishes validated"), Today's margin card, Banquets and Events ("Estimate · N dishes incomplete"). **Still to do:** Custom Menus (own cost engine), print packets. | `lib/recipes/costing.ts` | Unit-tested (each blocker). Cheese Curds (no ingredients) now reads Incomplete in the list and quick-view; Annex Small Plates list and detail use the same average. |
+| 3.2 | ⏸ | **One rounding rule for pull lists.** Not reproduced (2026-11-28): Events and Banquets use the same planner and the same number formatter, with no rounding in between; the audit's 4 lb vs 1.45 lb most likely came from different quantities on its sample data. ❓ Jeff: if you see two printouts disagree for the same food, send both and this gets fixed against the real case. | `lib/banquets/banquet.ts`, `lib/purchasing/shopping.ts` | — |
 | 3.3 | ⬜ | **Show allergen confidence on cook-facing pages.** Separate "allergens recorded" from "review complete" on recipe summaries and packets. Finish dietary item D6: "Vegan"/"Vegetarian" line and a pre-print warning on the client menu, plus an allergen grid column. | recipe summary, print packets, client menu | No summary says "none recorded" without also showing the review status. |
 | 3.4 | ⬜ | **One clear set of "needs attention" counts.** Today, the sidebar badge, Cleanup tabs and catalogs each name what they count (e.g. "used this week" vs "all") and link to the same rules. | `cleanupBadgeWhere()`, Today integrity card, `/cleanup` | Each number on screen says what it counts and links to that list. |
 | 3.5 | ⬜ | **Price "verified" vs price "changed."** An invoice at the same price should refresh price age. Track the last verified source and date separately from the last change. | invoice price cascade, `priceUpdatedAt` | Approving a same-price invoice clears the stale flag without altering past exports. |
@@ -144,7 +144,7 @@ Goal: plan once, prep once, buy once.
 
 ## Open decisions for Jeff
 
-1. Is the Cook view and team rollout still deferred? (Affects 2.6, 2.7, 4.7 and 4.10.)
+1. ~~Is the Cook view and team rollout still deferred?~~ Yes — no phones yet (Nov 28).
 2. ~~Inventory and Order Guides: retire or revive?~~ Retired (1.3). Remaining: keep or clear their old rows (3.6).
 3. Events: merge into Custom Menus, or keep as a light type? (4.4)
 4. Do the Break Room games stay in this app?
@@ -155,6 +155,7 @@ Goal: plan once, prep once, buy once.
 
 ## Change log
 
+- **2026-11-28** — Phase 3 started: 3.1 shared cost-completeness rule on recipes, menus, Today, banquets and events; 3.2 not reproduced. Phone work stays deferred (Jeff).
 - **2026-11-28** — 2.2, 2.4 and 2.5 done together.
 - **2026-11-28** — 2.1 venue switcher, 2.3 duplicate tabs, and the Smoking part of 2.8 done together.
 - **2026-11-28** — 1.5 (dates) and 1.6 (Quick-Create Ingredient) done together, at Jeff's suggestion to batch items.

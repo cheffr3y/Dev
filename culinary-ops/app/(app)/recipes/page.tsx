@@ -2,7 +2,7 @@ import Link from "next/link";
 import { WorkspaceInspector } from "@/components/WorkspaceInspector";
 import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
-import { buildCostMap, buildPriceGapMap, costPerYieldUnit, costUnitLabel, foodCostPct } from "@/lib/recipes/costing";
+import { buildCostStatus, buildPriceGapMap, costPerYieldUnit, costUnitLabel, foodCostPct } from "@/lib/recipes/costing";
 import { Button, Card, Field, Input, PageHeader, Select } from "@/components/ui";
 import { createRecipe } from "./actions";
 import { RecipesTable } from "./RecipesTable";
@@ -22,7 +22,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
   });
 
   // Cost map includes nested sub-recipes (built across the whole catalog).
-  const costMap = buildCostMap(recipes);
+  const costStatus = buildCostStatus(recipes);
   // Price gaps anywhere in each recipe's tree (nested sub-recipes included) —
   // its cost is only trustworthy when there are no unpriced/stale ingredients.
   const gapMap = buildPriceGapMap(
@@ -35,7 +35,8 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
 
   const nameByItemId = new Map(recipes.flatMap(recipe => recipe.items.map(({ item }) => [item.id, item.name] as const)));
   const rows = recipes.map((r) => {
-    const cost = costMap.get(r.id) ?? 0;
+    const status = costStatus.get(r.id)!;
+    const cost = status.total;
     const perUnit = costPerYieldUnit(cost, r.yieldQty);
     const gap = gapMap.get(r.id);
     return {
@@ -47,7 +48,10 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
       perUnit,
       costUnit: costUnitLabel(r.yieldUnit),
       menuPrice: r.menuPrice,
-      fcp: foodCostPct(perUnit, r.menuPrice),
+      // A margin is only shown for a complete cost; an estimate never reads as a food-cost %.
+      fcp: status.complete ? foodCostPct(perUnit, r.menuPrice) : null,
+      complete: status.complete,
+      blockers: status.blockers,
       unpricedNames: [...(gap?.unpriced ?? [])].map(id => nameByItemId.get(id) ?? id),
       staleNames: [...(gap?.stale ?? [])].map(id => nameByItemId.get(id) ?? id),
       unpriced: gap?.unpriced.size ?? 0,

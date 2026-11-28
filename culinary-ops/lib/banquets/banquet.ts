@@ -10,7 +10,7 @@ import { measurementSelect } from "@/lib/ingredients/measurements";
 //   • componentBatchFactor — ordered qty → batch multiplier (with unit convert)
 //   • buildShoppingList    — explode + roll up raw items into natural units
 
-import { buildCostMap, componentBatchFactor, type RecipeCostNode } from "../recipes/costing";
+import { buildCostStatus, componentBatchFactor, type RecipeCostNode } from "../recipes/costing";
 import { buildShoppingList, type ShoppingRecipeNode, type ShoppingList } from "../purchasing/shopping";
 
 // A recipe row loaded with everything both engines need. Callers select this
@@ -45,6 +45,9 @@ export type BanquetLineCost = {
 export type BanquetPlan = {
   lineCosts: BanquetLineCost[];
   totalCost: number;
+  /** True only when every dish has a complete cost and its ordered unit converts (shared rule). */
+  costComplete: boolean;
+  incompleteDishes: number;
   shoppingList: ShoppingList;
 };
 
@@ -56,14 +59,14 @@ export function buildBanquetPlan(lines: BanquetLine[], recipes: BanquetRecipeRow
     items: r.items.map((ri) => ({ quantity: ri.quantity, unit: ri.unit, item: ri.item })),
     components: r.components,
   }));
-  const costMap = buildCostMap(costNodes);
+  const costStatus = buildCostStatus(costNodes);
   const yieldById = new Map(recipes.map((r) => [r.id, { qty: r.yieldQty, unit: r.yieldUnit }]));
 
   let totalCost = 0;
   const lineCosts: BanquetLineCost[] = lines.map((l) => {
     const y = yieldById.get(l.recipeId);
     const { batches, converted } = componentBatchFactor(l.orderedQty, l.unit, y?.qty ?? 1, y?.unit ?? l.unit);
-    const cost = (costMap.get(l.recipeId) ?? 0) * batches;
+    const cost = (costStatus.get(l.recipeId)?.total ?? 0) * batches;
     totalCost += cost;
     return { factor: batches, converted, cost };
   });
@@ -87,7 +90,8 @@ export function buildBanquetPlan(lines: BanquetLine[], recipes: BanquetRecipeRow
     shoppingNodes,
   );
 
-  return { lineCosts, totalCost, shoppingList };
+  const incompleteDishes = lines.filter((l, index) => !lineCosts[index].converted || !costStatus.get(l.recipeId)?.complete).length;
+  return { lineCosts, totalCost, costComplete: incompleteDishes === 0, incompleteDishes, shoppingList };
 }
 
 // --- Day rollup (multiple banquets, one date) -----------------------------

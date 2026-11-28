@@ -32,7 +32,7 @@ export default async function MenuWorkspace({ params }: { params: Promise<{ id: 
     <CostIntegrityBanner unpriced={plan.unpricedNames} stale={plan.staleNames} unreviewed={plan.unreviewedNames} reviewStale={plan.reviewStaleNames} />
     <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
       <StatCard label="Total dishes" value={plan.rows.length} sub={`${plan.dependencies.length} required sub-recipes`} />
-      <StatCard label="Avg food cost" value={pct(matrix.averageFcp)} sub={`Target ${pct(rollout.targetFcp)} · Validated dishes only`} />
+      <StatCard label="Avg food cost" value={pct(matrix.averageFcp)} sub={`Target ${pct(rollout.targetFcp)} · ${matrix.rows.filter(row => row.fcp != null).length} of ${matrix.rows.length} dishes validated`} />
       <StatCard label="Avg dish margin" value={money(matrix.averageMargin)} />
       <StatCard label="Opening par food cost" value={money(plan.totalOpeningFoodCost)} sub="Current catalog estimate" />
     </div>
