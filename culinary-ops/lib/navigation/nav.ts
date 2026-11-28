@@ -11,6 +11,7 @@ export const NAV: NavGroup[] = [
   {
     key: "kitchen", label: "Kitchen", icon: "kitchen", pages: [
       { href: "/prep-orders", label: "Daily prep" },
+      { href: "/prep-orders/closeout", label: "Closeout", adminOnly: true },
       { href: "/production", label: "Production" },
       { href: "/smoking", label: "Smoking" },
       { href: "/schedule", label: "Schedule" },

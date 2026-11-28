@@ -50,14 +50,14 @@ Goal: nobody can accidentally break production, lose data, or keep access they s
 
 | ID | Status | Item | Start from | Done when |
 |---|---|---|---|---|
-| 2.1 | ⬜ | **Venue switcher.** A pill at the top of the sidebar (and `⌘K → Switch venue`) that sets the existing `activeVenue` cookie. Nothing sets it today. Admins get an "All venues" option. Pages that ignore venue say so. | `lib/venues/venue.ts`, `app/(app)/layout.tsx`, `components/DesktopSidebar.tsx`, `MobileNav.tsx` | Today, Schedule, Inventory and Monthly Tracker all follow the pill, and the current venue is visible on every page. |
+| 2.1 | ✅ | **Venue switcher.** A "Working at" picker in the top bar (desktop and phone) saves your venue; Today, Schedule, Banquets, Events, Monthly Tracker and prep orders follow it, and it persists across pages and reloads. | `components/VenueSwitcher.tsx`, `lib/venues/venue-actions.ts` | Done 2026-11-28: browser suite `venue-switcher` (switch, follow, persist, phone header fits). Still open: an "All venues" view for admins, and saying on company-wide pages that they ignore the venue. |
 | 2.2 | ⬜ | **Separate old closeouts from Today.** 54 open days going back to June bury today's work. Show them as a separate "Needs reconciling" queue. Don't auto-close them. | `app/(app)/page.tsx`, `lib/dashboard/morning-pulse-data.ts`, prep closeout | Today shows only today and overdue work. The history queue is one click away. |
-| 2.3 | ⬜ | **Remove duplicate tabs.** Drop `<EventsTabs>` (it also leaves out Custom Menus) and the second nav bar in Daily Prep. Delete dead `PrepOrdersTabs.tsx`. | `events/page.tsx`, `banquets/page.tsx`, `festivals/page.tsx`, `prep-orders/layout.tsx` | Each section has one tab row. |
+| 2.3 | ✅ | **Remove duplicate tabs.** Events/Banquets/Festivals lose the second tab row (`EventsTabs`, which also left out Custom Menus); Daily Prep loses its second bar, and **Closeout** becomes its own Kitchen tab (admins). Dead `PrepOrdersTabs.tsx` deleted. | `lib/navigation/nav.ts` | Done 2026-11-28. |
 | 2.4 | ⬜ | **Make empty look different from zero.** An empty inventory shouldn't read "all stocked", a banquet with no guest count shouldn't show "0 guests", and no active menus shouldn't show a green "0 warnings". | Today, inventory, banquets, closeout empty states | No empty dataset looks successful. |
 | 2.5 | ⬜ | **Quieter ingredient rows.** Hide "Price trend needs 2 comparable purchases" when there's nothing to plot, show money to 2 decimals in overview rows, and stop "Review duplicates (0)" from being the main button. | `components/PriceTrend.tsx`, `items/page.tsx`, recipe list | Ingredient row height roughly halves. |
 | 2.6 | ⬜ | **Inputs and buttons that work on phones.** Use 16px input text so iOS doesn't zoom in, 44px buttons on touch screens, and let wide tables scroll sideways. | `components/ui.tsx` (`fieldBase`, `Button`) | No iOS zoom on any form. No page scrolls sideways at 390px. |
 | 2.7 | ⬜ | **Recipe filters on phone.** Currently the first result sits about 1,670px down. Show search, station and one Filters button above the results. | recipes catalog page | The first recipe is visible without scrolling at 390px. |
-| 2.8 | ⬜ | **Small fixes from the audits.** Smoking shouldn't ask for a "correction reason" on a brand-new reading. Use `router.refresh()` instead of a full reload after manual OCR. Let the supplier be changed on an invoice until a line is approved. Combine invoice Approve + Finish into one step when the invoice balances. | `smoking-client.tsx:689`, `InvoicePurchaseReview.tsx` | Each fix is checked by hand. |
+| 2.8 | 🔧 | **Small fixes from the audits.** ~~Smoking shouldn't ask for a "correction reason" on a brand-new reading~~ (done 2026-11-28). Use `router.refresh()` instead of a full reload after manual OCR. Let the supplier be changed on an invoice until a line is approved. Combine invoice Approve + Finish into one step when the invoice balances. | `smoking-client.tsx:689`, `InvoicePurchaseReview.tsx` | Each fix is checked by hand. |
 
 **Phase gate:** the chef can do Today → invoice (with a new ingredient) → recipe → closeout → count with no dead ends.
 
@@ -155,6 +155,7 @@ Goal: plan once, prep once, buy once.
 
 ## Change log
 
+- **2026-11-28** — 2.1 venue switcher, 2.3 duplicate tabs, and the Smoking part of 2.8 done together.
 - **2026-11-28** — 1.5 (dates) and 1.6 (Quick-Create Ingredient) done together, at Jeff's suggestion to batch items.
 - **2026-11-28** — 1.4 done: deactivate users (#12) and confirmations on all record deletes.
 - **2026-11-28** — Added the domain move to angryshallot.com (D.0 QR check now, D.1 after Phases 1–3).

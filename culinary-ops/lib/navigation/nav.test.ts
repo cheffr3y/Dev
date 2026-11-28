@@ -7,6 +7,7 @@ test("staff see no admin group or manager-only pages", () => {
   assert.deepEqual(staff.map((group) => group.key), ["today", "kitchen", "recipes", "events", "ordering", "cleanup"]);
   assert.deepEqual(staff.find((group) => group.key === "ordering")!.pages.map((page) => page.label), ["Ingredients", "Vendors"]);
   assert.equal(staff.find((group) => group.key === "kitchen")!.pages.some((page) => page.href === "/prep-orders/report"), false);
+  assert.equal(staff.find((group) => group.key === "kitchen")!.pages.some((page) => page.href === "/prep-orders/closeout"), false);
 });
 
 test("managers see venues but not users; admins see both", () => {
@@ -18,6 +19,7 @@ test("the most specific page is active, and detail pages light their group", () 
   const nav = navFor("ADMIN");
   assert.equal(activePage(nav, "/prep-orders/report")?.page.label, "Prep reports");
   assert.equal(activePage(nav, "/prep-orders")?.page.label, "Daily prep");
+  assert.equal(activePage(nav, "/prep-orders/closeout/scan")?.page.label, "Closeout");
   assert.equal(activePage(nav, "/banquets/abc/prep-sheet")?.group.key, "events");
   assert.equal(activePage(nav, "/items/cleanup")?.group.key, "ordering");
   assert.equal(activePage(nav, "/")?.group.key, "today");

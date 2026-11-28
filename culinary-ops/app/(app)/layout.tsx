@@ -7,6 +7,8 @@ import { signOutAction } from "@/lib/auth/auth-actions";
 import { ShallotMark, Wordmark } from "@/components/Brand";
 import { SectionTabs } from "@/components/SectionTabs";
 import { cleanupBadgeWhere } from "@/lib/cleanup/cleanup-badge";
+import { getActiveVenue } from "@/lib/venues/venue";
+import { VenueSwitcher } from "@/components/VenueSwitcher";
 
 const ROLE_LABEL: Record<string, string> = {
   ADMIN: "Admin",
@@ -16,7 +18,7 @@ const ROLE_LABEL: Record<string, string> = {
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePrepUser();
-  const [recipes, items, cleanupCount] = await Promise.all([
+  const [recipes, items, cleanupCount, venueScope] = await Promise.all([
     prisma.recipe.findMany({
       select: { id: true, name: true, category: true, station: true },
       orderBy: { name: "asc" },
@@ -26,7 +28,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       orderBy: { name: "asc" },
     }),
     prisma.item.count({ where: cleanupBadgeWhere() }),
+    getActiveVenue(user.homeVenueId),
   ]);
+  const venueOptions = venueScope.venues.map(venue => ({ id: venue.id, name: venue.name, parentName: venue.parent?.name ?? null }));
 
   return (
     <div className="ops-theme flex min-h-screen bg-cream text-ink">
@@ -40,11 +44,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <MobileNav role={user.role} cleanupCount={cleanupCount} />
             <span className="flex items-center gap-1.5 text-aubergine md:hidden">
               <ShallotMark className="h-6 w-6" />
-              <Wordmark className="text-lg leading-none" />
+              <Wordmark className="hidden text-lg leading-none min-[420px]:inline" />
             </span>
             <CommandSearch recipes={recipes} items={items} role={user.role} />
           </div>
           <div className="flex items-center gap-3 md:gap-4">
+            <VenueSwitcher venues={venueOptions} activeId={venueScope.active?.id ?? null} />
             <div className="hidden text-right sm:block">
               <p className="text-sm font-medium text-ink">{user.name}</p>
               <p className="text-[10px] uppercase tracking-[0.16em] text-zinc-400">

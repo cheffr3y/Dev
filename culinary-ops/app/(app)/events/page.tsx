@@ -5,7 +5,6 @@ import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
 import { getVenues, getActiveVenue } from "@/lib/venues/venue";
 import { Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Textarea } from "@/components/ui";
-import { EventsTabs } from "@/components/EventsTabs";
 import { createEvent } from "./actions";
 import { STATUS_COLOR, EVENT_STATUSES as STATUSES, statusLabel } from "@/lib/banquets/event-status";
 import { isUpcomingPlan } from "@/lib/prep/prep-dates";
@@ -28,7 +27,6 @@ export default async function EventsPage() {
   return (
     <div>
       <PageHeader title="Events" subtitle="Plan menus, headcounts, and prep across venues." />
-      <EventsTabs current="events" />
 
       {canEdit && (
         <details className="mb-5">

@@ -80,7 +80,7 @@ export default async function DashboardPage() {
               <div><dt>Missing unit</dt><dd className="mt-1 text-lg tabular-nums text-ink">{integrity.missingUnit}</dd></div>
               <div><dt>No vendor</dt><dd className="mt-1 text-lg tabular-nums text-ink">{integrity.missingVendor}</dd></div>
             </dl>
-            <p className="text-xs text-zinc-500">Company-wide · {integrity.inUse} ingredients used in recipes, inventory, order guides, or festival counts. Each ingredient counts once in the total.</p>
+            <p className="text-xs text-zinc-500">Company-wide · {integrity.inUse} ingredients used in recipes or festival counts. Each ingredient counts once in the total.</p>
             <LinkButton href={hasRole(user, "MANAGER") ? "/items/cleanup#price-integrity" : "/items?flag=integrity"} variant="secondary">Review ingredient integrity →</LinkButton>
           </div>
         </Card>
