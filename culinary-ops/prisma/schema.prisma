@@ -226,6 +226,7 @@ model Item {
   purchaseCountLines PurchaseCountLine[]
 
   @@index([category])
+  @@index([vendorId])
 }
 
 // A recipe or build. Shared across all venues.
@@ -330,6 +331,7 @@ model RecipeItem {
   sortOrder Int @default(0)
 
   @@unique([recipeId, itemId])
+  @@index([itemId])
 }
 
 model MenuRollout {
@@ -362,6 +364,7 @@ model MenuRolloutItem {
   createdAt       DateTime @default(now())
 
   @@unique([rolloutId, recipeId])
+  @@index([recipeId])
 }
 
 // Holiday retail planning starts with sales estimates, before recipes,
@@ -413,6 +416,7 @@ model CustomMenuItem {
 
   @@index([customMenuId])
   @@index([itemId])
+  @@index([recipeId])
 }
 
 model ToGoRollup {
@@ -513,6 +517,8 @@ model Event {
   updatedAt  DateTime    @updatedAt
 
   menuItems EventMenuItem[]
+  @@index([date])
+  @@index([venueId])
 }
 
 model EventMenuItem {
@@ -569,6 +575,7 @@ model Banquet {
   baseline BanquetBaseline?
 
   @@index([date])
+  @@index([venueId])
 }
 
 // One food line off the BEO: a recipe and the quantity ordered. The recipe is
@@ -587,6 +594,7 @@ model BanquetMenuItem {
   createdAt   DateTime @default(now())
 
   @@index([banquetId])
+  @@index([recipeId])
 }
 
 // ---------------------------------------------------------------------------
@@ -1337,6 +1345,7 @@ model InvoiceDocument {
   invoiceNumber String?
   notes         String?
   @@index([reviewState, createdAt])
+  @@index([vendorId])
 }
 
 // Locked BEO reference. Later edits are compared with this immutable snapshot.
@@ -1470,6 +1479,7 @@ model InvoicePriceChange {
   reason String
   createdAt DateTime @default(now())
   @@index([itemId, createdAt])
+  @@index([invoiceDocumentId])
 }
 
 model InvoiceLearningEvent {

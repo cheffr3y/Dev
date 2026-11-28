@@ -76,6 +76,11 @@ try {
   assert.equal(await staff.getByRole("button", { name: "Label checked" }).count(), 0);
   const phone = await login("admin", { width: 390, height: 844 });
   await phone.goto(`${base}/cleanup`);
+  const wide = await phone.evaluate(() => {
+    const clipped = element => { for (let node = element.parentElement; node; node = node.parentElement) if (/(auto|scroll|hidden)/.test(getComputedStyle(node).overflowX)) return true; return false; };
+    return [...document.querySelectorAll("main *")].filter(element => element.getBoundingClientRect().right > innerWidth + 1 && !clipped(element)).slice(0, 5).map(element => `${element.tagName.toLowerCase()}.${String(element.className).slice(0, 60)}`);
+  });
+  assert.deepEqual(wide, [], "Cleanup fits a phone without sideways scrolling");
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await phone.screenshot({ path: `${output}/cleanup-phone.png`, fullPage: true });
   assert.deepEqual(errors, []);

@@ -22,7 +22,7 @@ export function commandActions(role: "ADMIN" | "MANAGER" | "STAFF", now = new Da
   });
   if (role !== "STAFF") actions.push({
     kind: "action", id: "merge-items", name: "Merge Duplicate Items", meta: "Review & compare",
-    href: "/items/cleanup", keywords: "ingredients cleanup consolidation",
+    href: "/cleanup#duplicates", keywords: "ingredients cleanup consolidation",
   }, {
     kind: "action", id: "new-recipe", name: "New Recipe", meta: "Create",
     href: "/recipes?new=1#new-recipe", keywords: "add build dish",

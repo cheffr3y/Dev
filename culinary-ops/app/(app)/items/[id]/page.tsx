@@ -32,7 +32,7 @@ export default async function IngredientPage({ params }: { params: Promise<{ id:
   return <div className="space-y-6">
     <Link href="/items" className="text-sm text-blue-600 hover:underline">← Ingredients</Link>
     <PageHeader title={item.name} subtitle={`${item.category} · ${item.vendor?.name ?? "No vendor"} · ${money(item.unitCost, 5)} / ${item.unit}`}
-      action={canEdit ? <LinkButton href={`/items/cleanup?source=${id}`}>Replace / consolidate</LinkButton> : undefined} />
+      action={canEdit ? <LinkButton href={`/cleanup?source=${id}#compare`}>Replace / consolidate</LinkButton> : undefined} />
     {duplicates.length > 0 && <Card className="border-amber-300 bg-amber-50 p-4"><p className="font-medium">Possible duplicates</p><div className="mt-2 flex flex-wrap gap-3">{duplicates.map(candidate => <Link key={candidate.id} href={canEdit ? `/items/merge?source=${id}&target=${candidate.id}` : `/items/${candidate.id}`} className="text-sm text-blue-600 underline">Compare {candidate.name}</Link>)}</div></Card>}
     <Card><CardHeader>Ingredient details</CardHeader>{canEdit ? <form id="ingredientForm" action={updateItem} className="space-y-5 p-5"><input type="hidden" name="id" value={item.id} /><IngredientFields item={item} vendors={vendors} /><Button type="submit">Save</Button></form> : <div className="p-5"><AllergenBadges allergens={item.allergens} /><p className="mt-3 text-sm text-zinc-500">Item # {item.sku ?? "—"} · GCODE {item.gcode ?? "—"} · Pack {item.packSize ?? "—"}</p></div>}</Card>
     <IngredientMeasurements item={item} canEdit={canEdit} />

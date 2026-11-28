@@ -99,7 +99,7 @@ export default async function ItemsPage({
       <PageHeader
         title="Ingredients"
         subtitle="Shared ingredients, allergen tags, costs, and vendors."
-        action={canEdit && groups.length > 0 ? <LinkButton href="/items/cleanup" variant="secondary">Review {groups.length} possible {groups.length === 1 ? "duplicate" : "duplicates"}</LinkButton> : undefined}
+        action={canEdit && groups.length > 0 ? <LinkButton href="/cleanup#duplicates" variant="secondary">Review {groups.length} possible {groups.length === 1 ? "duplicate" : "duplicates"}</LinkButton> : undefined}
       />
 
       <Card className="mb-4 space-y-3 p-4">
