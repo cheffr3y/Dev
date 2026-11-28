@@ -80,3 +80,17 @@ test("fluid-ounce packs parse and price against a fl oz ingredient (Heavy Cream 
   // 2 cases of 64 fl oz for $19.90 → $0.1555 per fl oz.
   assert.ok(Math.abs(normalizedInvoicePrice(1990, 2, 64, "fl oz", "fl oz") - 19.9 / 128) < 1e-9);
 });
+
+test("a pack read without a billed unit stores the same 'case' the pack box shows (cremini stuffers line)", async () => {
+  const { withBilledUnit, formatInvoicePack } = await import("./invoice-workflow");
+  const { invoiceLineReview } = await import("./invoice-review");
+  const read = { unit: "", packQty: 5, packUnit: "lb" };
+  assert.equal(formatInvoicePack(read), "case (5 lb)", "What the screen shows");
+  assert.deepEqual(withBilledUnit(read), { unit: "case", packQty: 5, packUnit: "lb" }, "What is now stored");
+  assert.deepEqual(withBilledUnit({ unit: "each", packQty: 1, packUnit: "each" }).unit, "each", "A real billed unit is kept");
+  assert.equal(withBilledUnit({ unit: "", packQty: null, packUnit: "" }).unit, "", "No pack, no guess");
+  const row = { rawDescription: "CRIMINI MUSHROOMS STUFFERS", warnings: [], quantity: 1, unitPrice: null, extendedPrice: 18.75, totalMode: "entered" as const, itemId: "mushroom", ignored: false, ...withBilledUnit(read) };
+  assert.ok(invoiceLineReview({ ...row, unit: "" } as never, { unit: "oz", unitCost: 0.234 } as never).problems.includes("Enter the billed unit."), "The line as read was held");
+  const review = invoiceLineReview(row as never, { unit: "oz", unitCost: 0.234 } as never);
+  assert.equal(review.problems.includes("Enter the billed unit."), false);
+});

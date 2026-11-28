@@ -49,6 +49,14 @@ export function parseInvoicePack(text: string) {
   if(!Number.isFinite(packQty)||packQty<=0||packQty>1e8)return null;
   return {unit:purchaseUnit,packQty,packUnit:packUnit.replace(/^(ea|pc)$/,"each").replace(/^gr$/,"g").replace(/^floz$/,"fl oz")};
 }
+/**
+ * The pack box shows "case" when no billed unit was read ("case (5 lb)"); store that same
+ * unit so the line isn't held for "Enter the billed unit" while the screen already says case.
+ */
+export function withBilledUnit<T extends InvoicePack>(pack: T): T {
+  return pack.unit?.trim() || !(pack.packQty && pack.packUnit) ? pack : { ...pack, unit: "case" };
+}
+
 export function formatInvoicePack(pack: InvoicePack) {
   return pack.packQty && pack.packUnit ? `${pack.unit||"case"} (${pack.packQty} ${pack.packUnit})` : "";
 }

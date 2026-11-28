@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { measurementVersion, type IngredientMeasure } from "@/lib/ingredients/measurements";
 import { invoiceLineAmounts, invoiceLineReview } from "@/lib/invoices/invoice-review";
-import { formatInvoicePack, invoiceDetailsFromText, invoicePackDefaults, parseInvoicePack, type InvoicePack } from "@/lib/invoices/invoice-workflow";
+import { formatInvoicePack, invoiceDetailsFromText, invoicePackDefaults, parseInvoicePack, withBilledUnit, type InvoicePack } from "@/lib/invoices/invoice-workflow";
 import { invoiceGarbage } from "@/lib/invoices/invoice-layout";
 import { matchInvoiceLine } from "@/lib/invoices/invoice-learning";
 import { reviewRowSchema, type ReviewRowDraft } from "@/lib/invoices/review-draft";
@@ -65,8 +65,8 @@ export function InvoicePurchaseReview({invoice,vendorId,lineRevision,lines,expen
           const match=result.matches.find(match=>match.key===line.key)!;
           const item=result.items.find(item=>item.id===match.itemId), original=items.find(item=>item.id===match.itemId);
           const defaults=invoicePackDefaults(line.unit||match.defaultUnit||"",item,match.defaultPackQty?{unit:match.defaultUnit,packQty:match.defaultPackQty,packUnit:match.defaultPackUnit}:original?.invoiceDefaults?.packQty?original.invoiceDefaults:item?.invoiceDefaults);
-          const pack={unit:line.unit||defaults.unit,packQty:line.packQty??defaults.packQty,packUnit:line.packUnit||defaults.packUnit};
-          return {...line,...pack,purchaseId:crypto.randomUUID(),savedRevision:null,itemId:match.itemId||"",ignored:!!line.ignored||invoiceGarbage.test(line.rawText)||match.isIgnored||result.ignored.includes(line.key),remember:true,newName:line.rawDescription,newUnit:line.packUnit,confidence:match.confidence==="learned-exact"?"Alias":match.itemId?"Fuzzy":"Unmatched",packText:formatInvoicePack(pack),...savedDraft.find(row=>row.key===line.key)};
+          const pack=withBilledUnit({unit:line.unit||defaults.unit,packQty:line.packQty??defaults.packQty,packUnit:line.packUnit||defaults.packUnit});
+          return {...line,...pack,purchaseId:crypto.randomUUID(),savedRevision:null,itemId:match.itemId||"",ignored:!!line.ignored||invoiceGarbage.test(line.rawText)||match.isIgnored||result.ignored.includes(line.key),remember:true,newName:line.rawDescription,newUnit:line.packUnit,confidence:match.confidence==="learned-exact"?"Alias":match.itemId?"Fuzzy":"Unmatched",packText:formatInvoicePack(pack),...withBilledUnit({...pack,...savedDraft.find(row=>row.key===line.key)})};
         });
         const known = new Set([...saved,...extracted].map(row=>row.key));
         const manual=savedDraft.filter(row=>!known.has(row.key)&&row.key.startsWith("manual-")).map(row=>({...row,page:1,rawText:row.rawDescription,warnings:[],confidence:row.itemId?"Selected":"Unmatched"}));
@@ -91,7 +91,7 @@ export function InvoicePurchaseReview({invoice,vendorId,lineRevision,lines,expen
     const remembered=alias?.defaultPackQty?{unit:alias.defaultUnit,packQty:alias.defaultPackQty,packUnit:alias.defaultPackUnit}:item?.invoiceDefaults;
     const pack=invoicePackDefaults(remembered?.unit||row.unit,item,remembered);
     // A deliberate selection uses the ingredient's saved pack; keep OCR contents when no default exists.
-    const next={unit:pack.unit||row.unit,packQty:pack.packQty??row.packQty,packUnit:pack.packQty?pack.packUnit:row.packUnit};
+    const next=withBilledUnit({unit:pack.unit||row.unit,packQty:pack.packQty??row.packQty,packUnit:pack.packQty?pack.packUnit:row.packUnit});
     patch(row.key,{itemId,ignored:false,manual:true,confidence:"Selected",...next,packText:formatInvoicePack(next)});
   }
   function review(row:Row) {
