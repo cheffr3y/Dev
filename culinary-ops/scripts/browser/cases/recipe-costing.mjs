@@ -92,7 +92,8 @@ try {
   }
   await page.goto(`${base}/recipes`);
   const row = page.getByRole("row").filter({ hasText: "Cleanup test soup" });
-  assert.match(await row.innerText(), /\$0\.0625 \/ serving/);
+  // The recipe list rounds unit costs for scanning (detail prints keep $0.0625).
+  assert.match(await row.innerText(), /\$0\.063 \/ serving/);
   console.log("Gram precision, serving labels, direct costing link, and catalog rate labels passed.");
 
   await openRecipe("Allergen test soup");

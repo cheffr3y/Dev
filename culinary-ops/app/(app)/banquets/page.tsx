@@ -8,6 +8,7 @@ import { Badge, Button, Card, EmptyState, Field, Input, LinkButton, PageHeader, 
 import { createBanquet } from "./actions";
 import { STATUS_COLOR } from "@/lib/banquets/event-status";
 import { businessDate, chicagoToday, isUpcomingPlan } from "@/lib/prep/prep-dates";
+import { guestLabel } from "@/lib/banquets/guest-count";
 
 export default async function BanquetsPage() {
   const user = await requireUser();
@@ -192,7 +193,7 @@ function BanquetCard({
           <div>
             <h3 className="font-medium text-zinc-900">{banquet.name}</h3>
             <p className="text-sm text-zinc-500">
-              {banquet.venue.name} · {banquet.guestCount} guests · {banquet._count.menuItems} dishes
+              {banquet.venue.name} · {guestLabel(banquet.guestCount)} · {banquet._count.menuItems} dishes
             </p>
           </div>
           <Badge color={STATUS_COLOR[banquet.status]}>{banquet.status.toLowerCase()}</Badge>

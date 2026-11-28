@@ -265,6 +265,16 @@ export function money(n: number | null | undefined, maximumFractionDigits = 2): 
   }).format(n);
 }
 
+/**
+ * Unit costs for list rows: 2 decimals from $1 up, 3 under $1, and 5 only for
+ * tiny per-gram style costs where fewer digits would read as $0.00. Detail views keep money(n, 5).
+ */
+export function unitMoney(n: number | null | undefined): string {
+  if (n == null || !Number.isFinite(n)) return "—";
+  const size = Math.abs(n);
+  return money(n, size >= 1 || size === 0 ? 2 : size >= 0.01 ? 3 : 5);
+}
+
 export function pct(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return "—";
   return `${n.toFixed(1)}%`;

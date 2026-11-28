@@ -81,3 +81,16 @@ export function buildCloseoutQueue(requests: DayCount[], batches: DayCount[], tr
   }
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
+
+/**
+ * Separate this week's closeout work from older unreconciled days, so a long
+ * backlog doesn't bury today. Nothing is closed or hidden: older days move to
+ * their own list. `today` is a Chicago business date (YYYY-MM-DD).
+ */
+export function splitCloseoutQueue<T extends { day: string }>(queue: T[], today: string, recentDays = 7) {
+  const cutoff = isoDate(addDays(new Date(`${today}T00:00:00.000Z`), -(recentDays - 1)));
+  return {
+    current: queue.filter(row => row.day >= cutoff),
+    backlog: queue.filter(row => row.day < cutoff),
+  };
+}

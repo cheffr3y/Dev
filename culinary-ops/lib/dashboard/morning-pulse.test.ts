@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildCloseoutQueue, buildMarginWatchlist, ingredientIntegrity, pulseDates } from "./morning-pulse";
+import { buildCloseoutQueue, buildMarginWatchlist, ingredientIntegrity, pulseDates, splitCloseoutQueue } from "./morning-pulse";
 import { commandActions } from "../navigation/command-actions";
 
 const now = new Date("2026-11-01T04:30:00Z"); // Still October 31 in Chicago.
@@ -99,4 +99,13 @@ test("action destinations open real workflows with Chicago business dates", () =
   assert.equal(actions.find(action => action.id === "export-accounting")?.href, "/prep-orders/report/export-xlsx?from=2026-10-25&to=2026-10-31");
   assert.equal(actions.find(action => action.id === "daily-closeout")?.href, "/prep-orders/closeout?date=2026-10-31");
   assert.equal(actions.find(action => action.id === "new-recipe")?.href, "/recipes?new=1#new-recipe");
+});
+
+test("closeout queue keeps this week on Today and moves older open days to a reconciling list", () => {
+  const row = (day: string) => ({ day, requests: 1, batches: 0, transfers: 0 });
+  const queue = [row("2026-06-18"), row("2026-11-21"), row("2026-11-22"), row("2026-11-28")];
+  const { current, backlog } = splitCloseoutQueue(queue, "2026-11-28");
+  assert.deepEqual(current.map(r => r.day), ["2026-11-22", "2026-11-28"], "Today and the six days before it stay current");
+  assert.deepEqual(backlog.map(r => r.day), ["2026-06-18", "2026-11-21"], "Older days move to reconciling, oldest first");
+  assert.equal(current.length + backlog.length, queue.length, "No day is dropped");
 });
