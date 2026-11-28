@@ -87,8 +87,8 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
           label="Date"
-          value={event.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-          sub={event.date.toLocaleDateString("en-US", { weekday: "long", year: "numeric" })}
+          value={event.date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}
+          sub={event.date.toLocaleDateString("en-US", { weekday: "long", year: "numeric", timeZone: "UTC" })}
         />
         <StatCard label="Guests" value={event.guestCount} />
         <StatCard label="Dishes" value={event.menuItems.length} />

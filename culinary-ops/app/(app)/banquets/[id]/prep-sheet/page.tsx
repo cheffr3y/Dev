@@ -54,7 +54,7 @@ export default async function BanquetPrepSheetPage({ params }: { params: Promise
     nameByItemId,
   );
 
-  const printedOn = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  const printedOn = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/Chicago" });
 
   return (
     <PrintController allowRevisions label="Print prep sheet" className="atelier-packet mx-auto max-w-[8.5in]">

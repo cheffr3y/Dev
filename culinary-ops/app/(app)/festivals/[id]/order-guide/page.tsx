@@ -89,7 +89,7 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
   );
 
   const onHandById = new Map(festival.onHand.map((oh) => [oh.itemId, oh]));
-  const printedOn = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  const printedOn = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/Chicago" });
 
   return (
     <div>
@@ -102,7 +102,7 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
 
       <PageHeader
         title="Order Guide"
-        subtitle={`${festival.name} · ${festival.date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} · est. order total ${money(guide.grandTotal)}`}
+        subtitle={`${festival.name} · ${festival.date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })} · est. order total ${money(guide.grandTotal)}`}
       />
 
       <FestivalTabs festivalId={festival.id} />

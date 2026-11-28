@@ -61,7 +61,7 @@ jobs:
           PREP_BROWSER_SMOKE: "1"
           BROWSER_CONTINUE: "1"
           BROWSER_SUITES: >-
-            morning-pulse specials invoice-workflow recipe-dependencies url-state access-revocation delete-confirmations schedule-editor
+            morning-pulse specials invoice-workflow recipe-dependencies url-state access-revocation delete-confirmations invoice-quick-create schedule-editor
             workspace purchase-counts dietary-review banquet-setup recipe-costing ingredient-allergens
             ingredient-cleanup production-jobs operating-calendar games-shell
         run: bash scripts/test-prep-postgres.sh

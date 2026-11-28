@@ -117,7 +117,7 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
 
       <PageHeader
         title={festival.name}
-        subtitle={`${festival.date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}${festival.venue ? ` · inventory hint: ${festival.venue.name}` : ""}`}
+        subtitle={`${festival.date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}${festival.venue ? ` · ${festival.venue.name}` : ""}`}
         action={
           <div className="flex items-center gap-2">
             <Badge color={CONFIDENCE_COLOR[festival.forecastConfidence]}>
@@ -301,7 +301,7 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
                     ))}
                   </Select>
                 </Field>
-                <Field label="Venue (inventory hint)">
+                <Field label="Venue">
                   <Select name="venueId" defaultValue={festival.venueId ?? ""}>
                     <option value="">— none —</option>
                     <VenueOptions venues={venues} current={festival.venue} />

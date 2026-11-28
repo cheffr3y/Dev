@@ -8,6 +8,7 @@ import { Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Text
 import { EventsTabs } from "@/components/EventsTabs";
 import { createEvent } from "./actions";
 import { STATUS_COLOR, EVENT_STATUSES as STATUSES, statusLabel } from "@/lib/banquets/event-status";
+import { isUpcomingPlan } from "@/lib/prep/prep-dates";
 
 export default async function EventsPage() {
   const user = await requireUser();
@@ -21,9 +22,8 @@ export default async function EventsPage() {
     }),
   ]);
 
-  const now = new Date();
-  const upcoming = events.filter((e) => e.date >= now);
-  const past = events.filter((e) => e.date < now);
+  const upcoming = events.filter((e) => isUpcomingPlan(e.date));
+  const past = events.filter((e) => !isUpcomingPlan(e.date));
 
   return (
     <div>
@@ -123,7 +123,7 @@ function EventCard({
           <Badge color={STATUS_COLOR[event.status]}>{event.status.toLowerCase()}</Badge>
         </div>
         <p className="mt-2 text-sm font-medium text-zinc-700">
-          {event.date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}
+          {event.date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
         </p>
       </Card>
     </Link>

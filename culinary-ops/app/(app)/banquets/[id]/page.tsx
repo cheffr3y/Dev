@@ -84,8 +84,8 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
           label="Date"
-          value={banquet.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-          sub={banquet.timeLabel ?? banquet.date.toLocaleDateString("en-US", { weekday: "long", year: "numeric" })}
+          value={banquet.date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}
+          sub={banquet.timeLabel ?? banquet.date.toLocaleDateString("en-US", { weekday: "long", year: "numeric", timeZone: "UTC" })}
         />
         <StatCard label="Guests" value={banquet.guestCount} />
         <StatCard label="Dishes" value={banquet.menuItems.length} />

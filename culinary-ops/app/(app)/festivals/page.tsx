@@ -7,6 +7,7 @@ import { Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Text
 import { EventsTabs } from "@/components/EventsTabs";
 import { createFestival } from "./actions";
 import { STATUS_COLOR } from "@/lib/banquets/event-status";
+import { isUpcomingPlan } from "@/lib/prep/prep-dates";
 
 const CONFIDENCES = ["LOW", "MEDIUM", "HIGH"] as const;
 
@@ -21,9 +22,8 @@ export default async function FestivalsPage() {
     }),
   ]);
 
-  const now = new Date();
-  const upcoming = festivals.filter((f) => f.date >= now);
-  const past = festivals.filter((f) => f.date < now);
+  const upcoming = festivals.filter((f) => isUpcomingPlan(f.date));
+  const past = festivals.filter((f) => !isUpcomingPlan(f.date));
 
   return (
     <div>
@@ -42,7 +42,7 @@ export default async function FestivalsPage() {
                 <Field label="Date">
                   <Input name="date" type="date" required />
                 </Field>
-                <Field label="Venue (inventory hint)" hint="Optional — festivals count their own on-hand">
+                <Field label="Venue" hint="Optional — festivals count their own on-hand">
                   <Select name="venueId" defaultValue="">
                     <option value="">— none —</option>
                     <VenueOptions venues={venues} />
@@ -132,7 +132,7 @@ function FestivalCard({
           <Badge color={STATUS_COLOR[festival.status]}>{festival.status.toLowerCase()}</Badge>
         </div>
         <p className="mt-2 text-sm font-medium text-zinc-700">
-          {festival.date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}
+          {festival.date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
         </p>
       </Card>
     </Link>

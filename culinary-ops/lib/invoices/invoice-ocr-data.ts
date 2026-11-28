@@ -48,7 +48,9 @@ export async function mutateLocalInvoice(actorId:string,raw:unknown) {
     const receipt=await tx.invoiceLearningEvent.findUnique({where:{id:command.operationId}});
     if(receipt){if(receipt.actorId!==actorId||receipt.requestHash!==requestHash)throw new Error("This operation key belongs to a different edit.");return receipt.result;}
     const draft=doc.ocrDraft?localInvoiceDraftSchema.parse(doc.ocrDraft):null;
-    if(!draft?.lines.some(line=>line.key===command.key))throw new Error("Recognition row not found. Reload the invoice.");
+    // Lines added by hand in the review grid ("manual-…") have no recognized row; they may still create an ingredient.
+    const manualCreate=command.action==="createItem"&&command.key.startsWith("manual-");
+    if(!manualCreate&&!draft?.lines.some(line=>line.key===command.key))throw new Error("Recognition row not found. Reload the invoice.");
     const decisionWhere={documentId_lineKey:{documentId:doc.id,lineKey:command.key}};
     const decision=await tx.invoiceOcrDecision.findUnique({where:decisionWhere});
     if(command.action==="remove" || command.action==="restore") {
