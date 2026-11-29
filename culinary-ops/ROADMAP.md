@@ -24,6 +24,7 @@ How to use it:
 - **Home venue for the chef: The Station.**
 - **No games in the app** (Jeff, 2026-11-29). Homestead and Trivia were removed; their tables and saves are kept.
 - **Cleanup lives under Ordering, next to Ingredients** (Jeff, 2026-11-29). Ordering carries its count in the sidebar.
+- **Today shows every venue** (Jeff, 2026-11-29); the Working-at picker scopes the other pages. **Past banquets and events fold away** into a closed "Past" section. **The banquet edit form keeps the essentials**; contact, sales manager, location and room are off the form, and saving keeps their stored values.
 - **No commissary** (Jeff, 2026-11-29). Daily prep, Closeout and Prep reports are hidden from the sidebar, Today and ⌘K; their data, pages and printed QR links are kept. No new prep features (4.1, 4.2, 4.6 dropped).
 - **Sub-recipes on station cards print in full with the parent dish** (Jeff, 2026-11-29, "I think we should still print it"; replaces the earlier commissary one-line rule). Confirm with Jeff when 5.6 is built.
 - **Keep the brand.** Aubergine, porcelain, paprika, Fraunces / Inter / IBM Plex Mono, and the shallot divider as the house print accent.
@@ -111,7 +112,7 @@ Goal: plan once, prep once, buy once.
 | 4.5 | ✅ | **Specials can become recipes** (2026-11-29). A saved special shows a "Promote to recipe" review: the exact new recipes it will create (the special and each temporary sub-recipe it uses, under Specials), then creates them in one step after a confirm. Catalog recipes it uses are linked, never copied or changed; a name already in the catalog, repeated lines in different units, or a missing ingredient stops it with a plain message. Only the owner's saved version is promoted, once; the special then links to its recipe. | A special that sells doesn't have to be rebuilt by hand. Unit, database and browser tested. |
 | 4.6 | ❌ | **"Start from…" for daily prep.** Dropped 2026-11-29: no commissary. | — |
 | 4.7 | ⬜ | **Plan pages: autosave and phone layout.** Remove the per-row ✓ buttons, and make Banquet, Event and Festival detail pages fit at 390px. | Counts can be edited from a phone. |
-| 4.8 | ⬜ | **Festivals: 9 tabs down to about 4** (Overview, Menu and forecast, Accounting and proposal, Print). Lead with unfinished assumptions, not $0 headline figures. | Fewer tabs, and missing inputs are obvious. |
+| 4.8 | ✅ | **Festivals: 9 tabs down to 4** (2026-11-29): Overview, Menu & forecast (with Builds), Accounting & proposal, Print (packet, prep sheet, order guide, recipe guide); the open tab's pages show as small links underneath. Overview now leads with "Still to fill in": attendance, capture rate, tents, items and prices, menu mix, unlinked recipes, incomplete costs, labor and expenses, each linking to where it's fixed; food cost reads "estimate" until everything is in. | Fewer tabs, and missing inputs are obvious. Unit and browser tested. |
 | 4.9 | ✅ | **Today as a work list** (2026-11-29). A "Needs you now" card at the top of Today ranks: **Now**: in the next 72 hours, a BEO changed after it was locked (fields, pax change, reprint link), an event with no menu linked, missing guest counts, a plan with no dishes, and invoices needing attention; **This week**: the same plan problems later in the week and ingredients with no price on this week's dishes; **Review**: invoices to review, stale prices and unchecked allergen labels on this week's dishes. Beside it, the next 72 hours. Staff see no invoice items. | The chef can name the next urgent task within 10 seconds. Unit and browser tested. |
 | 4.10 | ⏸ | **Recipe Cook view.** Read-only, large quantities, scale to a target yield ("make 18 lb"), allergens and critical control points up top. ❓ Jeff: deferred since Nov 4. Revive it? | — |
 
@@ -122,7 +123,7 @@ Goal: plan once, prep once, buy once.
 | ID | Status | Item |
 |---|---|---|
 | 5.1 | ⬜ | Role-based color tokens (`--color-action`, `--color-status-watch`, `--color-safety`…). Remove the remapped Tailwind palettes, where `blue` actually renders mauve. Migrate one module at a time. |
-| 5.2 | 🔧 | Fonts. Done: Cormorant Garamond and JetBrains Mono (108 KB) are no longer preloaded on every page; they load only where a printed recipe card or packet uses them, so nothing looks different. ❓ Jeff: moving printed cards to Fraunces + IBM Plex Mono (the approved v3 print look) would retire them entirely — a visible print change. |
+| 5.2 | ✅ | Fonts (Jeff approved, 2026-11-29). Printed recipe cards and packets now use the house faces, Fraunces and IBM Plex Mono; Cormorant Garamond and JetBrains Mono are removed from the app. |
 | 5.3 | ⬜ | One page template: title, context line (venue · date · status), one primary action, overflow menu. Smoking, Specials and Events move onto it. Fix the nested `<main>` in Smoking. |
 | 5.4 | ⬜ | Type floor: no text under 12px (156 current uses). Monospace only for numbers and codes. No emoji in the UI. |
 | 5.5 | ⬜ | Loading states. Tried an app-wide loading skeleton (2026-11-28) and backed it out: with it, Next.js streams pages before access checks finish, so "not allowed" redirects happen in the browser a moment later instead of on the server (six browser suites caught it). Revisit per section, keeping access checks ahead of the skeleton. Also: shared Empty / Saving / Saved / Retry components. |
@@ -159,6 +160,9 @@ Goal: plan once, prep once, buy once.
 
 ## Change log
 
+- **2026-11-29** — Screen fixes (Jeff): Today shows all venues; past banquets/events fold away; banquet edit form trimmed to essentials.
+- **2026-11-29** — 4.8 Festivals: four tabs; Overview leads with what is still missing.
+- **2026-11-29** — 5.2 printed cards use Fraunces + IBM Plex Mono; old print fonts removed.
 - **2026-11-29** — 4.9 Today has a ranked "Needs you now" list and the next 72 hours.
 - **2026-11-29** — 4.5 Specials can be promoted to recipes (reviewed, never overwrites).
 - **2026-11-29** — 4.4 Events are calendar entries linked to a Banquet or Custom Menu (event menus moved); 4.3 Custom Menus feed Production.

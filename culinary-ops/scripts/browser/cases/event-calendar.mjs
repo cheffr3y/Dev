@@ -6,7 +6,7 @@ import { launchBrowser, browserBaseUrl } from "../harness.mjs";
 // Custom Menu feeds Production's purchasing list.
 const db = new PrismaClient(), base = browserBaseUrl(), browser = await launchBrowser(), errors = [];
 const stamp = Date.now(), day = "2027-04-10", date = new Date(`${day}T00:00:00Z`);
-let venue, banquet, event, recipe, customMenuId;
+let venue, banquet, event, recipe, customMenuId, past, festival;
 async function login(role) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const page = await context.newPage(); page.setDefaultTimeout(15000); page.on("pageerror", error => errors.push(error.message));
@@ -61,6 +61,43 @@ try {
   await page.goto(`${base}/events`);
   await page.getByText(`Custom menu: ${event.name}`, { exact: false }).first().waitFor();
 
+  // Jeff, 2026-11-29: the banquet edit form shows essentials only; saving keeps the hidden BEO details.
+  await db.banquet.update({ where: { id: banquet.id }, data: { contactName: "Pat Planner", salesManager: "Sam Sales", areas: "Opitz Hall" } });
+  await page.goto(`${base}/banquets/${banquet.id}`);
+  const editForm = page.locator("form").filter({ has: page.getByRole("button", { name: "Save changes", exact: true }) });
+  assert.equal(await editForm.getByLabel("Contact name").count(), 0, "contact fields are no longer on the form");
+  await editForm.getByLabel("Guests").fill("64");
+  await editForm.getByRole("button", { name: "Save changes", exact: true }).click();
+  await until(async () => (await db.banquet.findUniqueOrThrow({ where: { id: banquet.id } })).guestCount === 64, "guest count did not save");
+  const kept = await db.banquet.findUniqueOrThrow({ where: { id: banquet.id } });
+  assert.deepEqual([kept.contactName, kept.salesManager, kept.areas], ["Pat Planner", "Sam Sales", "Opitz Hall"], "saving keeps fields the form no longer shows");
+
+  // Past banquets fold away until opened.
+  past = await db.banquet.create({ data: { name: `Calendar past banquet ${stamp}`, venueId: venue.id, date: new Date("2026-01-05T00:00:00Z") } });
+  await page.goto(`${base}/banquets`);
+  const pastName = page.getByText(past.name, { exact: true });
+  assert.equal(await pastName.isVisible(), false, "past banquets start folded");
+  await page.getByText(/^Past banquets \(\d+\)$/).click();
+  await pastName.waitFor();
+
+  // Roadmap 4.8: festivals have four tabs, and Overview leads with what is still missing.
+  festival = await db.festival.create({ data: { name: `Calendar festival ${stamp}`, date, venueId: venue.id, expectedAttendance: 0, captureRate: 0.2 } });
+  await page.goto(`${base}/festivals/${festival.id}`);
+  const sections = page.getByRole("navigation", { name: "Festival sections", exact: true });
+  assert.deepEqual(await sections.getByRole("link").allTextContents(), ["Overview", "Menu & forecast", "Accounting & proposal", "Print"]);
+  const todo = page.locator('[aria-label="Still to fill in"]');
+  await todo.getByText("Set the expected attendance.", { exact: true }).waitFor();
+  await todo.getByText("Add the food items and their prices.", { exact: true }).waitFor();
+  assert.equal(await todo.getByText("Set the capture rate", { exact: false }).count(), 0, "a filled-in assumption is not listed");
+  await page.getByText("Food cost estimate", { exact: true }).waitFor();
+  await sections.getByRole("link", { name: "Print", exact: true }).click();
+  await page.waitForURL(/\/packet$/);
+  const printPages = page.getByRole("navigation", { name: "Print pages", exact: true });
+  assert.deepEqual(await printPages.getByRole("link").allTextContents(), ["Print packet", "Prep sheet", "Order guide", "Recipe guide"]);
+  await printPages.getByRole("link", { name: "Prep sheet", exact: true }).click();
+  await page.waitForURL(/\/prep-sheet$/);
+  assert.equal(await sections.locator('[aria-current="page"]').textContent(), "Print");
+
   // Staff can read an event but not change its link.
   const staff = await login("staff");
   await staff.goto(`${base}/events/${event.id}`);
@@ -72,5 +109,7 @@ try {
   if (event) await db.event.deleteMany({ where: { id: event.id } });
   if (customMenuId) await db.customMenu.deleteMany({ where: { id: customMenuId } });
   if (banquet) await db.banquet.deleteMany({ where: { id: banquet.id } });
+  if (past) await db.banquet.deleteMany({ where: { id: past.id } });
+  if (festival) await db.festival.deleteMany({ where: { id: festival.id } });
   await browser.close(); await db.$disconnect();
 }

@@ -12,6 +12,7 @@ import { STATUS_COLOR, EVENT_STATUSES as STATUSES, statusLabel } from "@/lib/ban
 import { updateFestival, deleteFestival, addTent, updateTent, removeTent } from "../actions";
 import { FestivalTabs } from "./FestivalTabs";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
+import { festivalTodo } from "@/lib/menus/festival-todo";
 
 const CONFIDENCES = ["LOW", "MEDIUM", "HIGH"] as const;
 const CONFIDENCE_COLOR = { LOW: "red", MEDIUM: "amber", HIGH: "green" } as const;
@@ -66,46 +67,12 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
   const plan = buildBanquetPlan(lines, catalog);
 
   const projectedCovers = Math.round(festival.expectedAttendance * festival.captureRate);
-  const mixOk = Math.abs(forecast.totals.mixPctSum - 1) < 0.005;
   const base = `/festivals/${festival.id}`;
 
-  const steps = [
-    {
-      n: 1,
-      label: "Assumptions",
-      href: base,
-      hint: `${festival.expectedAttendance.toLocaleString()} attendance · ${Math.round(festival.captureRate * 100)}% capture · ${Math.round(festival.bufferPct * 100)}% buffer`,
-    },
-    {
-      n: 2,
-      label: "Menu & Forecast",
-      href: `${base}/menu`,
-      hint:
-        festival.menuItems.length > 0
-          ? `${festival.tents.length} tent${festival.tents.length === 1 ? "" : "s"} · ${festival.menuItems.length} item${festival.menuItems.length === 1 ? "" : "s"}${mixOk ? "" : " · mix ≠ 100%"}`
-          : festival.tents.length > 0
-            ? `${festival.tents.length} tent${festival.tents.length === 1 ? "" : "s"} · add items`
-            : "add tents & items",
-    },
-    {
-      n: 3,
-      label: "Builds",
-      href: `${base}/builds`,
-      hint: linked.length > 0 ? `${linked.length} recipe${linked.length === 1 ? "" : "s"} scale` : "link recipes first",
-    },
-    {
-      n: 4,
-      label: "Accounting",
-      href: `${base}/accounting`,
-      hint: linked.length > 0 ? `${money(plan.totalCost)} recipe food cost · add labor & fees` : "link recipes first",
-    },
-    {
-      n: 5,
-      label: "Order Guide",
-      href: `${base}/order-guide`,
-      hint: linked.length > 0 ? `est. ${money(plan.totalCost)} food cost` : "link recipes first",
-    },
-  ];
+  // Roadmap 4.8: lead with what is unfinished, not with $0 totals.
+  const todo = festivalTodo({ ...festival, tents: festival.tents.length, mixPctSum: forecast.totals.mixPctSum, incompleteDishes: plan.incompleteDishes,
+    items: festival.menuItems.map(mi => ({ recipeLinked: !!mi.recipe, price: mi.price })) });
+  const tabHref = { overview: "#festival-details", menu: `${base}/menu`, accounting: `${base}/accounting` } as const;
 
   return (
     <div>
@@ -130,24 +97,13 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
 
       <FestivalTabs festivalId={festival.id} />
 
-      {/* Start Here — the plan-to-order flow */}
-      <Card className="mb-6">
-        <CardHeader>Start here — plan to order</CardHeader>
-        <ol className="grid grid-cols-1 divide-y divide-zinc-100 sm:grid-cols-5 sm:divide-x sm:divide-y-0">
-          {steps.map((s) => (
-            <li key={s.n}>
-              <Link href={s.href} className="block px-5 py-4 transition-colors hover:bg-zinc-50">
-                <span className="flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary font-mono text-xs text-white">
-                    {s.n}
-                  </span>
-                  <span className="font-medium text-zinc-900">{s.label}</span>
-                </span>
-                <span className="mt-1.5 block text-xs text-zinc-500">{s.hint}</span>
-              </Link>
-            </li>
-          ))}
-        </ol>
+      <Card className="mb-6" aria-label="Still to fill in">
+        <CardHeader>{todo.length ? `Still to fill in (${todo.length})` : "Plan complete"}</CardHeader>
+        {todo.length ? <ul className="divide-y divide-zinc-100">{todo.map(item => <li key={item.key}>
+          <Link href={tabHref[item.tab]} className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-zinc-50">
+            <span>{item.text}</span><span className="shrink-0 text-xs text-zinc-500">{item.tab === "overview" ? "Assumptions ↓" : item.tab === "menu" ? "Menu & forecast →" : "Accounting →"}</span>
+          </Link></li>)}</ul>
+          : <p className="px-5 py-3 text-sm text-zinc-600">Attendance, menu, recipes, prices, labor and expenses are all in. Totals below are complete.</p>}
       </Card>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -159,7 +115,7 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
         />
         <StatCard label="Projected revenue" value={forecast.totals.portions > 0 ? money(forecast.totals.revenue) : "—"} sub={forecast.totals.portions > 0 ? `${forecast.totals.portions.toLocaleString()} portions` : "Not forecast yet — set the menu mix"} />
         <StatCard
-          label="Est. food cost"
+          label={plan.costComplete && todo.length === 0 ? "Food cost" : "Food cost estimate"}
           value={forecast.totals.portions > 0 ? money(plan.totalCost) : "—"}
           sub={forecast.totals.portions > 0 ? (forecast.totals.revenue > 0 ? `${((plan.totalCost / forecast.totals.revenue) * 100).toFixed(1)}% of revenue` : undefined) : "Not forecast yet"}
         />
@@ -249,7 +205,7 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
 
         {/* Assumptions */}
         {canEdit ? (
-          <Card>
+          <Card id="festival-details" className="scroll-mt-20">
             <CardHeader>Assumptions</CardHeader>
             <form action={updateFestival} className="space-y-3 p-4">
               <input type="hidden" name="id" value={festival.id} />
@@ -318,7 +274,7 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
             </form>
           </Card>
         ) : (
-          <Card>
+          <Card id="festival-details" className="scroll-mt-20">
             <CardHeader>Assumptions</CardHeader>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 p-4 text-sm">
               <div>

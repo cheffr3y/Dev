@@ -140,18 +140,17 @@
   .recipe-dossier,
   .atelier-packet,
   .atelier-event {
-    --font-serif: var(--font-atelier-serif);
-    --font-monospace: var(--font-atelier-mono);
+    /* Printed cards use the house faces, Fraunces and IBM Plex Mono (Jeff approved, 2026-11-29; roadmap 5.2). */
     color: #1c1b18;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
   .recipe-dossier .font-display,
   .atelier-packet .font-display,
-  .atelier-event .font-display { font-family: var(--font-atelier-serif), Georgia, serif; }
+  .atelier-event .font-display { font-family: var(--font-serif), Georgia, serif; }
   .recipe-dossier .font-mono,
   .atelier-packet .font-mono,
-  .atelier-event .font-mono { font-family: var(--font-atelier-mono), monospace; }
+  .atelier-event .font-mono { font-family: var(--font-monospace), monospace; }
   .recipe-dossier { background: #fcfbf9; }
   .atelier-paper {
     margin-bottom: 2rem;
@@ -162,7 +161,7 @@
   .atelier-table th,
   .atelier-table td { padding: 0.65rem 0.5rem; vertical-align: top; }
   .atelier-table thead {
-    font-family: var(--font-atelier-mono), monospace;
+    font-family: var(--font-monospace), monospace;
     color: #76746e;
     font-size: 9px;
     text-transform: uppercase;
