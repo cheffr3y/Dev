@@ -19,6 +19,9 @@ async function pageFor(role, mobile = false) {
 async function until(check, message) { for (let i = 0; i < 80; i++) { if (await check()) return; await new Promise(resolve => setTimeout(resolve, 100)); } throw new Error(message); }
 async function saved(page) { await until(() => page.locator('[aria-busy="true"]').count().then(count => count === 0), "Saves did not settle"); }
 const cost = (page, name) => page.getByLabel(`Unit cost for ${name}`, { exact: true });
+// Shared fixtures edited below; restored afterwards so later suites (print-controller) see the seeded values (roadmap 1.8).
+const seededDish = await db.recipe.findUniqueOrThrow({ where: { id: "clipboard-dish" }, select: { yieldQty: true } });
+const seededButter = await db.item.findFirstOrThrow({ where: { name: "Clipboard Butter" }, select: { id: true, unitCost: true, priceUpdatedAt: true } });
 try {
   const vendor = await db.vendor.create({ data: { name: "Workspace Vendor" } });
   const ingredients = await Promise.all(["A", "B"].map(letter => db.item.create({ data: { name: `Workspace Butter ${letter}`, category: "Dairy", unit: "lb", unitCost: 8, vendorId: vendor.id, packQty: 40, packUnit: "lb", allergens: "milk", priceUpdatedAt: new Date("2026-01-01") } })));
@@ -139,4 +142,8 @@ try {
   assert.deepEqual(errors, []);
   console.log(`Menu, banquet and prep inspectors, nested recipe/item edits, live parent refresh, focus/scroll recovery, unsaved-edit protection, mobile read-only access and unchanged snapshots/ledger passed. Review: ${output}`);
 } catch (error) { for (const [index, context] of contexts.entries()) { const page = context.pages()[0]; if (page) await page.screenshot({ path: `${output}/failure-${index}.png`, fullPage: true }).catch(() => {}); } throw error; }
-finally { await browser.close(); await db.$disconnect(); }
+finally {
+  await db.recipe.update({ where: { id: "clipboard-dish" }, data: { yieldQty: seededDish.yieldQty } }).catch(() => {});
+  await db.item.update({ where: { id: seededButter.id }, data: { unitCost: seededButter.unitCost, priceUpdatedAt: seededButter.priceUpdatedAt } }).catch(() => {});
+  await browser.close(); await db.$disconnect();
+}
