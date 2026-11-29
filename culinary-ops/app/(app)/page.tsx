@@ -9,6 +9,8 @@ import { Badge, Card, CardHeader, LinkButton, PageHeader } from "@/components/ui
 import { guestLabel } from "@/lib/banquets/guest-count";
 import { prisma } from "@/lib/db/prisma";
 import { cleanupBadgeWhere } from "@/lib/cleanup/cleanup-badge";
+import { loadWorkList } from "@/lib/dashboard/work-list-data";
+import type { WorkItem } from "@/lib/dashboard/work-list";
 
 export default async function DashboardPage() {
   const user = await requirePrepUser();
@@ -16,7 +18,11 @@ export default async function DashboardPage() {
   // The closeout queue is not loaded: Daily Prep is hidden since the commissary closed (2026-11-29).
   const pulse = await loadMorningPulse(active?.id ?? null, false);
   const { integrity, margins, dates } = pulse;
-  const cleanupCount = await prisma.item.count({ where: cleanupBadgeWhere() });
+  const [cleanupCount, work] = await Promise.all([
+    prisma.item.count({ where: cleanupBadgeWhere() }),
+    // Roadmap 4.9: the ranked "needs you now" list and the next 72 hours.
+    loadWorkList(active?.id ?? null, hasRole(user, "MANAGER")),
+  ]);
   const load = [
     ...pulse.banquets.map(row => ({ ...row, kind: "Banquet", href: `/banquets/${row.id}`, detail: `${guestLabel(row.guestCount, "pax")} · ${row.venue.code}` })),
     ...pulse.events.map(row => ({ ...row, kind: "Event", href: `/events/${row.id}`, detail: `${guestLabel(row.guestCount, "pax")} · ${row.venue.code}` })),
@@ -31,8 +37,25 @@ export default async function DashboardPage() {
         subtitle={`${fmtShortDate(dates.start)} · ${active?.name ?? "All venues"} · Welcome, ${user.name.split(" ")[0]}`} />
       <p className="mb-5 text-sm text-zinc-500">Upcoming service and the decisions that need your attention.</p>
 
+      <Card className="mb-5" aria-label="Needs you now">
+        <CardHeader><h2>Needs you now</h2></CardHeader>
+        <div className="grid gap-0 lg:grid-cols-[2fr_1fr]">
+          <div>
+            {work.items.length ? <ol className="divide-y divide-hairline">{work.items.map(item => <WorkRow key={item.key} item={item} />)}</ol>
+              : <p className="p-4 text-sm text-zinc-600">Nothing needs you right now. Plans for the week have headcounts and menus, and this week&apos;s dishes are priced.</p>}
+          </div>
+          <section aria-label="Next 72 hours" className="border-t border-hairline p-4 lg:border-l lg:border-t-0">
+            <h3 className="font-mono text-[11px] uppercase tracking-[0.04em] text-zinc-500">Next 72 hours</h3>
+            {work.next72.length ? <ul className="mt-2 space-y-2 text-sm">{work.next72.map(plan => <li key={`${plan.kind}-${plan.id}`}>
+              <Link href={plan.href} className="hover:underline"><span className="font-medium text-ink">{plan.name}</span></Link>
+              <span className="block text-xs text-zinc-500">{plan.kind} · {fmtShortDate(plan.date)}{plan.guestCount != null && plan.guestCount > 0 ? ` · ${plan.guestCount} guests` : ""}</span>
+            </li>)}</ul> : <p className="mt-2 text-sm text-zinc-500">Nothing scheduled.</p>}
+          </section>
+        </div>
+      </Card>
+
       <div className="grid items-start gap-5 xl:grid-cols-2">
-        <Card>
+        <Card aria-label="This week’s load">
           <CardHeader><h2>This week’s event & banquet load</h2></CardHeader>
           <div className="p-4">
             <p className="text-3xl font-semibold tabular-nums text-ink">{load.length}<span className="ml-2 text-sm font-normal text-zinc-500">scheduled · {guests} banquet / event pax{missingGuests ? ` (${missingGuests} without a guest count)` : ""}</span></p>
@@ -87,4 +110,16 @@ export default async function DashboardPage() {
       </div>
     </div>
   );
+}
+
+const LEVEL: Record<WorkItem["level"], { label: string; color: "red" | "amber" | "gray" }> = {
+  now: { label: "Now", color: "red" }, soon: { label: "This week", color: "amber" }, review: { label: "Review", color: "gray" },
+};
+function WorkRow({ item }: { item: WorkItem }) {
+  return <li>
+    <Link href={item.href} className="flex items-start gap-3 px-4 py-3 text-sm hover:bg-stone">
+      <span className="mt-0.5 w-20 shrink-0"><Badge color={LEVEL[item.level].color}>{LEVEL[item.level].label}</Badge></span>
+      <span className="min-w-0"><span className="block font-medium text-ink">{item.title}</span><span className="text-xs text-zinc-600">{item.detail}</span></span>
+    </Link>
+  </li>;
 }

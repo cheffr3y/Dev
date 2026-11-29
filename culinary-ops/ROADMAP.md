@@ -108,11 +108,11 @@ Goal: plan once, prep once, buy once.
 | 4.2 | ❌ | **"Send to prep" from a plan.** Dropped 2026-11-29: no commissary. | — |
 | 4.3 | ✅ | **Custom Menus feed Production** (2026-11-29). Dated Draft/Confirmed custom menus are Production sources: per-guest or fixed amounts, purchased items (buns) in their own unit, and a line with no amount is reported, never counted as zero. Events feed Production through the Banquet or Custom Menu they link to. | Both show up in the planner. Unit and browser tested. |
 | 4.4 | ✅ | **Events become calendar entries** (Jeff, 2026-11-29; done the same day). An Event holds date, headcount, location and notes and links to one Banquet or Custom Menu (or starts a Custom Menu from the event). The migration moved every event menu to a linked Custom Menu with the same dishes and amounts (planned servings → fixed total in the recipe's yield unit); old event-menu rows are kept. The event page flags a headcount that disagrees with its linked plan. | Events show no menu of their own; old event menus open from their event; dishes, amounts and costs match (database-tested). |
-| 4.5 | ⬜ | **Specials can become recipes.** Add a reviewed "Promote to recipe" action. Never overwrite a live recipe silently. | A special that sells doesn't have to be rebuilt by hand. |
+| 4.5 | ✅ | **Specials can become recipes** (2026-11-29). A saved special shows a "Promote to recipe" review: the exact new recipes it will create (the special and each temporary sub-recipe it uses, under Specials), then creates them in one step after a confirm. Catalog recipes it uses are linked, never copied or changed; a name already in the catalog, repeated lines in different units, or a missing ingredient stops it with a plain message. Only the owner's saved version is promoted, once; the special then links to its recipe. | A special that sells doesn't have to be rebuilt by hand. Unit, database and browser tested. |
 | 4.6 | ❌ | **"Start from…" for daily prep.** Dropped 2026-11-29: no commissary. | — |
 | 4.7 | ⬜ | **Plan pages: autosave and phone layout.** Remove the per-row ✓ buttons, and make Banquet, Event and Festival detail pages fit at 390px. | Counts can be edited from a phone. |
 | 4.8 | ⬜ | **Festivals: 9 tabs down to about 4** (Overview, Menu and forecast, Accounting and proposal, Print). Lead with unfinished assumptions, not $0 headline figures. | Fewer tabs, and missing inputs are obvious. |
-| 4.9 | ⬜ | **Today as a work list.** Ranked "needs you now" (menu changed after printing, invoices to review, stale prices on this week's recipes), plus the next 72 hours. | The chef can name the next urgent task within 10 seconds. |
+| 4.9 | ✅ | **Today as a work list** (2026-11-29). A "Needs you now" card at the top of Today ranks: **Now**: in the next 72 hours, a BEO changed after it was locked (fields, pax change, reprint link), an event with no menu linked, missing guest counts, a plan with no dishes, and invoices needing attention; **This week**: the same plan problems later in the week and ingredients with no price on this week's dishes; **Review**: invoices to review, stale prices and unchecked allergen labels on this week's dishes. Beside it, the next 72 hours. Staff see no invoice items. | The chef can name the next urgent task within 10 seconds. Unit and browser tested. |
 | 4.10 | ⏸ | **Recipe Cook view.** Read-only, large quantities, scale to a target yield ("make 18 lb"), allergens and critical control points up top. ❓ Jeff: deferred since Nov 4. Revive it? | — |
 
 ---
@@ -159,6 +159,8 @@ Goal: plan once, prep once, buy once.
 
 ## Change log
 
+- **2026-11-29** — 4.9 Today has a ranked "Needs you now" list and the next 72 hours.
+- **2026-11-29** — 4.5 Specials can be promoted to recipes (reviewed, never overwrites).
 - **2026-11-29** — 4.4 Events are calendar entries linked to a Banquet or Custom Menu (event menus moved); 4.3 Custom Menus feed Production.
 - **2026-11-29** — No commissary (Jeff): Daily prep, Closeout and Prep reports hidden (data kept); 4.1, 4.2, 4.6 dropped; sub-recipes print in full with the dish.
 - **2026-11-29** — 1.8 done: every browser suite but smoking repaired and running in CI; invoice grid "vs last price" unit fix.

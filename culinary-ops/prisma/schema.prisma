@@ -283,6 +283,7 @@ model Recipe {
   // Sub-recipes: a recipe can be built from other recipes (components).
   components RecipeComponent[] @relation("ParentRecipe")
   usedIn     RecipeComponent[] @relation("ChildRecipe")
+  promotedFromSpecials SpecialCosting[]
 
   // Automatically-recorded edit history.
   changes RecipeChange[]
@@ -1644,6 +1645,11 @@ model SpecialCosting {
   payload Json
   revision Int @default(0)
   updatedAt DateTime @updatedAt
+  // Roadmap 4.5: the recipe this special was promoted to (its main dish). Set once; a promoted
+  // special links there instead of offering to promote again.
+  promotedRecipeId String?
+  promotedRecipe   Recipe? @relation(fields: [promotedRecipeId], references: [id], onDelete: SetNull)
+  promotedAt       DateTime?
   @@index([userId, updatedAt])
 }
 

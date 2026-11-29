@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { PrismaClient } from "@prisma/client";
 import { launchBrowser,browserBaseUrl } from "../harness.mjs";
 const db=new PrismaClient(),browser=await launchBrowser(),base=browserBaseUrl(),output="/tmp/specials-review";
-await mkdir(output,{recursive:true});let page;
+await mkdir(output,{recursive:true});let page;const promotedIds=[];
 try{
  const item=await db.item.create({data:{name:"Special QA carrot",unit:"lb",unitCost:2,usableCosting:true,yieldFactor:.5,measurementReviewedAt:new Date()}});
  const context=await browser.newContext({viewport:{width:1440,height:1100}});page=await context.newPage();page.setDefaultTimeout(15000);const errors=[];page.on("pageerror",e=>errors.push(e.message));
@@ -24,5 +24,18 @@ try{
  assert.equal((await db.specialCosting.findUniqueOrThrow({where:{id}})).payload.nodes.length,2);
  await page.screenshot({path:`${output}/desktop.png`,fullPage:true});await page.emulateMedia({media:"print"});assert.equal(await page.getByRole("button",{name:"Save costing",exact:true}).isVisible(),false);await page.pdf({path:`${output}/special.pdf`,format:"Letter",printBackground:true});await page.emulateMedia({media:"screen"});
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.screenshot({path:`${output}/mobile.png`,fullPage:true});
- assert.deepEqual(errors,[]);console.log("Nested special costing, edible yield, account save/reopen, print and mobile passed.");
-}catch(error){if(page)await page.screenshot({path:`${output}/failure.png`,fullPage:true});throw error;}finally{await browser.close();await db.$disconnect();}
+ // Roadmap 4.5: review, then promote the saved special to real recipes; never touching existing ones.
+ await page.setViewportSize({width:1440,height:1100});await page.emulateMedia({media:"screen"});
+ const promote=page.getByRole("region",{name:"Promote to recipe",exact:true});
+ await promote.getByText("Tonight carrot special",{exact:true}).waitFor();await promote.getByText("Sub-recipe 1",{exact:true}).waitFor();
+ page.once("dialog",dialog=>dialog.accept());
+ await promote.getByRole("button",{name:"Create 2 recipes",exact:true}).click();
+ await page.waitForURL(/\/recipes\/[^/?#]+$/);const recipeId=new URL(page.url()).pathname.split("/").at(-1);
+ const promoted=await db.recipe.findUniqueOrThrow({where:{id:recipeId},include:{components:true}});promotedIds.push(recipeId,...promoted.components.map(c=>c.childId));
+ assert.equal(promoted.name,"Tonight carrot special");assert.equal(promoted.category,"Specials");assert.equal(promoted.components.length,1);
+ assert.equal((await db.specialCosting.findUniqueOrThrow({where:{id}})).promotedRecipeId,recipeId);
+ await page.goto(`${base}/specials?id=${id}`);
+ await promote.getByRole("link",{name:"Tonight carrot special",exact:true}).waitFor();
+ assert.equal(await promote.getByRole("button",{name:/^Create/}).count(),0,"a promoted special can't be promoted twice");
+ assert.deepEqual(errors,[]);console.log("Nested special costing, edible yield, account save/reopen, print, mobile, and reviewed promotion to recipes passed.");
+}catch(error){if(page)await page.screenshot({path:`${output}/failure.png`,fullPage:true});throw error;}finally{await db.specialCosting.updateMany({where:{promotedRecipeId:{in:promotedIds}},data:{promotedRecipeId:null}}).catch(()=>{});await db.recipeComponent.deleteMany({where:{parentId:{in:promotedIds}}}).catch(()=>{});await db.recipe.deleteMany({where:{id:{in:promotedIds}}}).catch(()=>{});await browser.close();await db.$disconnect();}
