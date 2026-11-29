@@ -4,20 +4,23 @@ import { buildForecast } from "../menus/festival";
 import { buildToGoRollup } from "../menus/to-go-rollup";
 import { menuRecipeInclude } from "../menus/menu-rollout-data";
 import { loadFrozenPacket, loadFrozenPackets } from "../prep/prep-packets";
-import { planningRange, type PlanningSource, type PurchasingItem } from "./production-planning";
+import { customMenuPlanningSource, planningRange, type PlanningSource, type PurchasingItem } from "./production-planning";
 import type { ShoppingRecipeNode } from "../purchasing/shopping";
 
 export async function loadProductionPlanning(from: string, to: string, includeUndated = false) {
   const { start, end } = planningRange(from, to);
-  const [banquets, festivals, prep, retail, recipes, items] = await Promise.all([
+  const [banquets, festivals, prep, retail, recipes, items, customMenus] = await Promise.all([
     prisma.banquet.findMany({ where: { date: { gte: start, lt: end }, status: { in: ["PLANNED", "CONFIRMED"] } }, include: { venue: true, menuItems: { include: { recipe: { select: { name: true } } }, orderBy: { createdAt: "asc" } } }, take: 1001 }),
     prisma.festival.findMany({ where: { date: { gte: start, lt: end }, status: { in: ["PLANNED", "CONFIRMED"] } }, include: { venue: true, menuItems: { include: { recipe: { select: { name: true, yieldUnit: true } } }, orderBy: { sortOrder: "asc" } } }, take: 1001 }),
     prisma.prepOrder.findMany({ where: { forDate: { gte: start, lt: end }, lines: { some: { status: { in: ["REQUESTED", "PRINTED", "IN_PROGRESS"] } } } }, include: { destinationVenue: true, lines: { where: { status: { in: ["REQUESTED", "PRINTED", "IN_PROGRESS"] } }, include: { recipe: { select: { name: true } }, destinationVenue: true } } }, take: 1001 }),
     prisma.toGoRollup.findMany({ where: { status: { in: ["DRAFT", "REVIEW", "ACTIVE"] }, OR: [{ orderCutoff: { gte: from, lte: to } }, ...(includeUndated ? [{ orderCutoff: null }, { orderCutoff: "" }] : [])] }, include: { venue: true, items: { orderBy: { sortOrder: "asc" } } }, take: 1001 }),
     prisma.recipe.findMany({ include: menuRecipeInclude, orderBy: { id: "asc" } }),
     prisma.item.findMany({ select: { id: true, name: true, category: true, unit: true, ...measurementSelect, packSize: true, sku: true, vendor: { select: { name: true } } } }),
+    // Roadmap 4.3: dated, active Custom Menus (events link to one) feed Production too.
+    prisma.customMenu.findMany({ where: { date: { gte: start, lt: end }, status: { in: ["DRAFT", "CONFIRMED"] } }, include: { venue: { select: { name: true } },
+      items: { include: { recipe: { select: { name: true, yieldUnit: true } }, item: { select: { id: true, name: true, category: true, unit: true } } }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }] } } }),
   ]);
-  if ([banquets, festivals, prep, retail].some(rows => rows.length > 1000)) throw new Error("Too many source jobs. Narrow the date range.");
+  if ([banquets, festivals, prep, retail, customMenus].some(rows => rows.length > 1000)) throw new Error("Too many source jobs. Narrow the date range.");
   const shoppingRecipes: ShoppingRecipeNode[] = recipes.map(r => ({ id: r.id, yieldQty: r.yieldQty, yieldUnit: r.yieldUnit,
     items: r.items.map(ri => ({ itemId: ri.item.id, name: ri.item.name, category: ri.item.category, quantity: ri.quantity, unit: ri.unit })), components: r.components }));
   const sources: PlanningSource[] = banquets.map(b => ({ id: `banquet:${b.id}`, kind: "Banquet", name: b.name, date: b.date.toISOString().slice(0, 10), dateLabel: "Service date", time: b.timeLabel || "Service time to confirm", destination: [b.venue.name, b.location, b.areas].filter(Boolean).join(" · "), venueId: b.venueId,
@@ -29,6 +32,7 @@ export async function loadProductionPlanning(from: string, to: string, includeUn
     sources.push({ id: `festival:${f.id}`, kind: "Festival", name: f.name, date: f.date.toISOString().slice(0, 10), dateLabel: "Festival date", time: "Service time to confirm", destination: f.venue?.name || "Off-site / destination to confirm", venueId: f.venueId, notes: f.notes || "", href: `/festivals/${f.id}`, packetHref: `/festivals/${f.id}/builds`,
       lines: f.menuItems.map(l => ({ id: l.id, recipeId: l.recipeId, name: l.name, quantity: portions.get(l.id) ?? 0, unit: l.recipe?.yieldUnit || "", notes: l.note || "", warning: l.recipe ? undefined : "Link a recipe; forecast-only line excluded." })) });
   }
+  for (const m of customMenus) if (m.date) sources.push(customMenuPlanningSource({ ...m, date: m.date }, shoppingRecipes));
   for (const r of retail) {
     const plan = buildToGoRollup(r, recipes);
     sources.push({ id: `to-go:${r.id}`, kind: "Home Meal Replacement", name: r.name, date: r.orderCutoff || null, dateLabel: "Order cutoff (service date unspecified)", time: r.pickupNotes || "Pickup / production deadline to confirm", destination: r.venue?.name || "Company-wide / destination to confirm", venueId: r.venueId, notes: r.notes || "", href: `/to-go/${r.id}`, packetHref: `/to-go/${r.id}/packet?mode=packing`,

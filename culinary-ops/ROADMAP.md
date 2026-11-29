@@ -106,8 +106,8 @@ Goal: plan once, prep once, buy once.
 |---|---|---|---|
 | 4.1 | ❌ | **Demand ledger and Production board.** Dropped 2026-11-29: no commissary, so plans no longer feed a Daily Prep that needs de-duplicating. | — |
 | 4.2 | ❌ | **"Send to prep" from a plan.** Dropped 2026-11-29: no commissary. | — |
-| 4.3 | ⬜ | **Custom Menus and Events feed Production.** Today they're left out. | Both show up in the planner. |
-| 4.4 | ⬜ | **Events become calendar entries** (Jeff, 2026-11-29). An Event holds date, headcount, location and notes, and links to the Banquet or Custom Menu where the food lives. Existing event menus move to a linked Custom Menu; nothing is deleted. | Events show no menu of their own; each old event menu is reachable from its event through the linked Custom Menu; counts and costs match before and after. |
+| 4.3 | ✅ | **Custom Menus feed Production** (2026-11-29). Dated Draft/Confirmed custom menus are Production sources: per-guest or fixed amounts, purchased items (buns) in their own unit, and a line with no amount is reported, never counted as zero. Events feed Production through the Banquet or Custom Menu they link to. | Both show up in the planner. Unit and browser tested. |
+| 4.4 | ✅ | **Events become calendar entries** (Jeff, 2026-11-29; done the same day). An Event holds date, headcount, location and notes and links to one Banquet or Custom Menu (or starts a Custom Menu from the event). The migration moved every event menu to a linked Custom Menu with the same dishes and amounts (planned servings → fixed total in the recipe's yield unit); old event-menu rows are kept. The event page flags a headcount that disagrees with its linked plan. | Events show no menu of their own; old event menus open from their event; dishes, amounts and costs match (database-tested). |
 | 4.5 | ⬜ | **Specials can become recipes.** Add a reviewed "Promote to recipe" action. Never overwrite a live recipe silently. | A special that sells doesn't have to be rebuilt by hand. |
 | 4.6 | ❌ | **"Start from…" for daily prep.** Dropped 2026-11-29: no commissary. | — |
 | 4.7 | ⬜ | **Plan pages: autosave and phone layout.** Remove the per-row ✓ buttons, and make Banquet, Event and Festival detail pages fit at 390px. | Counts can be edited from a phone. |
@@ -150,7 +150,7 @@ Goal: plan once, prep once, buy once.
 
 1. ~~Is the Cook view and team rollout still deferred?~~ Yes — no phones yet (Nov 28).
 2. ~~Inventory and Order Guides: retire or revive?~~ Retired (1.3). Remaining: keep or clear their old rows (3.6).
-3. ~~Events: merge into Custom Menus, or keep as a light type?~~ Calendar entries linked to a Banquet or Custom Menu (4.4, Nov 29).
+3. ~~Events: merge into Custom Menus, or keep as a light type?~~ Calendar entries linked to a Banquet or Custom Menu (4.4, built Nov 29).
 4. ~~Do the Break Room games stay in this app?~~ Removed (Nov 29).
 5. ~~Does Cleanup stay in the top-level sidebar?~~ Moved under Ordering, next to Ingredients (Nov 29).
 6. Upgrade the server size? (1.7) Waiting on Jeff's DigitalOcean numbers.
@@ -159,6 +159,7 @@ Goal: plan once, prep once, buy once.
 
 ## Change log
 
+- **2026-11-29** — 4.4 Events are calendar entries linked to a Banquet or Custom Menu (event menus moved); 4.3 Custom Menus feed Production.
 - **2026-11-29** — No commissary (Jeff): Daily prep, Closeout and Prep reports hidden (data kept); 4.1, 4.2, 4.6 dropped; sub-recipes print in full with the dish.
 - **2026-11-29** — 1.8 done: every browser suite but smoking repaired and running in CI; invoice grid "vs last price" unit fix.
 - **2026-11-29** — 2.8 invoice supplier correction and in-place OCR refresh; 3.1 printed packets follow the cost rule; 3.3 vegan/vegetarian marks and before-print warning on the client menu.
