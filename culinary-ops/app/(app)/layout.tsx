@@ -45,7 +45,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <VenueSwitcher venues={venueOptions} activeId={venueScope.active?.id ?? null} />
             <div className="hidden text-right sm:block">
               <p className="text-sm font-medium text-ink">{user.name}</p>
-              <p className="text-[10px] uppercase tracking-[0.16em] text-zinc-400">
+              <p className="text-xs uppercase tracking-[0.16em] text-zinc-400">
                 {ROLE_LABEL[user.role] ?? user.role}
               </p>
             </div>

@@ -102,7 +102,7 @@ export function OnHandCount({ countId, rows, initial }: { countId: string; rows:
                     <span className="block text-xs text-zinc-500">{row.vendor}{row.packSize ? ` · ${row.packSize}` : ""}{row.review ? " · unit needs review" : ""}</span>
                   </div>
                   <div className="text-right text-sm tabular-nums sm:text-left">
-                    <span className="block text-[10px] uppercase tracking-wider text-zinc-500">Need</span>
+                    <span className="block text-xs uppercase tracking-wider text-zinc-500">Need</span>
                     {preciseNum(row.need)} {row.unit}
                   </div>
                   <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
@@ -121,7 +121,7 @@ export function OnHandCount({ countId, rows, initial }: { countId: string; rows:
                     <span id={`${inputId}-unit`} className="w-10 shrink-0 text-sm text-zinc-600">{row.unit}</span>
                   </div>
                   <div className="col-span-2 flex items-baseline justify-between gap-2 sm:col-span-1 sm:block sm:text-right">
-                    <span className="text-[10px] uppercase tracking-wider text-zinc-500 sm:block">To order</span>
+                    <span className="text-xs uppercase tracking-wider text-zinc-500 sm:block">To order</span>
                     <span className={`font-semibold tabular-nums ${line.toOrder === 0 ? "text-sage" : "text-ink"}`}>
                       {line.toOrder === 0 ? "Covered" : `${preciseNum(line.toOrder)} ${row.unit}`}
                       {line.packs != null && line.toOrder > 0 && <span className="block text-xs font-normal text-zinc-600">{line.packs} {line.packs === 1 ? "case" : "cases"}</span>}

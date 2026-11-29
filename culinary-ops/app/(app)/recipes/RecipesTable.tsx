@@ -130,7 +130,7 @@ export function RecipesTable({ rows }: { rows: RecipeRow[] }) {
       <Card className="hidden overflow-hidden md:block">
         <TableScroll aria-label="Recipe costs">
           <table className="w-full text-sm">
-            <thead className="bg-zinc-50 text-left font-mono text-[11px] uppercase tracking-[0.02em] text-zinc-600">
+            <thead className="bg-zinc-50 text-left text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">
               <tr>
                 <th className="px-3 py-1 font-medium">Recipe</th>
                 <th className="px-3 py-1 font-medium">Category</th>

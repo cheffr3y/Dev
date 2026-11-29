@@ -114,7 +114,7 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
       {guide.warnings.length > 0 && (
         <div className="mb-4 rounded border border-watch-300 bg-watch-50 px-3 py-2 text-xs text-watch-800">
           {guide.warnings.map((w, i) => (
-            <p key={i}>⚠ {w}</p>
+            <p key={i}>{w}</p>
           ))}
         </div>
       )}
@@ -164,7 +164,7 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
                             </span>
                           )}
                           {r.unconvertible && (
-                            <p className="mt-0.5 text-xs font-medium text-watch-600">⚠ some amounts didn&apos;t convert</p>
+                            <p className="mt-0.5 text-xs font-medium text-watch-600">some amounts didn&apos;t convert</p>
                           )}
                           {canEdit && r.missingPack && meta && (
                             <details className="mt-1 no-print">

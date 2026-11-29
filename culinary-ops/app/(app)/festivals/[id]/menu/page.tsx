@@ -77,7 +77,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
         <WorksheetLegend />
         {allItems.length > 0 && !mixOk && (
           <div className="rounded border border-watch-300 bg-watch-50 px-3 py-1.5 text-xs font-medium text-watch-800">
-            ⚠ Mix adds to {num(mixSumWhole)}% — should total 100% across all tents.
+            Mix adds to {num(mixSumWhole)}% — should total 100% across all tents.
           </div>
         )}
       </div>
@@ -110,7 +110,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
                   Card it would also clip the RecipePicker dropdown below it. */}
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-zinc-50 text-left font-mono text-[11px] uppercase tracking-[0.02em] text-zinc-600">
+                  <thead className="bg-zinc-50 text-left text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">
                     <tr>
                       <th className="px-4 py-2 font-medium">Item</th>
                       <th className="px-3 py-2 text-right font-medium">Price</th>
@@ -232,7 +232,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
                         <td className={`px-3 py-2 text-right ${RESULT_CELL}`}>
                           {fc.finalPrepPortions.toLocaleString()}
                           {fc.overridden && (
-                            <span className="ml-1 align-middle text-[10px] font-normal text-watch-600" title="Chef override in effect">
+                            <span className="ml-1 align-middle text-xs font-normal text-watch-600" title="Chef override in effect">
                               ●
                             </span>
                           )}

@@ -151,7 +151,7 @@ export default async function PrepOrderDetailPage({
 
       {order.notes && (
         <Card className="mb-6 bg-watch-50 p-4">
-          <p className="text-sm text-watch-900">📋 {order.notes}</p>
+          <p className="text-sm text-watch-900">Notes: {order.notes}</p>
         </Card>
       )}
 
@@ -162,7 +162,7 @@ export default async function PrepOrderDetailPage({
         {canManage && (
           <div className="no-print space-y-6">
             <div className="rounded-xl border border-[#dcd3c0] bg-[#e9e3d4] p-5">
-              <h3 className="mb-3 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-zinc-700">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-zinc-700">
                 Add New Item
               </h3>
               {order.destinationVenueId ? (
@@ -223,7 +223,7 @@ export default async function PrepOrderDetailPage({
         {/* Right column — live summary + requested recipes */}
         <div className={canManage ? undefined : "lg:col-span-2"}>
           <Card className="p-5">
-            <h2 className="mb-4 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-zinc-700">
+            <h2 className="mb-4 text-xs font-semibold uppercase tracking-[0.08em] text-zinc-700">
               Order Summary
             </h2>
             <div className="grid grid-cols-2 gap-3">
@@ -245,7 +245,7 @@ export default async function PrepOrderDetailPage({
           </Card>
 
           <div className="mt-6">
-            <h2 className="mb-3 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-zinc-700">
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-zinc-700">
               Requested Recipes
             </h2>
             {lines.length === 0 ? (
@@ -301,7 +301,7 @@ function Stat({
 }) {
   return (
     <div className="rounded-lg bg-stone px-4 py-5 text-center">
-      <p className="font-mono text-xs uppercase tracking-[0.08em] text-zinc-500">
+      <p className="text-xs uppercase tracking-[0.08em] text-zinc-500 font-semibold">
         {label}
       </p>
       <p className="mt-2 font-display text-3xl leading-none tracking-tight text-ink">

@@ -67,7 +67,7 @@ export default async function CooksPage() {
           <RosterList cooks={activeCooks} canEdit={canEdit} />
           {inactiveCooks.length > 0 && (
             <div>
-              <h2 className="mb-3 font-mono text-xs uppercase tracking-[0.02em] text-zinc-500">Inactive</h2>
+              <h2 className="mb-3 text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">Inactive</h2>
               <RosterList cooks={inactiveCooks} canEdit={canEdit} muted />
             </div>
           )}

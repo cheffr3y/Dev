@@ -33,12 +33,12 @@ export function PriceIntegrityNotice({
         <span className="font-semibold">Price check</span>
         {hasMissing && (
           <span className="font-medium text-safety-700">
-            ⚠ {unpriced.length} missing a price{" "}
+            {unpriced.length} missing a price{" "}
             <span className="font-normal text-safety-600">· food cost understated</span>
           </span>
         )}
         {stale.length > 0 && (
-          <span className="font-medium text-watch-800">⌛ {stale.length} not re-costed recently</span>
+          <span className="font-medium text-watch-800">{stale.length} not re-costed recently</span>
         )}
         {review > 0 && (
           <span className="font-medium text-watch-800">{review} allergen review{review === 1 ? "" : "s"} due</span>

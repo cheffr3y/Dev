@@ -155,7 +155,7 @@ export function CommandSearch({ role }: { role: "ADMIN" | "MANAGER" | "STAFF" })
       className="flex items-center gap-2 rounded-md border border-hairline bg-canvas px-3 py-1.5 text-sm text-zinc-400 transition-colors hover:border-zinc-300 hover:text-ink">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-4 w-4" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" strokeLinecap="round" /></svg>
       <span className="hidden sm:inline">Search or run an action…</span>
-      <kbd className="ml-2 hidden rounded border border-hairline px-1.5 py-0.5 text-[10px] sm:inline-block">⌘K</kbd>
+      <kbd className="ml-2 hidden rounded border border-hairline px-1.5 py-0.5 text-xs sm:inline-block">⌘K</kbd>
     </button>
     {!open ? null : <div className="no-print fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[10vh] backdrop-blur-sm" onMouseDown={closePalette}>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Action center" aria-busy={busy}
@@ -180,7 +180,7 @@ export function CommandSearch({ role }: { role: "ADMIN" | "MANAGER" | "STAFF" })
           {groups.map(group => {
             const offset = flat.findIndex(result => result === group.results[0]);
             return group.results.length > 0 && <div key={group.name} role="group" aria-label={group.name}>
-              <p className="px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">{group.name}</p>
+              <p className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">{group.name}</p>
               {group.results.map((result, index) => <button key={`${result.kind}-${result.id}`} id={`command-${result.kind}-${result.id}`} type="button" role="option" aria-selected={offset + index === selected} disabled={busy}
                 onFocus={() => setActive(offset + index)} onClick={() => { void go(result); }}
                 className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left disabled:opacity-50 ${offset + index === selected ? "bg-stone" : "hover:bg-stone"}`}>

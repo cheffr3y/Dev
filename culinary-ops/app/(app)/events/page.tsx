@@ -70,7 +70,7 @@ export default async function EventsPage() {
         </details>
       )}
 
-      <h2 className="mb-3 font-mono text-xs uppercase tracking-[0.02em] text-zinc-600">Upcoming</h2>
+      <h2 className="mb-3 text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Upcoming</h2>
       {upcoming.length === 0 ? (
         <EmptyState title="No upcoming events" />
       ) : (
@@ -83,7 +83,7 @@ export default async function EventsPage() {
 
       {past.length > 0 && (
         <details className="mt-10">
-          <summary className="cursor-pointer font-mono text-xs uppercase tracking-[0.02em] text-zinc-600">Past events ({past.length})</summary>
+          <summary className="cursor-pointer text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Past events ({past.length})</summary>
           <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
             {past.map((e) => (
               <EventCard key={e.id} event={e} />

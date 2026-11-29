@@ -72,8 +72,8 @@ export default async function VendorsPage() {
               </div>
             </div>
             <dl className="mt-3 space-y-1 text-sm text-zinc-600">
-              {v.phone && <div>📞 {v.phone}</div>}
-              {v.email && <div>✉️ {v.email}</div>}
+              {v.phone && <div>Phone: {v.phone}</div>}
+              {v.email && <div>Email: {v.email}</div>}
               {v.notes && <div className="text-zinc-500">{v.notes}</div>}
             </dl>
             {canEdit && (

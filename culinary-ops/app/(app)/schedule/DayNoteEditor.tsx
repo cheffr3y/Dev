@@ -91,7 +91,7 @@ export function DayNoteEditor({
         {shown.length ? (
           <DayEventsContent events={shown} />
         ) : (
-          <span className="block text-center font-mono text-[9px] uppercase tracking-[0.08em] text-zinc-300 transition-colors group-hover/note:text-zinc-500">
+          <span className="block text-center text-xs uppercase tracking-[0.08em] text-zinc-300 transition-colors group-hover/note:text-zinc-500 font-semibold">
             Add event
           </span>
         )}
@@ -112,7 +112,7 @@ export function DayNoteEditor({
                 <h2 id={`day-events-title-${dateIso}`} className="font-display text-xl text-ink">
                   Daily events
                 </h2>
-                <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">{dateIso}</p>
+                <p className="text-xs uppercase tracking-[0.08em] text-zinc-500 font-semibold">{dateIso}</p>
               </div>
               <button type="button" onClick={() => setOpen(false)} className="text-zinc-400 hover:text-ink" aria-label="Close">
                 ✕
@@ -122,7 +122,7 @@ export function DayNoteEditor({
             <div className="flex-1 space-y-4 overflow-y-auto p-5">
               {draft.map((event, i) => (
                 <fieldset key={i} className="rounded-md border border-[--sched-border] p-3">
-                  <legend className="flex items-center gap-2 px-1 font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500">
+                  <legend className="flex items-center gap-2 px-1 text-xs uppercase tracking-[0.08em] text-zinc-500 font-semibold">
                     Event {i + 1}
                     {draft.length > 1 && (
                       <button

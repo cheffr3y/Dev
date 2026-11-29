@@ -29,7 +29,7 @@ export function IngredientFields({ item, vendors }: { item?: Item; vendors: { id
       </Select>
     </Field>
     <div className="col-span-full sm:col-span-1 lg:col-span-2">
-      <p className="mb-1.5 font-mono text-xs uppercase tracking-[0.02em] text-zinc-600">Label review</p>
+      <p className="mb-1.5 text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Label review</p>
       <label className="flex items-start gap-2 text-sm text-ink">
         <input type="checkbox" name="allergenReviewed" value="1" className="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-300" />
         <span>I checked the allergens and diet against the current product label</span>

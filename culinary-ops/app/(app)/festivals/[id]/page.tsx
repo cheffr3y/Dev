@@ -123,12 +123,12 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
 
       {festival.weatherNotes && (
         <Card className="mt-4 bg-watch-50 p-4">
-          <p className="text-sm text-watch-900">⛅ {festival.weatherNotes}</p>
+          <p className="text-sm text-watch-900">Weather: {festival.weatherNotes}</p>
         </Card>
       )}
       {festival.notes && (
         <Card className="mt-4 bg-watch-50 p-4">
-          <p className="whitespace-pre-line text-sm text-watch-900">📋 {festival.notes}</p>
+          <p className="whitespace-pre-line text-sm text-watch-900">Notes: {festival.notes}</p>
         </Card>
       )}
 
@@ -278,11 +278,11 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
             <CardHeader>Assumptions</CardHeader>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 p-4 text-sm">
               <div>
-                <dt className="font-mono text-[11px] uppercase tracking-[0.02em] text-zinc-500">Capture rate</dt>
+                <dt className="text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">Capture rate</dt>
                 <dd className="text-zinc-800">{Math.round(festival.captureRate * 100)}%</dd>
               </div>
               <div>
-                <dt className="font-mono text-[11px] uppercase tracking-[0.02em] text-zinc-500">Buffer</dt>
+                <dt className="text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">Buffer</dt>
                 <dd className="text-zinc-800">{Math.round(festival.bufferPct * 100)}%</dd>
               </div>
             </dl>

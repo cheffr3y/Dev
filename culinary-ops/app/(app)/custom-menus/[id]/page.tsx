@@ -60,7 +60,7 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
             {row.kind === "item" && <p className="text-xs text-zinc-500">Raw ingredient{row.menuTitle ? `: ${row.recipeName}` : ""}</p>}
             {row.kind === "recipe" && row.menuTitle && <p className="text-xs text-zinc-500">Recipe: {row.recipeName}</p>}
             {row.menuDescription && <p className="text-xs italic text-zinc-600">{row.menuDescription}</p>}
-            {row.issue && <p className="mt-1 text-xs font-medium text-watch-800">⚠ {ISSUE_TEXT[row.issue]}</p>}
+            {row.issue && <p className="mt-1 text-xs font-medium text-watch-800">{ISSUE_TEXT[row.issue]}</p>}
             {canEdit && <details className="mt-2"><summary className="cursor-pointer text-xs text-gold">Edit dish</summary>
               <div className="mt-3 min-w-80">
                 <CustomMenuItemForm customMenuId={id} line={row} recipes={recipeOptions} ingredients={ingredients} guestCount={menu.guestCount} />

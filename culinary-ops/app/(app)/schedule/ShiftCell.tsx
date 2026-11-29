@@ -43,7 +43,7 @@ export function ShiftCell({
       {shift ? (
         <ShiftCellContent shift={shift} defaultRole={cook.role} variant="screen" />
       ) : (
-        <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-transparent transition-colors group-hover/cell:text-zinc-400 group-focus-visible/cell:text-zinc-400">
+        <span className="text-xs uppercase tracking-[0.1em] text-transparent transition-colors group-hover/cell:text-zinc-400 group-focus-visible/cell:text-zinc-400 font-semibold">
           Add shift
         </span>
       )}

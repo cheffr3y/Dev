@@ -48,7 +48,7 @@ export function DayEventContent({ event }: { event: DayEventLite | null | undefi
   return (
     <div className="space-y-0.5 text-left">
       {event.eventName && <p className="font-semibold leading-tight text-ink">{event.eventName}</p>}
-      <dl className="space-y-0.5 text-[10px] leading-tight text-zinc-600">
+      <dl className="space-y-0.5 text-xs leading-tight text-zinc-600">
         {event.people !== null && (
           <div><dt className="sr-only">People</dt><dd>{event.people.toLocaleString()} people</dd></div>
         )}
@@ -59,7 +59,7 @@ export function DayEventContent({ event }: { event: DayEventLite | null | undefi
           <div><dt className="sr-only">Location</dt><dd>{event.location}</dd></div>
         )}
       </dl>
-      {event.body && <p className="whitespace-pre-wrap border-t border-[--sched-border] pt-1 text-[10px] leading-snug text-zinc-500">{event.body}</p>}
+      {event.body && <p className="whitespace-pre-wrap border-t border-[--sched-border] pt-1 text-xs leading-snug text-zinc-500">{event.body}</p>}
     </div>
   );
 }
@@ -103,7 +103,7 @@ export function DayHeadContent({ day }: { day: DayLite }) {
     <>
       <span
         className={cn(
-          "block font-mono text-[10px] font-medium uppercase leading-none tracking-[0.14em]",
+          "block font-mono text-xs font-medium uppercase leading-none tracking-[0.14em]",
           day.weekend ? "text-gold" : "text-zinc-500",
         )}
       >
@@ -120,7 +120,7 @@ export function EmployeeCellContent({ cook }: { cook: CookLite }) {
     <>
       <span className="block font-medium leading-tight text-ink">{cook.name}</span>
       {cook.role && (
-        <span className="mt-0.5 block text-[11px] leading-tight text-zinc-500">{cook.role}</span>
+        <span className="mt-0.5 block text-xs leading-tight text-zinc-500">{cook.role}</span>
       )}
     </>
   );
@@ -152,8 +152,8 @@ export function ShiftCellContent({
   if (shift.kind === "OFF") {
     return (
       <span className="inline-flex flex-col items-center gap-0.5">
-        <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-400">Off</span>
-        {shift.note && <span className="text-[11px] leading-snug text-zinc-400">{shift.note}</span>}
+        <span className="text-xs uppercase tracking-[0.16em] text-zinc-400 font-semibold">Off</span>
+        {shift.note && <span className="text-xs leading-snug text-zinc-400">{shift.note}</span>}
       </span>
     );
   }
@@ -164,8 +164,8 @@ export function ShiftCellContent({
       <span className="font-semibold tabular-nums leading-none text-ink">
         {fmtTimeRange(shift.start, shift.end) || "—"}
       </span>
-      {station && <span className="text-[11px] leading-snug text-gold">{station}</span>}
-      {shift.note && <span className="text-[11px] leading-snug text-zinc-500">{shift.note}</span>}
+      {station && <span className="text-xs leading-snug text-gold">{station}</span>}
+      {shift.note && <span className="text-xs leading-snug text-zinc-500">{shift.note}</span>}
     </span>
   );
 
@@ -191,7 +191,7 @@ export function PrintFooter({
 }) {
   const printed = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
   return (
-    <p className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[--sched-border] pt-2 text-[10px] uppercase tracking-[0.12em] text-zinc-400">
+    <p className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[--sched-border] pt-2 text-xs uppercase tracking-[0.12em] text-zinc-400">
       <span>{weekRange}</span>
       <span>
         Printed {printed} · {productName}

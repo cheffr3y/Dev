@@ -47,7 +47,7 @@ export function PrepLineCard({
           <input type="hidden" name="id" value={line.id} />
           <input type="hidden" name="prepOrderId" value={orderId} />
           <span className="min-w-[140px] flex-1 truncate text-sm font-medium text-zinc-700">
-            {line.recipeName} <span className="font-mono text-[11px] text-zinc-400">({line.prodCode})</span>
+            {line.recipeName} <span className="font-mono text-xs text-zinc-400">({line.prodCode})</span>
           </span>
           <input
             name="requestedQty"
