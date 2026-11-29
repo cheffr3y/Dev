@@ -112,7 +112,7 @@ Goal: plan once, prep once, buy once.
 | 4.6 | ❌ | **"Start from…" for daily prep.** Dropped 2026-11-29: no commissary. | — |
 | 4.7 | ⬜ | **Plan pages: autosave and phone layout.** Remove the per-row ✓ buttons, and make Banquet, Event and Festival detail pages fit at 390px. | Counts can be edited from a phone. |
 | 4.8 | ⬜ | **Festivals: 9 tabs down to about 4** (Overview, Menu and forecast, Accounting and proposal, Print). Lead with unfinished assumptions, not $0 headline figures. | Fewer tabs, and missing inputs are obvious. |
-| 4.9 | ⬜ | **Today as a work list.** Ranked "needs you now" (menu changed after printing, invoices to review, stale prices on this week's recipes), plus the next 72 hours. | The chef can name the next urgent task within 10 seconds. |
+| 4.9 | ✅ | **Today as a work list** (2026-11-29). A "Needs you now" card at the top of Today ranks: **Now**: in the next 72 hours, a BEO changed after it was locked (fields, pax change, reprint link), an event with no menu linked, missing guest counts, a plan with no dishes, and invoices needing attention; **This week**: the same plan problems later in the week and ingredients with no price on this week's dishes; **Review**: invoices to review, stale prices and unchecked allergen labels on this week's dishes. Beside it, the next 72 hours. Staff see no invoice items. | The chef can name the next urgent task within 10 seconds. Unit and browser tested. |
 | 4.10 | ⏸ | **Recipe Cook view.** Read-only, large quantities, scale to a target yield ("make 18 lb"), allergens and critical control points up top. ❓ Jeff: deferred since Nov 4. Revive it? | — |
 
 ---
@@ -159,6 +159,7 @@ Goal: plan once, prep once, buy once.
 
 ## Change log
 
+- **2026-11-29** — 4.9 Today has a ranked "Needs you now" list and the next 72 hours.
 - **2026-11-29** — 4.5 Specials can be promoted to recipes (reviewed, never overwrites).
 - **2026-11-29** — 4.4 Events are calendar entries linked to a Banquet or Custom Menu (event menus moved); 4.3 Custom Menus feed Production.
 - **2026-11-29** — No commissary (Jeff): Daily prep, Closeout and Prep reports hidden (data kept); 4.1, 4.2, 4.6 dropped; sub-recipes print in full with the dish.

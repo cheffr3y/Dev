@@ -37,9 +37,20 @@ try {
   // Daily Prep is hidden since the commissary closed (2026-11-29): no prep card, closeout links or prep button on Today.
   assert.equal(await admin.getByRole("heading", { name: "Prep & closeout queue", exact: true }).count(), 0);
   assert.equal(await admin.locator("main").getByRole("link", { name: /daily prep|closeout/i }).count(), 0);
-  await admin.getByText("Pulse Today Banquet", { exact: true }).waitFor();
-  await admin.getByText("Pulse Last Day Banquet", { exact: true }).waitFor();
-  await admin.getByText("Pulse Shared Festival", { exact: true }).waitFor();
+  // Roadmap 4.9: a ranked "Needs you now" list and the next 72 hours.
+  const needs = admin.locator('[aria-label="Needs you now"]');
+  await needs.getByRole("heading", { name: "Needs you now", exact: true }).waitFor();
+  const firstTitle = await needs.locator("ol > li").first().innerText();
+  assert.match(firstTitle, /^Now\b/, "the most urgent item comes first");
+  await needs.getByRole("link", { name: /Pulse Today Event: no menu linked/ }).waitFor();
+  assert.match(await needs.getByRole("link", { name: /Pulse Today Event: no menu linked/ }).getAttribute("href"), /^\/events\//);
+  await needs.getByRole("link", { name: /Pulse Shared Festival: no dishes yet/ }).waitFor();
+  const next72 = needs.locator('[aria-label="Next 72 hours"]');
+  await next72.getByText("Pulse Today Banquet", { exact: true }).waitFor();
+  for (const hidden of ["Pulse Last Day Banquet", "Pulse Excluded Past", "Pulse Excluded Cancelled", "Pulse Excluded Venue"]) assert.equal(await next72.getByText(hidden, { exact: true }).count(), 0, `${hidden} is not in the next 72 hours`);
+  // The week's load card (names also appear in the work list and the next 72 hours).
+  const week = admin.locator('[aria-label="This week’s load"]');
+  for (const name of ["Pulse Today Banquet", "Pulse Last Day Banquet", "Pulse Shared Festival"]) await week.getByText(name, { exact: true }).waitFor();
   assert.equal(await admin.getByText(/Pulse Excluded/).count(), 0);
   await admin.getByText("Pulse Dinner Dish", { exact: true }).waitFor();
   await admin.getByText("50.0%", { exact: true }).waitFor();
@@ -106,6 +117,7 @@ try {
   for (const role of ["manager", "staff"]) {
     const page = await login(role);
     assert.equal(await page.getByRole("link", { name: "Open today’s closeout" }).count(), 0);
+    if (role === "staff") assert.equal(await page.locator('[aria-label="Needs you now"]').getByText(/invoice/i).count(), 0, "staff see no invoice items");
     await open(page);
     assert.equal(await page.getByRole("option").filter({ hasText: "Export Prep Accounting XLSX" }).count(), 0);
     assert.equal(await page.getByRole("option").filter({ hasText: "Open Daily Closeout" }).count(), 0);
