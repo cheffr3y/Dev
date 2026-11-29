@@ -5,7 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { PDFDocument,StandardFonts } from "pdf-lib";
 import { launchBrowser,browserBaseUrl } from "../harness.mjs";
 
-const db=new PrismaClient(),base=browserBaseUrl(),browser=await launchBrowser(),output="/tmp/soigne-inbox-conversions",errors=[];
+const db=new PrismaClient(),base=browserBaseUrl(),browser=await launchBrowser(),output="/tmp/inbox-conversions-review",errors=[],trail=[];
 await mkdir(output,{recursive:true});let page;
 try {
   const vendor=await db.vendor.create({data:{name:"Soigne produce"}});
@@ -15,6 +15,8 @@ try {
   const menu=await db.menuRollout.create({data:{name:"Soigne conversion menu",status:"ACTIVE",items:{create:{recipeId:parent.id}}}});
   const historyBefore=JSON.stringify({packets:await db.prepPacketSnapshot.findMany(),transfers:await db.stockTransfer.findMany(),reports:await db.transferReportRun.findMany()});
   const context=await browser.newContext({viewport:{width:1440,height:1050}});page=await context.newPage();page.setDefaultTimeout(60000);page.on("pageerror",error=>errors.push(error.message));
+  // Evidence if the next-invoice step ever stalls again on CI (roadmap 1.8): failed responses and console errors.
+  page.on("response",response=>{if(response.status()>=400)trail.push(`${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`);});page.on("console",message=>{if(message.type()==="error")trail.push(`console: ${message.text().slice(0,200)}`);});
   async function login(target,role="admin") {await target.goto(`${base}/login`);await target.getByLabel("Email").fill(`${role}@local.test`);await target.getByLabel("Password").fill("local-smoke-only");await target.getByRole("button",{name:"Sign in",exact:true}).click();await target.waitForURL(`${base}/`);}
   await login(page);await page.goto(`${base}/items/${celery.id}`);
   const panel=page.getByLabel("Ingredient conversions and yield",{exact:true});
@@ -63,11 +65,16 @@ try {
   assert.equal((await db.operatingFoodExpense.findUniqueOrThrow({where:{invoiceDocumentId:documentId}})).amountCents,13200);
   assert.equal((await db.invoiceDocument.findUniqueOrThrow({where:{id:documentId}})).reviewState,"COMPLETE");
   await summary.getByText("1 ingredient price changed · 2 affected recipes",{exact:true}).click();await summary.getByRole("link",{name:parent.name,exact:true}).waitFor();
-  const nextResponse=await page.request.post(`${base}/api/invoices`,{multipart:{file:{name:"soigne-next.pdf",mimeType:"application/pdf",buffer:Buffer.concat([bytes,Buffer.from("\n% next")])}}});const nextId=(await nextResponse.json()).id;
+  const nextResponse=await page.request.post(`${base}/api/invoices`,{multipart:{file:{name:"soigne-next.pdf",mimeType:"application/pdf",buffer:Buffer.concat([bytes,Buffer.from("\n% next")])}}});
+  const nextBody=await nextResponse.text();assert.equal(nextResponse.status(),200,`next invoice upload: ${nextBody.slice(0,300)}`);const nextId=JSON.parse(nextBody).id;assert.ok(nextId,`next invoice upload returned no id: ${nextBody.slice(0,300)}`);
   await page.reload();await summary.getByRole("heading",{name:"Invoice review complete",exact:true}).waitFor();
   await page.screenshot({path:`${output}/complete-desktop.png`,fullPage:true});
   await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.screenshot({path:`${output}/complete-mobile.png`,fullPage:true});
-  await summary.getByRole("link",{name:"Review next invoice →",exact:true}).click();await page.waitForURL(url=>url.searchParams.get("id")===nextId);
+  const nextLink=summary.getByRole("link",{name:"Review next invoice →",exact:true});
+  assert.equal(new URL(await nextLink.getAttribute("href"),base).searchParams.get("id"),nextId,"the next invoice is the one just uploaded");
+  await nextLink.click();
+  try{await page.waitForURL(url=>url.searchParams.get("id")===nextId,{timeout:30000});}
+  catch(error){throw new Error(`Review next invoice did not open ${nextId}. At ${page.url()}. Draft status: "${await page.getByLabel("Invoice draft status",{exact:true}).innerText().catch(()=>"(none)")}". Failed responses / console: ${trail.join(" | ")||"none"}`,{cause:error});}
   await page.goto(`${base}/invoices?state=COMPLETE`);const inbox=page.getByRole("region",{name:"Invoice inbox",exact:true});await inbox.getByRole("link",{name:"soigne-ten-lines.pdf",exact:true}).waitFor();assert.equal(await inbox.getByRole("link",{name:"soigne-next.pdf",exact:true}).count(),0);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.screenshot({path:`${output}/inbox-mobile.png`,fullPage:true});
   const staffContext=await browser.newContext(),staff=await staffContext.newPage();await login(staff,"staff");

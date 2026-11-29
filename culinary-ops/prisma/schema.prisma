@@ -391,6 +391,7 @@ model CustomMenu {
   notes         String? // internal planning notes; costed copy only
   serviceNotes  String? // prints on both copies
   items         CustomMenuItem[]
+  events        Event[]
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
 }
@@ -517,9 +518,18 @@ model Event {
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
 
+  // Roadmap 4.4 (Jeff, 2026-11-29): an Event is a calendar entry. Its food lives in one linked
+  // Banquet or Custom Menu. Old event menus were moved to linked Custom Menus; EventMenuItem rows are kept.
+  banquetId    String?
+  banquet      Banquet?    @relation(fields: [banquetId], references: [id], onDelete: SetNull)
+  customMenuId String?
+  customMenu   CustomMenu? @relation(fields: [customMenuId], references: [id], onDelete: SetNull)
+
   menuItems EventMenuItem[]
   @@index([date])
   @@index([venueId])
+  @@index([banquetId])
+  @@index([customMenuId])
 }
 
 model EventMenuItem {
@@ -574,6 +584,7 @@ model Banquet {
 
   menuItems BanquetMenuItem[]
   baseline BanquetBaseline?
+  events    Event[]
 
   @@index([date])
   @@index([venueId])

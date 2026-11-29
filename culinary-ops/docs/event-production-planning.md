@@ -8,6 +8,8 @@ Weekly banquet prep and cook packets now print separate event sections. Supporti
 
 Managers/admins select the events or prep requests they want and choose **Combine selected shopping lists**. The resulting printable list groups raw ingredient needs by vendor/category and shows each event's contribution in the total's unit. Check stock and enter the actual order amount on paper. No order is placed automatically.
 
+Since 2026-11-29, dated Draft and Confirmed **Custom Menus** are sources too (roadmap 4.3): per-guest or fixed amounts, and purchased items such as buns in their own unit. A line with no amount is listed as a warning, never counted as zero. **Events** are calendar entries (roadmap 4.4) and reach Production through the Banquet or Custom Menu they link to.
+
 - Banquets use their ordered quantities and units.
 - Festivals use the same buffered forecast and chef overrides as their existing planning screens. Unlinked forecast-only lines require review.
 - To-Go uses production targets (or forecasts when no target exists) and the explicit package-to-recipe mapping. Order cutoff is labeled as a cutoff, not a service date. Undated plans require the include-undated option.

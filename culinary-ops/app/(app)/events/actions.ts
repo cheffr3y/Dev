@@ -64,43 +64,39 @@ export async function deleteEvent(formData: FormData) {
   redirect("/events");
 }
 
-const menuSchema = z.object({
-  eventId: z.string().min(1),
-  recipeId: z.string().min(1, "Pick a recipe"),
-  plannedServings: z.coerce.number().min(0).default(0),
-});
+// Roadmap 4.4 (Jeff, 2026-11-29): an Event is a calendar entry. Its food lives in one linked Banquet
+// or Custom Menu; event menus are no longer edited here (old ones moved to linked Custom Menus).
+const linkSchema = z.object({ eventId: z.string().min(1).max(150), plan: z.string().max(200) });
 
-export async function addEventMenuItem(formData: FormData) {
+export async function linkEventPlan(formData: FormData) {
   await requireRole("MANAGER");
-  const d = menuSchema.parse({
-    eventId: formData.get("eventId"),
-    recipeId: formData.get("recipeId"),
-    plannedServings: formData.get("plannedServings") || 0,
-  });
-  await prisma.eventMenuItem.upsert({
-    where: { eventId_recipeId: { eventId: d.eventId, recipeId: d.recipeId } },
-    create: d,
-    update: { plannedServings: d.plannedServings },
-  });
+  const { eventId, plan } = linkSchema.parse({ eventId: formData.get("eventId"), plan: formData.get("plan") ?? "" });
+  const [kind, id] = plan.split(":");
+  let data: { banquetId: string | null; customMenuId: string | null } = { banquetId: null, customMenuId: null };
+  if (kind === "banquet" && id) {
+    if (!await prisma.banquet.findUnique({ where: { id }, select: { id: true } })) throw new Error("That banquet no longer exists.");
+    data = { banquetId: id, customMenuId: null };
+  } else if (kind === "custom" && id) {
+    if (!await prisma.customMenu.findUnique({ where: { id }, select: { id: true } })) throw new Error("That custom menu no longer exists.");
+    data = { banquetId: null, customMenuId: id };
+  } else if (plan) throw new Error("Choose a banquet or custom menu.");
+  await prisma.event.update({ where: { id: eventId }, data });
   revalidatePath("/");
-  revalidatePath(`/events/${d.eventId}`);
-}
-
-export async function updateEventMenuItem(formData: FormData) {
-  await requireRole("MANAGER");
-  const id = String(formData.get("id"));
-  const eventId = String(formData.get("eventId"));
-  const plannedServings = z.coerce.number().min(0).parse(formData.get("plannedServings"));
-  await prisma.eventMenuItem.update({ where: { id }, data: { plannedServings } });
-  revalidatePath("/");
+  revalidatePath("/events");
   revalidatePath(`/events/${eventId}`);
 }
 
-export async function removeEventMenuItem(formData: FormData) {
+// Start a Custom Menu from the event's date, venue and headcount, link it, and open it to add dishes.
+export async function createEventCustomMenu(formData: FormData) {
   await requireRole("MANAGER");
-  const id = String(formData.get("id"));
-  const eventId = String(formData.get("eventId"));
-  await prisma.eventMenuItem.delete({ where: { id } });
-  revalidatePath("/");
+  const eventId = z.string().min(1).max(150).parse(formData.get("eventId"));
+  const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
+  const menu = await prisma.$transaction(async (tx) => {
+    const created = await tx.customMenu.create({ data: { name: event.name.slice(0, 200), date: event.date, venueId: event.venueId, guestCount: event.guestCount, status: "DRAFT", notes: `Menu for the event "${event.name}".` } });
+    await tx.event.update({ where: { id: event.id }, data: { customMenuId: created.id, banquetId: null } });
+    return created;
+  });
+  revalidatePath("/events");
   revalidatePath(`/events/${eventId}`);
+  redirect(`/custom-menus/${menu.id}`);
 }

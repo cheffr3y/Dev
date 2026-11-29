@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildPurchasingList, planningRange, type PlanningSource, type PurchasingItem } from "./production-planning";
+import { buildPurchasingList, customMenuPlanningSource, planningRange, type PlanningCustomMenu, type PlanningSource, type PurchasingItem } from "./production-planning";
 import type { ShoppingRecipeNode } from "../purchasing/shopping";
 
 const item: PurchasingItem = { id: "tomato", name: "Tomato", category: "Produce", unit: "lb", yieldFactor: 0.5, packQty: 5, packUnit: "lb", packSize: "5 lb case", sku: "TOM", vendor: { name: "Produce Vendor" } };
@@ -57,4 +57,23 @@ test("unknown quantities and mappings are warnings; explicit zero adds no demand
 test("planning dates validate real Chicago business date labels and a bounded inclusive range", () => {
   assert.equal(planningRange("2026-12-01", "2026-12-31").end.toISOString(), "2027-01-01T00:00:00.000Z");
   for (const range of [["2026-12-02", "2026-12-01"], ["2026-02-30", "2026-03-01"], ["2026-12-01", "2027-01-01"]]) assert.throws(() => planningRange(range[0], range[1]));
+});
+
+test("a dated custom menu feeds purchasing: per-guest and fixed recipe amounts, purchased items in their own unit, missing amounts reported (roadmap 4.3)", () => {
+  const buns: PurchasingItem = { id: "buns", name: "Buns", category: "Bakery", unit: "each", yieldFactor: 1, packQty: 12, packUnit: "each", packSize: "dozen", sku: "BUN", vendor: { name: "Bakery" } };
+  const line = (id: string, patch: Partial<PlanningCustomMenu["items"][number]>): PlanningCustomMenu["items"][number] => ({ id, recipeId: null, menuTitle: null, menuDescription: null, portionQty: null, portionUnit: null, totalQty: null, totalUnit: null, recipe: null, item: null, ...patch });
+  const menu: PlanningCustomMenu = { id: "bbq", name: "Staff BBQ", date: new Date("2026-12-10T00:00:00Z"), serviceTime: "5pm", serviceNotes: null, guestCount: 40, venueId: "v", venue: { name: "The Station" }, items: [
+    line("per-guest", { recipeId: "sauce", portionQty: 0.05, portionUnit: "quart", recipe: { name: "Sauce", yieldUnit: "quart" } }), // 40 × 0.05 = 2 qt
+    line("fixed", { recipeId: "sauce", totalQty: 6, totalUnit: "quart", recipe: { name: "Sauce", yieldUnit: "quart" } }),            // 6 qt
+    line("buns", { item: { id: "buns", name: "Buns", category: "Bakery", unit: "each" }, portionQty: 1.5, portionUnit: "each" }),    // 60 each
+    line("empty", { recipeId: "sauce", recipe: { name: "Sauce", yieldUnit: "quart" } }),
+  ] };
+  const source = customMenuPlanningSource(menu, [sauce]);
+  assert.equal(source.id, "custom-menu:bbq"); assert.equal(source.kind, "Custom Menu"); assert.equal(source.date, "2026-12-10");
+  assert.deepEqual(source.lines.map(l => [l.quantity, l.unit]), [[2, "quart"], [6, "quart"], [60, "each"], [0, "quart"]]);
+  const plan = buildPurchasingList([source], [sauce], [item, buns]);
+  // 8 qt of sauce = 2 batches of 16 oz tomato = 32 oz used = 2 lb at 50% yield = 4 lb raw; 60 buns.
+  assert.equal(plan.rows.find(r => r.itemId === "tomato")!.quantity, 4);
+  assert.equal(plan.rows.find(r => r.itemId === "buns")!.quantity, 60);
+  assert.deepEqual(plan.warnings, ["Staff BBQ / Sauce: No amount set on the custom menu; excluded from purchasing totals."]);
 });

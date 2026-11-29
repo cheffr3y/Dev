@@ -16,7 +16,7 @@ export default async function EventsPage() {
     getVenues(),
     getActiveVenue(user.homeVenueId),
     prisma.event.findMany({
-      include: { venue: true, _count: { select: { menuItems: true } } },
+      include: { venue: true, banquet: { select: { name: true } }, customMenu: { select: { name: true } } },
       orderBy: { date: "asc" },
     }),
   ]);
@@ -26,7 +26,7 @@ export default async function EventsPage() {
 
   return (
     <div>
-      <PageHeader title="Events" subtitle="Plan menus, headcounts, and prep across venues." />
+      <PageHeader title="Events" subtitle="The calendar: date, headcount and notes. Each event's food lives in a linked Banquet or Custom Menu." />
 
       {canEdit && (
         <details className="mb-5">
@@ -105,7 +105,8 @@ function EventCard({
     guestCount: number;
     status: string;
     venue: { code: string; name: string };
-    _count: { menuItems: number };
+    banquet: { name: string } | null;
+    customMenu: { name: string } | null;
   };
 }) {
   return (
@@ -115,7 +116,7 @@ function EventCard({
           <div>
             <h3 className="font-medium text-zinc-900">{event.name}</h3>
             <p className="text-sm text-zinc-500">
-              {event.venue.name} · {event.guestCount} guests · {event._count.menuItems} dishes
+              {event.venue.name} · {event.guestCount} guests · {event.banquet ? `Banquet: ${event.banquet.name}` : event.customMenu ? `Custom menu: ${event.customMenu.name}` : "No menu linked"}
             </p>
           </div>
           <Badge color={STATUS_COLOR[event.status]}>{event.status.toLowerCase()}</Badge>

@@ -95,3 +95,41 @@ export function buildPurchasingList(sources: PlanningSource[], recipes: Shopping
   rows.sort((a, b) => a.vendor.localeCompare(b.vendor) || a.category.localeCompare(b.category) || a.name.localeCompare(b.name) || a.unit.localeCompare(b.unit));
   return { rows, warnings: [...warnings].sort(), sourceCount: seen.size };
 }
+
+// Roadmap 4.3: a dated Custom Menu feeds Production like a banquet. Recipe lines use the menu's own
+// amounts (per guest × headcount, or a fixed total); a purchased item (buns) becomes a one-item stand-in
+// recipe for this source only, so it lands on the order list in its own unit. A line with no amount is
+// reported, never counted as zero.
+export type PlanningCustomMenu = {
+  id: string; name: string; date: Date; serviceTime: string | null; serviceNotes: string | null; guestCount: number;
+  venueId: string | null; venue: { name: string } | null;
+  items: Array<{ id: string; recipeId: string | null; menuTitle: string | null; menuDescription: string | null;
+    portionQty: number | null; portionUnit: string | null; totalQty: number | null; totalUnit: string | null;
+    recipe: { name: string; yieldUnit: string } | null; item: { id: string; name: string; category: string; unit: string } | null }>;
+};
+export function customMenuPlanningSource(menu: PlanningCustomMenu, recipes: ShoppingRecipeNode[]): PlanningSource {
+  const stand: ShoppingRecipeNode[] = [];
+  const amount = (line: PlanningCustomMenu["items"][number], fallbackUnit: string) => {
+    if (line.totalQty != null && line.totalQty > 0) return { qty: line.totalQty, unit: line.totalUnit || fallbackUnit };
+    return { qty: Math.max(0, menu.guestCount) * (line.portionQty ?? 0), unit: line.portionUnit || fallbackUnit };
+  };
+  const lines: PlanningLine[] = menu.items.map(line => {
+    const name = line.menuTitle || line.recipe?.name || line.item?.name || "Menu line";
+    const missing = "No amount set on the custom menu; excluded from purchasing totals.";
+    if (line.recipeId) {
+      const { qty, unit } = amount(line, line.recipe?.yieldUnit ?? "");
+      return { id: line.id, recipeId: line.recipeId, name, quantity: qty, unit, notes: line.menuDescription || "", ...(qty > 0 ? {} : { warning: missing }) };
+    }
+    if (!line.item) return { id: line.id, recipeId: null, name, quantity: null, unit: "", notes: "", warning: "Purchased item not found; excluded from purchasing totals." };
+    const { qty, unit } = amount(line, line.item.unit);
+    const id = `custom-menu-item:${line.id}`;
+    stand.push({ id, yieldQty: 1, yieldUnit: unit, items: [{ itemId: line.item.id, name: line.item.name, category: line.item.category, quantity: 1, unit }], components: [] });
+    return { id: line.id, recipeId: id, name, quantity: qty, unit, notes: line.menuDescription || "", ...(qty > 0 ? {} : { warning: missing }) };
+  });
+  return {
+    id: `custom-menu:${menu.id}`, kind: "Custom Menu", name: menu.name, date: menu.date.toISOString().slice(0, 10), dateLabel: "Service date",
+    time: menu.serviceTime || "Service time to confirm", destination: menu.venue?.name || "Venue to confirm", venueId: menu.venueId,
+    notes: menu.serviceNotes || "", href: `/custom-menus/${menu.id}`, packetHref: `/custom-menus/${menu.id}/packet`, lines,
+    ...(stand.length ? { recipes: [...recipes, ...stand] } : {}),
+  };
+}
