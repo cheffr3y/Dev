@@ -22,8 +22,10 @@ try {
   const target = options.find(option => option.id !== current);
   const name = target.label.split(" › ").at(-1);
   await picker.selectOption(target.id);
-  await page.getByText(new RegExp(` · ${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} · Welcome`)).waitFor();
-  console.log(`Today switched to ${name}.`);
+  // Today shows every venue (Jeff, 2026-11-29); the choice is saved and other pages follow it.
+  await page.waitForFunction(id => document.querySelector('select[aria-label="Working at venue"]')?.value === id && !document.querySelector('select[aria-label="Working at venue"]')?.disabled, target.id);
+  await page.getByText(/ · All venues · Welcome/).waitFor();
+  console.log(`Picker switched to ${name}; Today still shows all venues.`);
   const output = "/tmp/venue-switcher-review"; await mkdir(output, { recursive: true });
   await page.screenshot({ path: `${output}/desktop.png` });
 
