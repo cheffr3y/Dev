@@ -61,7 +61,8 @@ try {
       "/prep-orders/transfers/missing",
     ]) {
       await page.goto(base + path);
-      await page.waitForURL(`${base}/prep-orders`);
+      // Without the role, people land on Today (Daily Prep is hidden since 2026-11-29).
+      await page.waitForURL(`${base}/`);
     }
     for (const extension of ["export", "export-xlsx"]) {
       const response = await page.request.get(
@@ -157,7 +158,8 @@ try {
     maxRedirects: 0,
   });
   assert.ok(
-    (replay.headers()["x-action-redirect"] || "").startsWith("/prep-orders"),
+    // Refused: the action redirects to Today (Daily Prep is hidden since 2026-11-29).
+    /^\/(;|$)/.test(replay.headers()["x-action-redirect"] || ""),
     "manager must not invoke admin preview",
   );
   admin.once("dialog", (d) => d.dismiss());

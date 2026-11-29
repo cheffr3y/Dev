@@ -1,5 +1,7 @@
 # Daily Prep and Closeout
 
+> **Hidden since 2026-11-29.** The commissary closed, so Daily prep, Closeout and Prep reports are no longer offered in the sidebar, on Today or in search. Every page, past order, lot, cost and printed QR link still works by its address, and admins can still reach Closeout from Production → "Accounting closeout" to review QR-logged production jobs.
+
 ## Chefs: order and cook
 
 Open **Prep Orders → Daily Prep** and choose the day.

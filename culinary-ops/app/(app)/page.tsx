@@ -3,9 +3,7 @@ import { hasRole } from "@/lib/auth/session";
 import { requirePrepUser } from "@/lib/auth/prep-session";
 import { getActiveVenue } from "@/lib/venues/venue";
 import { loadMorningPulse } from "@/lib/dashboard/morning-pulse-data";
-import { splitCloseoutQueue } from "@/lib/dashboard/morning-pulse";
 import { addDays, fmtShortDate } from "@/lib/banquets/banquet-week";
-import { businessDate } from "@/lib/prep/prep-dates";
 import { pct } from "@/lib/recipes/costing";
 import { Badge, Card, CardHeader, LinkButton, PageHeader } from "@/components/ui";
 import { guestLabel } from "@/lib/banquets/guest-count";
@@ -15,12 +13,10 @@ import { cleanupBadgeWhere } from "@/lib/cleanup/cleanup-badge";
 export default async function DashboardPage() {
   const user = await requirePrepUser();
   const { active } = await getActiveVenue(user.homeVenueId);
-  const admin = user.role === "ADMIN";
-  const pulse = await loadMorningPulse(active?.id ?? null, admin);
-  const { integrity, margins, queue, dates } = pulse;
+  // The closeout queue is not loaded: Daily Prep is hidden since the commissary closed (2026-11-29).
+  const pulse = await loadMorningPulse(active?.id ?? null, false);
+  const { integrity, margins, dates } = pulse;
   const cleanupCount = await prisma.item.count({ where: cleanupBadgeWhere() });
-  const split = queue ? splitCloseoutQueue(queue, dates.day) : null;
-  const transfersOpen = split ? split.current.reduce((sum, row) => sum + row.transfers, 0) : 0;
   const load = [
     ...pulse.banquets.map(row => ({ ...row, kind: "Banquet", href: `/banquets/${row.id}`, detail: `${guestLabel(row.guestCount, "pax")} · ${row.venue.code}` })),
     ...pulse.events.map(row => ({ ...row, kind: "Event", href: `/events/${row.id}`, detail: `${guestLabel(row.guestCount, "pax")} · ${row.venue.code}` })),
@@ -32,32 +28,10 @@ export default async function DashboardPage() {
   return (
     <div>
       <PageHeader title="Today"
-        subtitle={`${fmtShortDate(dates.start)} · ${active?.name ?? "All venues"} · Welcome, ${user.name.split(" ")[0]}`}
-        action={<LinkButton href={`/prep-orders?date=${dates.day}`}>Open daily prep</LinkButton>} />
-      <p className="mb-5 text-sm text-zinc-500">Upcoming service, shared production, and the decisions that need your attention.</p>
+        subtitle={`${fmtShortDate(dates.start)} · ${active?.name ?? "All venues"} · Welcome, ${user.name.split(" ")[0]}`} />
+      <p className="mb-5 text-sm text-zinc-500">Upcoming service and the decisions that need your attention.</p>
 
       <div className="grid items-start gap-5 xl:grid-cols-2">
-        <Card>
-          <CardHeader><h2>Prep & closeout queue</h2></CardHeader>
-          <div className="p-4">
-            {split ? <>
-              <p className="text-3xl font-semibold tabular-nums text-ink">{split.current.length}<span className="ml-2 text-sm font-normal text-zinc-500">open {split.current.length === 1 ? "day" : "days"} this week · {transfersOpen} {transfersOpen === 1 ? "transfer" : "transfers"} awaiting closeout</span></p>
-              <p className="mt-2 text-xs text-zinc-500">Company-wide · Today and the 6 days before · Oldest first</p>
-              {split.current.length === 0 && <p className="mt-3 text-sm text-zinc-500">Nothing open this week.</p>}
-            </> : <p className="text-sm text-zinc-500">Daily closeout and transfer accounting are managed by admins. View today’s shared prep list for production work.</p>}
-          </div>
-          {split && split.current.length > 0 && <ul className="divide-y divide-hairline">{split.current.map(row => <CloseoutDay key={row.day} row={row} />)}</ul>}
-          {split && split.backlog.length > 0 && <details className="mx-4 mt-3 rounded-md border border-hairline bg-stone/40">
-            <summary className="cursor-pointer px-3 py-2 text-sm text-ink"><span className="font-medium">Needs reconciling</span> <span className="text-zinc-500">· {split.backlog.length} older open {split.backlog.length === 1 ? "day" : "days"}, since {dayLabel(split.backlog[0].day)}</span></summary>
-            <p className="px-3 pb-2 text-xs text-zinc-500">Older days stay open until they are closed out; nothing is closed automatically.</p>
-            <ul className="divide-y divide-hairline border-t border-hairline">{split.backlog.map(row => <CloseoutDay key={row.day} row={row} />)}</ul>
-          </details>}
-          <div className="flex flex-wrap gap-2 p-4">
-            <LinkButton href={`/prep-orders?date=${dates.day}`} variant="secondary">Daily prep</LinkButton>
-            {admin && <LinkButton href={`/prep-orders/closeout?date=${dates.day}`} variant="secondary">Open today’s closeout →</LinkButton>}
-          </div>
-        </Card>
-
         <Card>
           <CardHeader><h2>This week’s event & banquet load</h2></CardHeader>
           <div className="p-4">
@@ -113,15 +87,4 @@ export default async function DashboardPage() {
       </div>
     </div>
   );
-}
-
-const dayLabel = (day: string) => businessDate(day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-
-function CloseoutDay({ row }: { row: { day: string; requests: number; batches: number; transfers: number } }) {
-  return <li>
-    <Link href={`/prep-orders/closeout?date=${row.day}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-stone">
-      <span className="tabular-nums text-ink">{dayLabel(row.day)}</span>
-      <span className="text-xs tabular-nums text-zinc-500">{row.requests} {row.requests === 1 ? "order" : "orders"} · {row.batches} {row.batches === 1 ? "batch" : "batches"} · {row.transfers} {row.transfers === 1 ? "transfer" : "transfers"}</span>
-    </Link>
-  </li>;
 }

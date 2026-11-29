@@ -8,6 +8,6 @@ export async function getPrepUser(): Promise<AppUser | null> {
 export async function requirePrepUser(min?: AppUser["role"]) {
   const user = await getPrepUser();
   if (!user) return requireUser();
-  if (min && !hasRole(user, min)) redirect("/prep-orders");
+  if (min && !hasRole(user, min)) redirect("/");
   return user;
 }

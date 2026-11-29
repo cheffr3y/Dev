@@ -87,17 +87,16 @@ test("closeout queue merges activity dates, excludes finalized days and retains 
 
 test("action permissions match existing admin and manager workflows", () => {
   const ids = (role: "ADMIN" | "MANAGER" | "STAFF") => commandActions(role, now).map(action => action.id);
-  assert.deepEqual(ids("STAFF"), ["print-banquet-week", "cleanup", "daily-prep"]);
-  assert.deepEqual(ids("MANAGER"), ["print-banquet-week", "merge-items", "new-recipe", "new-custom-menu", "cleanup", "daily-prep"]);
-  assert.equal(ids("ADMIN").includes("export-accounting"), true);
-  assert.equal(ids("ADMIN").includes("daily-closeout"), true);
+  assert.deepEqual(ids("STAFF"), ["print-banquet-week", "cleanup"]);
+  assert.deepEqual(ids("MANAGER"), ["print-banquet-week", "merge-items", "new-recipe", "new-custom-menu", "cleanup"]);
+  // Daily Prep is hidden since the commissary closed (2026-11-29): no prep, closeout or prep-accounting actions.
+  assert.deepEqual(ids("ADMIN"), ids("MANAGER"));
 });
 
 test("action destinations open real workflows with Chicago business dates", () => {
   const actions = commandActions("ADMIN", now);
   assert.equal(actions.find(action => action.id === "print-banquet-week")?.href, "/banquets/week/2026-10-26/packet?print=1");
-  assert.equal(actions.find(action => action.id === "export-accounting")?.href, "/prep-orders/report/export-xlsx?from=2026-10-25&to=2026-10-31");
-  assert.equal(actions.find(action => action.id === "daily-closeout")?.href, "/prep-orders/closeout?date=2026-10-31");
+  assert.equal(actions.some(action => action.href.startsWith("/prep-orders")), false);
   assert.equal(actions.find(action => action.id === "new-recipe")?.href, "/recipes?new=1#new-recipe");
 });
 
