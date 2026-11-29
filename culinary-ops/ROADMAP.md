@@ -24,6 +24,7 @@ How to use it:
 - **Home venue for the chef: The Station.**
 - **No games in the app** (Jeff, 2026-11-29). Homestead and Trivia were removed; their tables and saves are kept.
 - **Cleanup lives under Ordering, next to Ingredients** (Jeff, 2026-11-29). Ordering carries its count in the sidebar.
+- **Today shows every venue** (Jeff, 2026-11-29); the Working-at picker scopes the other pages. **Past banquets and events fold away** into a closed "Past" section. **The banquet edit form keeps the essentials**; contact, sales manager, location and room are off the form, and saving keeps their stored values.
 - **No commissary** (Jeff, 2026-11-29). Daily prep, Closeout and Prep reports are hidden from the sidebar, Today and ⌘K; their data, pages and printed QR links are kept. No new prep features (4.1, 4.2, 4.6 dropped).
 - **Sub-recipes on station cards print in full with the parent dish** (Jeff, 2026-11-29, "I think we should still print it"; replaces the earlier commissary one-line rule). Confirm with Jeff when 5.6 is built.
 - **Keep the brand.** Aubergine, porcelain, paprika, Fraunces / Inter / IBM Plex Mono, and the shallot divider as the house print accent.
@@ -159,6 +160,7 @@ Goal: plan once, prep once, buy once.
 
 ## Change log
 
+- **2026-11-29** — Screen fixes (Jeff): Today shows all venues; past banquets/events fold away; banquet edit form trimmed to essentials.
 - **2026-11-29** — 4.8 Festivals: four tabs; Overview leads with what is still missing.
 - **2026-11-29** — 5.2 printed cards use Fraunces + IBM Plex Mono; old print fonts removed.
 - **2026-11-29** — 4.9 Today has a ranked "Needs you now" list and the next 72 hours.
