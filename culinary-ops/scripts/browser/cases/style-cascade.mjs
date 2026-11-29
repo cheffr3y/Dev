@@ -5,7 +5,10 @@ import { launchBrowser } from "../harness.mjs";
 // Use production CSS: Next's chunk ordering and Tailwind layer emission matter.
 const directory = ".next/static/chunks";
 const chunks = await Promise.all((await readdir(directory)).filter(name => name.endsWith(".css")).sort().map(name => readFile(`${directory}/${name}`, "utf8")));
-const css = chunks.filter(text => text.includes("--sched-col-cook") || text.includes(".smoke-card")).join("\n");
+// Load order matters for cascade layers: the browser loads the app-wide stylesheet first, then route CSS.
+// Chunk file names are content hashes, so sorting by name is not the load order (roadmap 5.3 found this).
+const global = chunks.filter(text => text.includes("--sched-col-cook")), route = chunks.filter(text => !text.includes("--sched-col-cook") && text.includes(".smoke-card"));
+const css = [...global, ...route].join("\n");
 assert.ok(css.includes(".smoke-card") && css.includes("--sched-col-cook"), "Build the application before checking its cascade");
 const browser = await launchBrowser();
 try {
