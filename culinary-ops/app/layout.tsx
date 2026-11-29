@@ -36,30 +36,6 @@ const mono = localFont({
   adjustFontFallback: false,
 });
 
-const atelierSerif = localFont({
-  variable: "--font-atelier-serif",
-  // Print-card face: fetched only where a recipe card or packet renders, not preloaded on every page (roadmap 5.2).
-  preload: false,
-  src: [
-    { path: "./fonts/cormorant-garamond-normal-400-700-latin.woff2", weight: "400 700", style: "normal" },
-    { path: "./fonts/cormorant-garamond-italic-400-700-latin.woff2", weight: "400 700", style: "italic" },
-  ],
-  display: "swap",
-  fallback: ["Georgia", "serif"],
-  adjustFontFallback: "Times New Roman",
-});
-const atelierMono = localFont({
-  variable: "--font-atelier-mono",
-  // Print-card face: fetched only where a recipe card or packet renders, not preloaded on every page (roadmap 5.2).
-  preload: false,
-  src: "./fonts/jetbrains-mono-normal-400-600-latin.woff2",
-  weight: "400 600",
-  style: "normal",
-  display: "swap",
-  fallback: ["monospace"],
-  adjustFontFallback: false,
-});
-
 export const metadata: Metadata = {
   title: {
     default: "angryshallot — Built for the back of house",
@@ -86,7 +62,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${serif.variable} ${sans.variable} ${mono.variable} ${atelierSerif.variable} ${atelierMono.variable} h-full antialiased`}
+      className={`${serif.variable} ${sans.variable} ${mono.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">{children}</body>
     </html>

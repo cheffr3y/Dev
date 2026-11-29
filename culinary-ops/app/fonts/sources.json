@@ -69,43 +69,5 @@
         "bytes": 10120
       }
     ]
-  },
-  {
-    "family": "cormorant-garamond",
-    "css": "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400..700;1,400..700&display=swap",
-    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/cormorantgaramond/OFL.txt",
-    "assets": [
-      {
-        "file": "cormorant-garamond-italic-400-700-latin.woff2",
-        "style": "italic",
-        "weight": "400 700",
-        "source": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtImSqn7B6D.woff2",
-        "sha256": "e6d6d1d73858aa9b66f3a3539f9dec22faab2276e61ad1d813bc04dd59c9c122",
-        "bytes": 39304
-      },
-      {
-        "file": "cormorant-garamond-normal-400-700-latin.woff2",
-        "style": "normal",
-        "weight": "400 700",
-        "source": "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtKky2F7g.woff2",
-        "sha256": "5d618c462b7a5b74f442e1548880086af71764d9cc7d35c16ab45353da934621",
-        "bytes": 37776
-      }
-    ]
-  },
-  {
-    "family": "jetbrains-mono",
-    "css": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..600&display=swap",
-    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/OFL.txt",
-    "assets": [
-      {
-        "file": "jetbrains-mono-normal-400-600-latin.woff2",
-        "style": "normal",
-        "weight": "400 600",
-        "source": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwgknk-4.woff2",
-        "sha256": "2c32b9b3ee358c119e210f6f5195f9bd34894d78a785ff2e95d60e718e400af4",
-        "bytes": 31340
-      }
-    ]
   }
 ]

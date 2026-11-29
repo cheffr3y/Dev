@@ -19,8 +19,6 @@ package, which repackages the Google Fonts build.
 | Fraunces (variable: wght, opsz) | 100–900 | Normal, italic | [OFL](fraunces-OFL.txt) |
 | Inter | 100–900 | Normal | [OFL](inter-OFL.txt) |
 | IBM Plex Mono | 400, 500, 600 | Normal | [OFL](ibm-plex-mono-OFL.txt) |
-| Cormorant Garamond | 400–700 | Normal, italic | [OFL](cormorant-garamond-OFL.txt) |
-| JetBrains Mono | 400–600 | Normal | [OFL](jetbrains-mono-OFL.txt) |
 
 `sources.json` records each stylesheet URL, asset URL, SHA-256 hash, and license
 source. When updating a font, replace its asset and provenance entry together,
