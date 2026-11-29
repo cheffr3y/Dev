@@ -44,7 +44,8 @@ const dish = await prisma.recipe.create({ data: {
   components: { create: { childId: child.id, quantity: 1, unit: "qt" } },
 } });
 const second = await prisma.recipe.create({ data: { name: "Seasonal Soup", prodCode: `S${stamp}`, yieldQty: 8, yieldUnit: "each", menuPrice: 12, instructions: "Finish — Fold in the house emulsion and serve.", components: { create: { childId: child.id, quantity: 1, unit: "qt" } } } });
-const venue = await prisma.venue.findFirstOrThrow();
+// New menus offer only current company venues, not legacy ones (roadmap 1.8).
+const venue = await prisma.venue.findFirstOrThrow({ where: { standardKey: { not: null } }, orderBy: { name: "asc" } });
 const banquet = await prisma.banquet.create({ data: { name: "Atelier Launch Service", venueId: venue.id, date: new Date("2026-10-20T18:00:00Z"), timeLabel: "6–9 pm", guestCount: 24, menuItems: { create: { recipeId: dish.id, orderedQty: 20, unit: "each" } } } });
 const browser = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: 1536, height: 1150 } });
@@ -80,7 +81,8 @@ try {
   assert.ok(!(await page.locator(".recipe-dossier").innerText()).includes("$"));
   assert.equal(await page.locator(".cost-audit-stamp").count(), 0);
   await pdf("recipe-15-ingredients");
-  await page.getByRole("link", { name: "4 times standard batch", exact: true }).click();
+  // Scale is a Print controls button now (roadmap 1.8).
+  await page.getByRole("region", { name: "Print controls", exact: true }).getByRole("button", { name: "4 times standard batch", exact: true }).click();
   await page.locator(".recipe-specs").getByText("40 each", { exact: true }).waitFor();
   assert.match(await page.locator(".recipe-specs").innerText(), /40 each/);
   await pdf("recipe-4x");
