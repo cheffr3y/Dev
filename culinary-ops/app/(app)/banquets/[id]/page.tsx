@@ -2,7 +2,6 @@ import { loadBanquetRevision } from "@/lib/banquets/banquet-baseline-data";
 import { BanquetRevision } from "@/components/BanquetRevision";
 import { WorkspaceInspector } from "@/components/WorkspaceInspector";
 import { InspectorLink } from "@/components/InspectorLink";
-import { LocationInput } from "@/components/LocationInput";
 import { VenueOptions } from "@/components/VenueOptions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -329,24 +328,6 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
                     </option>
                   ))}
                 </Select>
-              </Field>
-              <Field label="Location">
-                <LocationInput name="location" defaultValue={banquet.location ?? ""} />
-              </Field>
-              <Field label="Area(s) / room">
-                <LocationInput name="areas" defaultValue={banquet.areas ?? ""} />
-              </Field>
-              <Field label="Sales manager">
-                <Input name="salesManager" defaultValue={banquet.salesManager ?? ""} />
-              </Field>
-              <Field label="Contact name">
-                <Input name="contactName" defaultValue={banquet.contactName ?? ""} />
-              </Field>
-              <Field label="Contact email">
-                <Input name="contactEmail" type="email" defaultValue={banquet.contactEmail ?? ""} />
-              </Field>
-              <Field label="Contact phone">
-                <Input name="contactPhone" defaultValue={banquet.contactPhone ?? ""} />
               </Field>
             </div>
             <Field label="Special instructions">

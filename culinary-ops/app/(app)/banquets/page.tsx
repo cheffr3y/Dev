@@ -106,7 +106,11 @@ export default async function BanquetsPage() {
         <DaySections heading="Upcoming" banquets={upcoming} />
       )}
 
-      {past.length > 0 && <DaySections heading="Past" banquets={[...past].reverse()} className="mt-10" />}
+      {/* Past banquets fold away (Jeff, 2026-11-29); nothing about them changes. */}
+      {past.length > 0 && <details className="mt-10">
+        <summary className="cursor-pointer font-mono text-xs uppercase tracking-[0.02em] text-zinc-600">Past banquets ({past.length})</summary>
+        <DaySections heading="Past" banquets={[...past].reverse()} className="mt-3" />
+      </details>}
     </div>
   );
 }

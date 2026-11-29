@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { hasRole } from "@/lib/auth/session";
 import { requirePrepUser } from "@/lib/auth/prep-session";
-import { getActiveVenue } from "@/lib/venues/venue";
 import { loadMorningPulse } from "@/lib/dashboard/morning-pulse-data";
 import { addDays, fmtShortDate } from "@/lib/banquets/banquet-week";
 import { pct } from "@/lib/recipes/costing";
@@ -14,14 +13,14 @@ import type { WorkItem } from "@/lib/dashboard/work-list";
 
 export default async function DashboardPage() {
   const user = await requirePrepUser();
-  const { active } = await getActiveVenue(user.homeVenueId);
+  // Today always shows every venue (Jeff, 2026-11-29); the Working-at picker scopes other pages.
   // The closeout queue is not loaded: Daily Prep is hidden since the commissary closed (2026-11-29).
-  const pulse = await loadMorningPulse(active?.id ?? null, false);
+  const pulse = await loadMorningPulse(null, false);
   const { integrity, margins, dates } = pulse;
   const [cleanupCount, work] = await Promise.all([
     prisma.item.count({ where: cleanupBadgeWhere() }),
     // Roadmap 4.9: the ranked "needs you now" list and the next 72 hours.
-    loadWorkList(active?.id ?? null, hasRole(user, "MANAGER")),
+    loadWorkList(null, hasRole(user, "MANAGER")),
   ]);
   const load = [
     ...pulse.banquets.map(row => ({ ...row, kind: "Banquet", href: `/banquets/${row.id}`, detail: `${guestLabel(row.guestCount, "pax")} · ${row.venue.code}` })),
@@ -34,7 +33,7 @@ export default async function DashboardPage() {
   return (
     <div>
       <PageHeader title="Today"
-        subtitle={`${fmtShortDate(dates.start)} · ${active?.name ?? "All venues"} · Welcome, ${user.name.split(" ")[0]}`} />
+        subtitle={`${fmtShortDate(dates.start)} · All venues · Welcome, ${user.name.split(" ")[0]}`} />
       <p className="mb-5 text-sm text-zinc-500">Upcoming service and the decisions that need your attention.</p>
 
       <Card className="mb-5" aria-label="Needs you now">
@@ -94,8 +93,8 @@ export default async function DashboardPage() {
           <CardHeader><h2>Menu margin watchlist</h2></CardHeader>
           <div className="p-4">
             {pulse.activeMenus ? <p className="text-3xl font-semibold tabular-nums text-ink">{margins.rows.length}<span className="ml-2 text-sm font-normal text-zinc-500">{margins.rows.length === 1 ? "dish" : "dishes"} above target</span></p>
-              : <p className="text-sm font-medium text-ink">No active menu for this venue</p>}
-            <p className="mt-2 text-xs text-zinc-500">{pulse.activeMenus} active menus · Selected venue and company-wide menus · Current catalog costs</p>
+              : <p className="text-sm font-medium text-ink">No active menus</p>}
+            <p className="mt-2 text-xs text-zinc-500">{pulse.activeMenus} active menus · All venues · Current catalog costs</p>
             {margins.needsReview > 0 && <p className="mt-3 text-xs text-amber-700">{margins.needsReview} {margins.needsReview === 1 ? "dish needs" : "dishes need"} price, yield, or unit review before a reliable margin can be calculated.</p>}
             {!margins.rows.length && <p className="mt-3 text-sm text-zinc-500">{pulse.activeMenus ? "No fully costed dishes are above target." : "Activate a menu to track its margins here."}</p>}
           </div>

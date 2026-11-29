@@ -47,14 +47,19 @@ try {
   await needs.getByRole("link", { name: /Pulse Shared Festival: no dishes yet/ }).waitFor();
   const next72 = needs.locator('[aria-label="Next 72 hours"]');
   await next72.getByText("Pulse Today Banquet", { exact: true }).waitFor();
-  for (const hidden of ["Pulse Last Day Banquet", "Pulse Excluded Past", "Pulse Excluded Cancelled", "Pulse Excluded Venue"]) assert.equal(await next72.getByText(hidden, { exact: true }).count(), 0, `${hidden} is not in the next 72 hours`);
+  for (const hidden of ["Pulse Last Day Banquet", "Pulse Excluded Past", "Pulse Excluded Cancelled"]) assert.equal(await next72.getByText(hidden, { exact: true }).count(), 0, `${hidden} is not in the next 72 hours`);
   // The week's load card (names also appear in the work list and the next 72 hours).
   const week = admin.locator('[aria-label="This week’s load"]');
   for (const name of ["Pulse Today Banquet", "Pulse Last Day Banquet", "Pulse Shared Festival"]) await week.getByText(name, { exact: true }).waitFor();
-  assert.equal(await admin.getByText(/Pulse Excluded/).count(), 0);
-  await admin.getByText("Pulse Dinner Dish", { exact: true }).waitFor();
-  await admin.getByText("50.0%", { exact: true }).waitFor();
-  await admin.getByText("1 dish needs price", { exact: false }).waitFor();
+  // Today shows every venue (Jeff, 2026-11-29): another venue's banquet is listed; past, cancelled and completed ones are not.
+  await next72.getByText("Pulse Excluded Venue", { exact: true }).waitFor();
+  for (const hidden of ["Pulse Excluded Past", "Pulse Excluded Boundary", "Pulse Excluded Cancelled", "Pulse Excluded Completed"]) assert.equal(await admin.getByText(hidden, { exact: true }).count(), 0, `${hidden} stays off Today`);
+  // All venues: the other venue's active menu counts too, so its copy of the dish is listed as well.
+  const watch = admin.locator("div").filter({ has: admin.getByRole("heading", { name: "Menu margin watchlist", exact: true }) });
+  await watch.getByText("Pulse Dinner Menu", { exact: true }).first().waitFor();
+  await watch.getByText("pulse-other", { exact: true }).first().waitFor();
+  await admin.getByText("50.0%", { exact: true }).first().waitFor();
+  await admin.getByText(/dish(es)? needs? price/).first().waitFor();
   await admin.screenshot({ path: `${output}/dashboard-desktop.png`, fullPage: true });
   // Roadmap 3.4: Today's label-check note and the sidebar count (on Ordering, which holds Cleanup) agree.
   const badgeLabel = await admin.locator("aside").getByRole("link", { name: /^Ordering: \d+ ingredients/ }).getAttribute("aria-label");

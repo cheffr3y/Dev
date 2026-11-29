@@ -77,7 +77,11 @@ export async function createBanquet(formData: FormData) {
 export async function updateBanquet(formData: FormData) {
   await requireRole("MANAGER");
   const id = String(formData.get("id"));
-  await prisma.banquet.update({ where: { id }, data: { ...parseBanquet(formData), setupRevision: { increment: 1 } } });
+  // The edit form shows only the essentials (Jeff, 2026-11-29). Fields it doesn't send (contact,
+  // sales manager, location, room) keep their saved values instead of being cleared.
+  const parsed = parseBanquet(formData);
+  const data = Object.fromEntries(Object.entries(parsed).filter(([key]) => formData.has(key) || key === "date" || key === "guestCount" || key === "status"));
+  await prisma.banquet.update({ where: { id }, data: { ...data, setupRevision: { increment: 1 } } });
   revalidatePath("/");
   revalidatePath(`/banquets/${id}`, "layout");
 }
