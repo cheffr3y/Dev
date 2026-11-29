@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { requireUser } from "@/lib/auth/session";
 import { buildForecast } from "@/lib/menus/festival";
-import { PrintButton } from "@/components/PrintButton";
+import { PrintController } from "@/components/PrintController";
 import { buildRecipeTree, recipeTreeSelect } from "@/components/RecipeBuild";
 import { FestivalTabs } from "../FestivalTabs";
 import { FestivalRecipeGuide } from "../FestivalRecipeGuide";
@@ -43,13 +43,13 @@ export default async function FestivalRecipeGuidePage({ params }: { params: Prom
 
   const byId = buildRecipeTree(recipeRows);
   return (
+    <PrintController label="Print recipe guide">
     <div className="recipe-print recipe-packet mx-auto max-w-[8.5in]">
       <RecipePrintSettings />
       <div className="no-print mb-4 flex items-center justify-between">
         <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
           ← {festival.name}
         </Link>
-        <PrintButton label="Print recipe guide" />
       </div>
 
       <div className="no-print">
@@ -58,5 +58,6 @@ export default async function FestivalRecipeGuidePage({ params }: { params: Prom
 
       <FestivalRecipeGuide festival={festival} byId={byId} rowById={rowById} />
     </div>
+    </PrintController>
   );
 }

@@ -50,6 +50,7 @@ try {
     { recipeId: id, portionQty: 1, portionUnit: "each", sortOrder: 1 }, { recipeId: hummus.id, portionQty: 1, portionUnit: "each", sortOrder: 2 },
   ] } } });
   await page.goto(`${base}/custom-menus/${custom.id}/packet`);
+  await page.getByRole("region", { name: "Print controls", exact: true }).getByRole("button", { name: "1-Page Squeeze", exact: true }).waitFor(); // roadmap 5.7
   await page.getByText("Food cost estimate", { exact: true }).waitFor();
   await page.getByText("1 of 2 dishes fully costed", { exact: true }).waitFor();
   await page.getByText("Shown once every dish is fully costed", { exact: true }).waitFor();

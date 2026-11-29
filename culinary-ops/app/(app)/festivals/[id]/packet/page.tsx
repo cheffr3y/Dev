@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PrintButton } from "@/components/PrintButton";
+import { PrintController } from "@/components/PrintController";
 import { buildRecipeTree, recipeTreeSelect } from "@/components/RecipeBuild";
 import { RecipePrintSettings } from "@/components/RecipeDossier";
 import { requireUser } from "@/lib/auth/session";
@@ -66,11 +66,11 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
   ].filter(Boolean);
 
   return (
+    <PrintController label="Print packet / Save PDF">
     <div className={`recipe-print recipe-packet mx-auto max-w-[8.5in] ${styles.packet}`}>
       <RecipePrintSettings />
       <div className="no-print mb-4 flex items-center justify-between gap-3">
         <Link href={`/festivals/${id}`} className="text-sm text-action hover:underline">← {festival.name}</Link>
-        <PrintButton label="Print packet / Save PDF" />
       </div>
       <FestivalTabs festivalId={id} />
 
@@ -202,6 +202,7 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
         </section>
       )}
     </div>
+    </PrintController>
   );
 }
 

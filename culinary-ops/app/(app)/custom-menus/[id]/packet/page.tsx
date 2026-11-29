@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { PrintButton } from "@/components/PrintButton";
+import { PrintController } from "@/components/PrintController";
 import { RecipeBuildCard, SharedBuildCard, buildRecipeTree, consolidateSharedSubBuilds, type RecipeTreeNode } from "@/components/RecipeBuild";
 import { RecipePrintSettings } from "@/components/RecipeDossier";
 import { requireUser } from "@/lib/auth/session";
@@ -58,13 +58,13 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
   const otherAllergens = ALLERGENS.filter((a) => a.group !== "major");
 
   return (
+    <PrintController label="Print / Save as PDF">
     <div className={`recipe-print recipe-packet mx-auto max-w-[8.5in] ${styles.packet}`}>
       <RecipePrintSettings />
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
         <Link href={`/custom-menus/${id}`} className="text-sm text-action hover:underline">← {menu.name}</Link>
         <div className="flex flex-wrap items-center gap-3">
           <Link href={otherCopy.href} className="text-sm text-action hover:underline">{otherCopy.label}</Link>
-          <PrintButton label="Print / Save as PDF" autoPrint={first(query.print) === "1"} />
         </div>
       </div>
       {plan.issueCount > 0 && <p className="no-print mb-4 border-l-2 border-watch-600 bg-watch-50 px-3 py-2 text-sm text-watch-950">
@@ -219,6 +219,7 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
         </div>
       </section>}
     </div>
+    </PrintController>
   );
 }
 

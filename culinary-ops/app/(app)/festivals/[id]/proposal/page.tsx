@@ -6,7 +6,7 @@ import { buildFestivalProposal } from "@/lib/menus/festival-proposal";
 import { banquetRecipeSelect } from "@/lib/banquets/banquet";
 import { money, num } from "@/lib/recipes/costing";
 import { Badge } from "@/components/ui";
-import { PrintButton } from "@/components/PrintButton";
+import { PrintController } from "@/components/PrintController";
 import { STATUS_COLOR, statusLabel } from "@/lib/banquets/event-status";
 import { FestivalTabs } from "../FestivalTabs";
 
@@ -47,13 +47,13 @@ export default async function FestivalProposalPage({ params }: { params: Promise
   const preparedOn = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Chicago" });
 
   return (
+    <PrintController label="Print / Save PDF">
     <div className="proposal-print">
       <style>{`@media print { @page { size: letter portrait; margin: 0.45in; } }`}</style>
       <div className="no-print mb-4 flex items-center justify-between gap-3">
         <Link href={`/festivals/${festival.id}/accounting`} className="text-sm text-action hover:underline">
           ← Accounting
         </Link>
-        <PrintButton label="Print / Save PDF" />
       </div>
 
       <div className="no-print">
@@ -222,6 +222,7 @@ export default async function FestivalProposalPage({ params }: { params: Promise
         </footer>
       </article>
     </div>
+    </PrintController>
   );
 }
 

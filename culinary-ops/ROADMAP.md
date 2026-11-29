@@ -128,7 +128,7 @@ Goal: plan once, prep once, buy once.
 | 5.4 | ✅ | Type floor (2026-11-29). Screens: no text under 12px (29 files raised to `text-xs`); uppercase section labels use the sans face, so monospace is left to numbers and codes; emoji replaced by words ("Phone:", "Email:", "Notes:", "Weather:") or dropped where the line is already a colored warning (plain ✓ / ✕ marks stay). Printed documents (recipe cards, packets, prep sheets, schedule print) keep their sizes and mono labels, since they are laid out to fit a page. |
 | 5.5 | 🔧 | Loading states. Shared `SaveStatus` (Saving… / Saved / error with Retry) is in and drives the invoice draft line; `EmptyState` already existed; a `PageLoading` placeholder component exists. **Per-section loading screens were tried twice and backed out.** App-wide (2026-11-28): pages streamed before access checks, so "not allowed" redirects happened late in the browser. Per-section on open-to-all sections (2026-11-29): after a save, the page kept showing the old values (dietary-review, menu-rollout, event-planning and event-calendar all failed; all passed with the loading files removed). Next try: show progress inside the forms that save (pending buttons, `SaveStatus`) rather than route-level loading screens. |
 | 5.6 | 🔧 | **Print redesign.** The branded client menu was paused partway. Then station cards in the approved v3 look and the chef's copy (costing, allergen grid, make-ahead list, order list by vendor). Then carry these to banquet, festival, menu, prep and to-go packets. Sub-recipes print in full with the parent dish (Jeff, 2026-11-29; replaces the earlier one-line commissary rule). |
-| 5.7 | ⬜ | Move all printouts onto `PrintController`, and remove the doubled print headers. |
+| 5.7 | ✅ | One set of print controls (2026-11-29). The Custom Menu packet, all six Festival printouts, the prep shopping list and the Production purchase count moved onto `PrintController` (density, print button, `?print=1`); every printout now uses it. The banquet packet and Menu launch book no longer print a second title block: the packet header carries the printed time and the page rules stay. |
 
 ---
 
@@ -160,6 +160,7 @@ Goal: plan once, prep once, buy once.
 
 ## Change log
 
+- **2026-11-29** — 5.7 every printout on the shared print controls; no doubled packet headers.
 - **2026-11-29** — 5.4 12px text floor on screens, mono for numbers only, no emoji; 5.5 shared SaveStatus in (per-section loading screens backed out: pages showed stale values after a save).
 - **2026-11-29** — 5.1 role-based colors (action / watch / safety / good); 5.3 one page header with context line and More menu.
 - **2026-11-29** — 1.7 closed from Jeff's DigitalOcean readings: live app has 1 GB, peaks ~55%; no upgrade.
