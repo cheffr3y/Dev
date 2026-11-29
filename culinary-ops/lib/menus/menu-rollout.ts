@@ -161,7 +161,9 @@ export function buildMenuRollout(rollout: { items: RolloutLine[] }, recipes: Rol
     // Averages use validated dishes only (complete cost and a menu price), the same rule as the margin matrix.
     averageFcp: average(rows.map(row => row.costComplete ? row.fcp : null)), averageMargin: average(rows.map(row => row.costComplete ? row.grossMargin : null)),
     validatedDishes: rows.filter(row => row.costComplete && row.fcp != null).length,
-    parWeightedFcp: parRevenue > 0 ? parCost / parRevenue * 100 : null,
+    // Roadmap 3.1: no food-cost % on an estimate. Shown only when every priced dish is fully costed.
+    parWeightedFcp: parRevenue > 0 && pricedRows.every(row => row.costComplete) ? parCost / parRevenue * 100 : null,
+    costComplete: rows.length > 0 && rows.every(row => row.costComplete),
     totalOpeningFoodCost: openingPlan.totalCost,
     missingMenuPrices: rows.filter(row => row.fcp == null).length,
   };

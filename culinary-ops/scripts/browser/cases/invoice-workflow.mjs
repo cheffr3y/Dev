@@ -8,6 +8,7 @@ const db=new PrismaClient(),base=browserBaseUrl(),browser=await launchBrowser(),
 await mkdir(output,{recursive:true});
 try {
   const vendor=await db.vendor.create({data:{name:"Spreadsheet QA Supplier"}});
+  const wrongVendor=await db.vendor.create({data:{name:"Spreadsheet Wrong Supplier"}});
   const roll=await db.item.create({data:{name:"Spreadsheet Diamond Rolls",unit:"oz",unitCost:.3,vendorId:vendor.id}});
   const pepper=await db.item.create({data:{name:"Spreadsheet White Pepper",unit:"oz",unitCost:1,vendorId:vendor.id}});
   for(const [item,code,description,packQty] of [[roll,"104028","PAR BAKED ASSORTED DIAMOND ROLL",136.5],[pepper,"SPP101","WHITE PEPPER",80]]) {
@@ -34,6 +35,17 @@ try {
   assert.equal(await review.getByLabel("Invoice date",{exact:true}).inputValue(),"2026-11-02");
   assert.equal(await review.getByLabel("Invoice venue",{exact:true}).inputValue(),"clipboard-venue");
   assert.equal(await review.getByRole("checkbox",{name:/verified.*USD/i}).count(),0);
+  // Roadmap 2.8: the supplier picked at upload can be corrected until a line is approved.
+  const supplierPick=review.getByLabel("Invoice supplier",{exact:true});
+  assert.equal(await supplierPick.isDisabled(),false);
+  await supplierPick.selectOption(wrongVendor.id);
+  await review.getByText(/^Supplier changed to Spreadsheet Wrong Supplier\./).waitFor();
+  assert.equal((await db.invoiceDocument.findUniqueOrThrow({where:{id}})).vendorId,wrongVendor.id);
+  await supplierPick.selectOption(vendor.id);
+  await review.getByText(/^Supplier changed to Spreadsheet QA Supplier\./).waitFor();
+  assert.equal((await db.invoiceDocument.findUniqueOrThrow({where:{id}})).vendorId,vendor.id);
+  await review.getByRole("button",{name:"Approve All Matched Lines (2)",exact:true}).waitFor();
+  assert.equal(await rollRow.getByText("Alias",{exact:true}).count(),1,"switching back re-matches the supplier's learned names");
   await review.getByLabel("Invoice total ($)",{exact:true}).fill("102.33");await review.getByText("Matches invoice",{exact:true}).waitFor();
   await rollRow.getByLabel("Pack / unit size",{exact:true}).focus();await page.keyboard.press("Enter");
   assert.equal(await pepperRow.getByLabel("Pack / unit size",{exact:true}).evaluate(el=>el===document.activeElement),true);
@@ -96,6 +108,7 @@ try {
   assert.equal(await db.invoicePurchaseLine.count({where:{invoiceDocumentId:id}}),2);
   assert.equal((await db.operatingFoodExpense.findUniqueOrThrow({where:{invoiceDocumentId:id}})).amountCents,10233);
   assert.equal((await db.invoiceDocument.findUniqueOrThrow({where:{id}})).reviewState,"COMPLETE");
+  await page.waitForFunction(()=>document.querySelector('[aria-label="Invoice supplier"]')?.disabled===true);
   assert.equal((await db.invoiceItemAlias.findFirstOrThrow({where:{vendorId:vendor.id,rawCode:"104028"}})).hitCount,2);
   // Existing purchases and new manual entries use the same grid and header.
   await review.getByRole("button",{name:"+ Add Line",exact:true}).click();
@@ -113,6 +126,16 @@ try {
   await review.getByText("Invoice approved. Food spending and ingredient prices updated.",{exact:true}).waitFor();
   assert.equal((await db.operatingFoodExpense.findUniqueOrThrow({where:{invoiceDocumentId:id}})).amountCents,9744);
   assert.equal(await db.invoicePurchaseLine.count({where:{invoiceDocumentId:id}}),2);
+  // Roadmap 2.8: reading a stored invoice refreshes the grid in place, without reloading the page.
+  const stored=await db.invoiceDocument.findUniqueOrThrow({where:{id}});
+  const unread=await db.invoiceDocument.create({data:{fileHash:`${stored.fileHash}-unread`,filename:"unread-products.pdf",mime:stored.mime,data:stored.data,preview:stored.preview,originalBytes:stored.originalBytes,storedBytes:stored.storedBytes,pages:stored.pages,createdBy:stored.createdBy,vendorId:vendor.id}});
+  await page.goto(`${base}/invoices?id=${unread.id}`);
+  await review.getByRole("button",{name:"Run local invoice OCR",exact:true}).click();
+  await page.evaluate(()=>{window.__sameDocument=true;});
+  await review.getByRole("button",{name:"Approve All Matched Lines (2)",exact:true}).waitFor({timeout:180000});
+  assert.equal(await page.evaluate(()=>window.__sameDocument),true,"OCR finished without a full page reload");
+  assert.ok((await db.invoiceDocument.findUniqueOrThrow({where:{id:unread.id}})).ocrDraft,"recognition was stored");
+  assert.equal(await rows.count(),2);
   assert.deepEqual(errors,[]);console.log(`Invoice spreadsheet browser checks passed. Screenshots: ${output}`);
 } catch (error) {
   // Leave evidence for CI: what the review region showed, browser errors, and a screenshot.

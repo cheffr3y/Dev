@@ -16,11 +16,11 @@ export function RecipeCosting({ costs, trends = {} }: { costs: RecipeCostSheet; 
       <h2 id={titleId} className="recipe-section-title border-b border-hairline pb-2 font-display text-[23px] italic text-ink">Recipe Costing</h2>
       <dl className="recipe-cost-summary my-3 grid grid-cols-2 gap-3 border-b border-hairline pb-3">
         {[
-          { label: "Total batch cost", value: money(costs.totalCost) },
+          { label: costs.complete ? "Total batch cost" : "Batch cost estimate", value: money(costs.totalCost) },
           { label: `Cost / ${costs.costUnit}`, value: money(costs.perUnit, 5) },
           ...(costs.menuPrice != null && costs.menuPrice > 0 ? [
             { label: `Menu price / ${costs.costUnit}`, value: money(costs.menuPrice, 5) },
-            { label: "Food cost %", value: pct(costs.foodCostPercent) },
+            { label: "Food cost %", value: costs.complete ? pct(costs.foodCostPercent) : "— until fully costed" },
           ] : []),
         ].map((stat) => (
           <div key={stat.label}>
@@ -29,6 +29,7 @@ export function RecipeCosting({ costs, trends = {} }: { costs: RecipeCostSheet; 
           </div>
         ))}
       </dl>
+      {!costs.complete && <p className="mb-3 border-l-2 border-amber-600 bg-amber-50 px-2 py-1 text-[11px] text-amber-950">Incomplete: {costs.blockers.join("; ").toLowerCase()}. Costs here are an estimate.</p>}
       <div className="min-w-0 max-w-full overflow-x-auto print:overflow-visible"><table className="w-full text-left text-[11px]">
         <thead className="font-mono text-[9px] uppercase text-zinc-500">
           <tr>

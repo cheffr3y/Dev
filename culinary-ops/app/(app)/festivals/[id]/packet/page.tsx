@@ -49,7 +49,7 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
     ? await prisma.recipe.findMany({ select: packetRecipeSelect })
     : [];
   const byId = buildRecipeTree(recipes);
-  const { forecast, forecastById, plan, costByMenuItemId, accounting, priceGaps, unlinkedCount } =
+  const { forecast, forecastById, plan, costByMenuItemId, completeByMenuItemId, costComplete, accounting, priceGaps, unlinkedCount } =
     buildFestivalProposal(festival, items, recipes);
   const { shoppingList } = plan;
   const date = festival.date.toLocaleDateString("en-US", {
@@ -83,10 +83,10 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
         <h2 className={styles.sectionTitle}>Proposed menu &amp; costing</h2>
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 print:grid-cols-4">
           <Metric label="Projected revenue" value={money(forecast.totals.revenue)} />
-          <Metric label="All-in cost" value={money(accounting.totalCost)} />
-          <Metric label="Projected profit" value={money(accounting.projectedProfit)} />
-          <Metric label="Net margin" value={pct(accounting.netMarginPct == null ? null : accounting.netMarginPct * 100)}
-            detail={`${pct(festival.targetMarginPct * 100)} target`} />
+          <Metric label={costComplete ? "All-in cost" : "All-in cost estimate"} value={money(accounting.totalCost)} />
+          <Metric label={costComplete ? "Projected profit" : "Projected profit estimate"} value={money(accounting.projectedProfit)} />
+          <Metric label="Net margin" value={costComplete ? pct(accounting.netMarginPct == null ? null : accounting.netMarginPct * 100) : "—"}
+            detail={costComplete ? `${pct(festival.targetMarginPct * 100)} target` : "Shown once every item is fully costed"} />
         </dl>
         <p className="mt-2 text-xs text-zinc-700">
           {num(festival.expectedAttendance)} expected attendance · {pct(festival.captureRate * 100)} capture · {pct(festival.bufferPct * 100)} default prep buffer
@@ -113,7 +113,7 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
               <tbody>
                 {items.map((item) => {
                   const row = forecastById.get(item.id)!;
-                  const cost = costByMenuItemId.get(item.id);
+                  const cost = costByMenuItemId.get(item.id), complete = completeByMenuItemId.get(item.id) === true;
                   return (
                     <tr key={item.id}>
                       <th scope="row">
@@ -123,8 +123,8 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
                       <td className={styles.number}>{num(row.chosenPortions)}</td>
                       <td className={styles.number}>{num(row.finalPrepPortions)}</td>
                       <td className={styles.number}>{money(row.projRevenue)}</td>
-                      <td className={styles.number}>{money(cost)}</td>
-                      <td className={styles.number}>{pct(cost != null && row.projRevenue > 0 ? (1 - cost / row.projRevenue) * 100 : null)}</td>
+                      <td className={styles.number}>{money(cost)}{cost != null && !complete && <span className="block text-xs text-amber-800">Estimate</span>}</td>
+                      <td className={styles.number}>{complete ? pct(cost != null && row.projRevenue > 0 ? (1 - cost / row.projRevenue) * 100 : null) : "—"}</td>
                     </tr>
                   );
                 })}
@@ -133,7 +133,7 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
           </div>
         ) : <p className="mt-3 text-sm text-zinc-600">No food items proposed yet. Add items in Menu &amp; Forecast.</p>}
         <p className="mt-3 text-xs text-zinc-700">
-          Food margin is revenue less the food cost of the full prep quantity, as a share of revenue.
+          Food margin is revenue less the food cost of the full prep quantity, as a share of revenue. Margins show only for fully costed items.
           All-in cost includes {money(plan.totalCost)} recipe food cost, {money(accounting.fixedCosts)} labor and event expenses, and {money(accounting.salesFees)} sales fees.
         </p>
       </section>
