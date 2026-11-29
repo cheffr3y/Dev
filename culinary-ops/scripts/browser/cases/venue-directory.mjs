@@ -71,7 +71,11 @@ async function assertDirectory(select) {
 async function save(page, form, name) {
   const request = page.waitForResponse(response => response.request().method() === "POST");
   await form.getByRole("button", { name, exact: true }).click();
-  await (await request).finished();
+  const response = await request;
+  // response.finished() has no timeout and never settles when the save's redirect navigates away
+  // mid-body; that hung this suite on GitHub (last trail line: the post-save reload). The save has
+  // already run once its response arrives, so bound the wait instead of blocking the run (roadmap 1.8).
+  await Promise.race([response.finished(), new Promise(resolve => setTimeout(resolve, 5000))]);
   await page.waitForLoadState("domcontentloaded");
 }
 try {

@@ -40,26 +40,31 @@ try {
   for(let i=0;i<10;i++)sheet.drawText("99010 CELERY HEAD 1/1EA 3 EA 4.40 13.20",{x:35,y:750-i*55,size:16,font});
   const bytes=Buffer.from(await pdf.save());
   await page.goto(`${base}/invoices`);await page.getByLabel("Invoice vendor",{exact:true}).selectOption(vendor.id);await page.getByLabel("Invoice PDF or photo",{exact:true}).setInputFiles({name:"soigne-ten-lines.pdf",mimeType:"application/pdf",buffer:bytes});await page.getByRole("button",{name:"Store invoice",exact:true}).click();await page.waitForURL(/\/invoices\?.*id=/);
-  const documentId=new URL(page.url()).searchParams.get("id"),review=page.getByRole("region",{name:"Local invoice OCR review",exact:true});await review.getByRole("heading",{name:"Line 1 of 10",exact:true}).waitFor();
-  await review.getByLabel("OCR invoice date",{exact:true}).fill("2026-11-03");await review.getByLabel("OCR venue",{exact:true}).selectOption("clipboard-venue");
+  // Roadmap 1.8: rewritten for the invoice grid (the one-line-at-a-time review was removed in 1.6).
+  const documentId=new URL(page.url()).searchParams.get("id"),review=page.getByRole("region",{name:"Invoice purchase review",exact:true});
+  const approveAll=review.getByRole("button",{name:"Approve All Matched Lines (10)",exact:true});await approveAll.waitFor({timeout:180000});
+  await review.getByLabel("Invoice date",{exact:true}).fill("2026-11-03");const venue=await db.venue.findFirstOrThrow({orderBy:{name:"asc"}});await review.getByLabel("Invoice venue",{exact:true}).selectOption(venue.id);
   const settings={unit:"oz",eachLabel:"head",eachWeightOz:20,densityGPerMl:null,yieldFactor:.9,usableCosting:true,packQty:3,packUnit:"each"};
   async function applyWeight(weight){const settings2={...settings,eachWeightOz:weight};const response=await page.request.post(`${base}/api/ingredient-measurements`,{data:{action:"preview",id:celery.id,settings:settings2}});assert.equal(response.status(),200);const result=await response.json();const applied=await page.request.post(`${base}/api/ingredient-measurements`,{data:{action:"apply",id:celery.id,settings:settings2,token:result.token,operationId:randomUUID(),confirmedBasis:true}});assert.equal(applied.status(),200);}
   await applyWeight(22);await applyWeight(20);
-  let active=review.getByRole("form");await active.getByRole("button",{name:"Approve invoice price",exact:true}).click();await active.getByRole("status").filter({hasText:"conversions changed"}).waitFor();
-  assert.equal(await db.invoicePurchaseLine.count({where:{invoiceDocumentId:documentId}}),0);await review.getByRole("button",{name:"Refresh ingredient data",exact:true}).click();await review.getByRole("status").filter({hasText:"Ingredient data refreshed"}).waitFor();
-  const start=performance.now();let scrollTravel=0,lastY=await page.evaluate(()=>scrollY);
-  for(let i=1;i<=10;i++){
-    active=review.getByRole("form");await active.getByRole("button",{name:"Approve invoice price",exact:true}).click();
-    await page.waitForFunction(value=>document.querySelector('[aria-label="Invoice review progress"]')?.getAttribute("aria-valuenow")===String(value),i);
-    const nextY=await page.evaluate(()=>scrollY);scrollTravel+=Math.abs(nextY-lastY);lastY=nextY;
-  }
-  await writeFile(`${output}/workflow-metrics.json`,JSON.stringify({lines:10,approvalClicks:10,verificationChecks:10,automatedReviewMs:Math.round(performance.now()-start),scrollTravelPx:scrollTravel,note:"Automated Chromium run, excludes capture/setup. Not a human-time baseline or proof of 30% improvement."},null,2));
-  const summary=page.getByLabel("Invoice completion summary",{exact:true});await summary.getByRole("heading",{name:"Ready to finish review",exact:true}).waitFor();assert.match(await summary.innerText(),/\$132.00/);assert.match(await summary.innerText(),/Accounting total not yet confirmed/);
-  assert.equal(await db.operatingFoodExpense.count({where:{invoiceDocumentId:documentId}}),0);
+  // Conversions reviewed after the grid loaded: approval is refused and nothing is saved.
+  await approveAll.click();await review.getByRole("status").filter({hasText:"Ingredient conversions changed"}).waitFor();
+  assert.equal(await db.invoicePurchaseLine.count({where:{invoiceDocumentId:documentId}}),0);
+  // Reloading picks up the reviewed conversions; the saved draft keeps the date and venue.
+  await page.getByLabel("Invoice draft status",{exact:true}).getByText("Draft saved to your account",{exact:true}).waitFor();
+  await page.reload();await approveAll.waitFor({timeout:180000});
+  assert.equal(await review.getByLabel("Invoice date",{exact:true}).inputValue(),"2026-11-03");
+  const start=performance.now();
+  await approveAll.click();await review.getByText("Invoice approved. Food spending and ingredient prices updated.",{exact:true}).waitFor();
+  await writeFile(`${output}/workflow-metrics.json`,JSON.stringify({lines:10,approvalClicks:1,automatedReviewMs:Math.round(performance.now()-start),note:"Automated Chromium run, excludes capture/setup. Not a human-time baseline."},null,2));
+  assert.equal(await db.invoicePurchaseLine.count({where:{invoiceDocumentId:documentId}}),10);
+  const summary=page.getByLabel("Invoice completion summary",{exact:true});await summary.getByRole("heading",{name:"Invoice review complete",exact:true}).waitFor();
+  assert.match(await summary.innerText(),/\$132.00/);assert.match(await summary.innerText(),/Accounting total confirmed/);
+  assert.equal((await db.operatingFoodExpense.findUniqueOrThrow({where:{invoiceDocumentId:documentId}})).amountCents,13200);
+  assert.equal((await db.invoiceDocument.findUniqueOrThrow({where:{id:documentId}})).reviewState,"COMPLETE");
   await summary.getByText("1 ingredient price changed · 2 affected recipes",{exact:true}).click();await summary.getByRole("link",{name:parent.name,exact:true}).waitFor();
   const nextResponse=await page.request.post(`${base}/api/invoices`,{multipart:{file:{name:"soigne-next.pdf",mimeType:"application/pdf",buffer:Buffer.concat([bytes,Buffer.from("\n% next")])}}});const nextId=(await nextResponse.json()).id;
-  await summary.getByRole("button",{name:"Finish invoice review",exact:true}).click();await summary.getByRole("heading",{name:"Invoice review complete",exact:true}).waitFor();
-  assert.equal((await db.invoiceDocument.findUniqueOrThrow({where:{id:documentId}})).reviewState,"COMPLETE");assert.equal(await db.operatingFoodExpense.count({where:{invoiceDocumentId:documentId}}),0);
+  await page.reload();await summary.getByRole("heading",{name:"Invoice review complete",exact:true}).waitFor();
   await page.screenshot({path:`${output}/complete-desktop.png`,fullPage:true});
   await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.screenshot({path:`${output}/complete-mobile.png`,fullPage:true});
   await summary.getByRole("link",{name:"Review next invoice →",exact:true}).click();await page.waitForURL(url=>url.searchParams.get("id")===nextId);
@@ -68,5 +73,5 @@ try {
   const staffContext=await browser.newContext(),staff=await staffContext.newPage();await login(staff,"staff");
   assert.equal((await staff.request.post(`${base}/api/ingredient-measurements`,{data:{}})).status(),403);assert.equal((await staff.request.post(`${base}/api/invoice-review-complete`,{data:{}})).status(),403);await staffContext.close();
   assert.equal(JSON.stringify({packets:await db.prepPacketSnapshot.findMany(),transfers:await db.stockTransfer.findMany(),reports:await db.transferReportRun.findMany()}),historyBefore);assert.deepEqual(errors,[]);
-  console.log(`Reviewed celery conversions, stale previews and normalization, recipe/print/menu reconciliation, ten-line review, completion without accounting posting, next invoice, status filtering, mobile and role checks passed. Review: ${output}`);
+  console.log(`Reviewed celery conversions, stale previews and normalization, recipe/print/menu reconciliation, stale-conversion refusal, ten-line grid approval with food spending, completion summary, next invoice, status filtering, mobile and role checks passed. Review: ${output}`);
 } catch(error) {if(page)await page.screenshot({path:`${output}/failure.png`,fullPage:true});throw error;} finally {await browser.close();await db.$disconnect();}

@@ -54,7 +54,7 @@ try {
   const dossier = page.locator(".recipe-dossier");
   await scale(0.5);
   assert.match(await dossier.locator(".recipe-specs").innerText(), /2 each/);
-  await dossier.locator(".print-scaled-banner").getByText("SCALED PRODUCTION BATCH (0.5x)", { exact: false }).waitFor();
+  await dossier.locator(".print-scaled-banner").getByText("SCALED PRODUCTION COPY — AMOUNTS ALREADY SCALED", { exact: false }).waitFor();
   await scale(3);
   assert.match(await dossier.locator(".recipe-specs").innerText(), /12 each/);
   await controls.getByLabel("Custom ×", { exact: true }).fill("2.5");
@@ -116,7 +116,7 @@ try {
 
   await open("/banquets/clipboard-banquet/packet?density=compact");
   assert.equal(await controls.getByRole("button", { name: "2 times standard batch", exact: true }).count(), 0);
-  await page.locator(".recipe-packet-card .print-scaled-banner").filter({ hasText: "(2x)" }).waitFor();
+  await page.locator(".recipe-packet-card .print-scaled-banner").filter({ hasText: "AMOUNTS ALREADY SCALED" }).waitFor();
   await writeInHeights();
   await pdf("banquet-compact");
   await open("/banquets/week/2026-12-07/packet?density=compact");

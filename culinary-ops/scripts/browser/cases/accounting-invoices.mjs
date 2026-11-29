@@ -1,11 +1,29 @@
 import { launchBrowser, browserBaseUrl } from "../harness.mjs";
 import assert from "node:assert/strict";
-import {mkdir,readFile} from "node:fs/promises";
+import {mkdir,readFile,writeFile} from "node:fs/promises";
+import {existsSync} from "node:fs";
 import {PrismaClient} from "@prisma/client";
+import {PDFDocument} from "pdf-lib";
+import {createCanvas} from "@napi-rs/canvas";
 
 const db=new PrismaClient(),base=browserBaseUrl(),output="/tmp/invoice-archive-review";
 const url=new URL(process.env.DATABASE_URL);assert.equal(process.env.PREP_DISPOSABLE_DB,"1");assert.equal(url.hostname,"127.0.0.1");assert.equal(url.pathname,"/prep_workflow_test");
 await mkdir(output,{recursive:true});
+// Roadmap 1.8: make the fictional scan and photo here when none are supplied, so the check runs anywhere (CI included).
+// Scanner grain keeps the originals realistically large (under the 8 MB upload limit), so compression has something to do.
+function fictionalPage(label){
+ const canvas=createCanvas(1700,2200),ctx=canvas.getContext("2d"),grain=ctx.createImageData(1700,2200);
+ for(let i=0;i<grain.data.length;i+=4){const v=238+Math.floor(Math.random()*14);grain.data[i]=grain.data[i+1]=grain.data[i+2]=v;grain.data[i+3]=255;}
+ ctx.putImageData(grain,0,0);ctx.fillStyle="black";ctx.font="44px monospace";
+ ["FICTIONAL INVOICE - QA ONLY",label,"77412 PEELED GARLIC 4/5LB 2 CS 60.00 120.00","TOTAL $120.00"].forEach((text,index)=>ctx.fillText(text,100,200+index*80));
+ return canvas;
+}
+if(!existsSync(`${output}/invoice-scan.pdf`)){
+ const pdf=await PDFDocument.create();
+ for(const label of ["PAGE 1 OF 2","PAGE 2 OF 2"]){const image=await pdf.embedJpg(fictionalPage(label).toBuffer("image/jpeg",95));pdf.addPage([612,792]).drawImage(image,{x:0,y:0,width:612,height:792});}
+ await writeFile(`${output}/invoice-scan.pdf`,await pdf.save());
+}
+if(!existsSync(`${output}/invoice-photo.jpg`))await writeFile(`${output}/invoice-photo.jpg`,fictionalPage("PHOTO").toBuffer("image/jpeg",100));
 const browser=await launchBrowser();
 const errors=[];let page;
 async function login(role){const context=await browser.newContext({viewport:{width:1440,height:1000}});const p=await context.newPage();p.on("pageerror",e=>errors.push(e.message));await p.goto(`${base}/login`);await p.getByLabel("Email").fill(`${role}@local.test`);await p.getByLabel("Password").fill("local-smoke-only");await p.getByRole("button",{name:"Sign in",exact:true}).click();await p.waitForURL(`${base}/`);return p;}

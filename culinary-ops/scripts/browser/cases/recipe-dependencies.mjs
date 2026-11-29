@@ -12,13 +12,14 @@ async function login(role) {
   await p.goto(`${base}/login`); await p.getByLabel("Email").fill(`${role}@local.test`); await p.getByLabel("Password").fill("local-smoke-only");
   await p.getByRole("button", { name: "Sign in", exact: true }).click(); await p.waitForURL(`${base}/`); return p;
 }
+let banquet;
 try {
   const butter = await db.item.create({ data: { name: "Dependency Butter", unit: "lb", unitCost: 8, allergens: "milk", priceUpdatedAt: new Date() } });
   const stock = await db.recipe.create({ data: { name: "Dependency Base", prodCode: "DEPBASE", yieldQty: 2, yieldUnit: "qt", items: { create: { itemId: butter.id, quantity: 1, unit: "lb" } } } });
   const sauce = await db.recipe.create({ data: { name: "Dependency Sauce", prodCode: "DEPSAUCE", yieldQty: 1, yieldUnit: "qt", components: { create: { childId: stock.id, quantity: 0.5, unit: "qt" } } } });
   const dish = await db.recipe.create({ data: { name: "Dependency Dish", prodCode: "DEPDISH", yieldQty: 4, yieldUnit: "each", components: { create: [{ childId: sauce.id, quantity: 1, unit: "qt" }, { childId: stock.id, quantity: 16, unit: "fl oz" }] } } });
   const menu = await db.menuRollout.create({ data: { name: "Dependency Menu", status: "ACTIVE", items: { create: { recipeId: dish.id, parBatches: 2 } } } });
-  const banquet = await db.banquet.create({ data: { name: "Dependency Banquet", venueId: "clipboard-venue", date: new Date("2027-02-10T00:00:00Z"), guestCount: 250, menuItems: { create: { recipeId: dish.id, orderedQty: 250, unit: "each" } } } });
+  banquet = await db.banquet.create({ data: { name: "Dependency Banquet", venueId: "clipboard-venue", date: new Date("2027-02-10T00:00:00Z"), guestCount: 250, menuItems: { create: { recipeId: dish.id, orderedQty: 250, unit: "each" } } } });
   const before = JSON.stringify({ recipes: await db.recipe.findMany({ where: { id: { in: [dish.id, sauce.id, stock.id] } }, include: { items: true, components: true } }), banquet: await db.banquet.findUnique({ where: { id: banquet.id }, include: { menuItems: true } }), snapshots: await db.prepPacketSnapshot.findMany(), batches: await db.productionBatch.findMany(), transfers: await db.stockTransfer.findMany() });
   page = await login("admin"); await page.goto(`${base}/recipes/${dish.id}`);
   const explorer = page.getByRole("region", { name: "Recipe dependency and rollup explorer", exact: true });
@@ -83,4 +84,8 @@ try {
   assert.deepEqual(errors, []);
   console.log(`Recursive scaling, shared totals, cost shares/allergens, indirect consumers, invalid/zero/stale costs, cycles, mobile, staff preview and unchanged saved facts passed. Review: ${output}`);
 } catch (error) { if (page) await page.screenshot({ path: `${output}/failure.png`, fullPage: true }); throw error; }
-finally { await browser.close(); await db.$disconnect(); }
+finally {
+  // Leave the shared week (2027-02-08) as found: event-planning counts its banquets (roadmap 1.8).
+  if (banquet) await db.banquet.delete({ where: { id: banquet.id } }).catch(() => {});
+  await browser.close(); await db.$disconnect();
+}
