@@ -46,7 +46,7 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
           <p className="text-xs text-zinc-500">Combines ingredient needs for purchasing. Each cook packet stays with its own event. Check for duplicated demand if the same event is also represented by a Daily Prep request.</p>
         </fieldset>}
       </form>
-      {error && <p role="alert" className="mb-4 text-red-700">{error}</p>}
+      {error && <p role="alert" className="mb-4 text-safety-700">{error}</p>}
     </div>
     {data && <>
       <PrintSpecHeader venue="Selected events / destinations" title={shopping ? "Combined purchasing list" : "Event work summaries"} targetLabel={`${from} through ${to}`} printedAt={new Date()} />
@@ -60,10 +60,10 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
           <button className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white">Start a count</button>
           <span className="text-sm text-zinc-600">Count what&apos;s on hand on your phone or a printed sheet; To order fills in for you. Each count starts blank.</span>
         </form>}
-        {staleSelection && <p role="alert" className="my-3 border-2 border-amber-500 p-3">Some selected jobs are no longer in this range or are completed/cancelled. Reselect jobs before ordering.</p>}
+        {staleSelection && <p role="alert" className="my-3 border-2 border-watch-500 p-3">Some selected jobs are no longer in this range or are completed/cancelled. Reselect jobs before ordering.</p>}
         {!selected.length && <p className="my-4">Select at least one event or prep job above.</p>}
         <ul className="my-4 list-disc pl-5 text-sm">{selected.map(source => <li key={source.id}>{source.name} · {source.dateLabel}: {source.date ?? "Unspecified"} · {source.destination}</li>)}</ul>
-        {!!list?.warnings.length && <section className="my-4 border-2 border-amber-500 p-3 text-sm" aria-label="Purchasing review"><strong>Incomplete / review required</strong><ul className="mt-2 list-disc pl-5">{list.warnings.map(w => <li key={w}>{w}</li>)}</ul></section>}
+        {!!list?.warnings.length && <section className="my-4 border-2 border-watch-500 p-3 text-sm" aria-label="Purchasing review"><strong>Incomplete / review required</strong><ul className="mt-2 list-disc pl-5">{list.warnings.map(w => <li key={w}>{w}</li>)}</ul></section>}
         <div className="overflow-x-auto"><table className="atelier-table purchasing-table w-full text-left text-sm"><thead><tr><th>Vendor / ingredient</th><th>Required quantity</th><th>Pack reference</th><th>Event contributions</th><th>Stock checked / order</th></tr></thead>
           <tbody>{list?.rows.map(row => <tr key={row.key}>
             <td><span className="block text-xs">{row.vendor} · {row.category}</span><strong>{row.name}</strong>{row.sku && <span className="block text-xs">SKU {row.sku}</span>}</td>
@@ -81,7 +81,7 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
           <p className="print-write-in my-2 text-sm">Prep ready by: ____________________ · Cook / initials: ____________________</p>
           {source.notes && <p className="my-3 whitespace-pre-wrap border-l-2 border-gold pl-3 text-sm">{source.notes}</p>}
           <div className="no-print my-3 flex flex-wrap gap-4 text-sm"><Link className="text-gold underline" href={source.href}>Open event / request</Link><Link className="text-gold underline" href={source.packetHref}>Event cook / packing sheet</Link></div>
-          <div className="overflow-x-auto"><table className="atelier-table w-full text-left text-sm"><thead><tr><th>Recipe / work</th><th>Event quantity</th><th>Instructions</th><th>Done / initials</th></tr></thead><tbody>{source.lines.map(line => <tr key={line.id}><td>{line.name}</td><td className="tabular-nums">{line.quantity == null ? "Quantity to confirm" : `${preciseNum(line.quantity)} ${line.unit}`}</td><td className="whitespace-pre-wrap">{line.notes}{line.warning && <p className="font-semibold text-amber-800">{line.warning}</p>}</td><td className="print-write-in">[  ] __________</td></tr>)}</tbody></table></div>
+          <div className="overflow-x-auto"><table className="atelier-table w-full text-left text-sm"><thead><tr><th>Recipe / work</th><th>Event quantity</th><th>Instructions</th><th>Done / initials</th></tr></thead><tbody>{source.lines.map(line => <tr key={line.id}><td>{line.name}</td><td className="tabular-nums">{line.quantity == null ? "Quantity to confirm" : `${preciseNum(line.quantity)} ${line.unit}`}</td><td className="whitespace-pre-wrap">{line.notes}{line.warning && <p className="font-semibold text-watch-800">{line.warning}</p>}</td><td className="print-write-in">[  ] __________</td></tr>)}</tbody></table></div>
           <p className="mt-3 text-xs">Event reference: {source.id} · Work summary; use this event&apos;s recipe packet for cooking methods and critical notes.</p>
         </article>)}
       </>}

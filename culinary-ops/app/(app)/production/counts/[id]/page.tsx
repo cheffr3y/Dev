@@ -41,8 +41,8 @@ export default async function PurchaseCountPage({ params, searchParams }: { para
   const backToList = `/production?${new URLSearchParams([["from", count.fromDate], ["to", count.toDate], ["view", "shopping"], ...(count.includeUndated ? [["undated", "1"]] : []), ...count.sourceIds.map((s) => ["source", s])]).toString()}`;
   const missing = count.sourceIds.length - selected.length;
   const notices = <>
-    {missing > 0 && <p role="alert" className="my-3 border-2 border-amber-500 p-3 text-sm">{missing === 1 ? "One selected job is" : `${missing} selected jobs are`} no longer active in this range, so {missing === 1 ? "its" : "their"} needs are left out. Start a new count if the plan changed.</p>}
-    {list.warnings.length > 0 && <details className="my-3 border-2 border-amber-500 p-3 text-sm"><summary className="cursor-pointer font-semibold">{list.warnings.length} item{list.warnings.length === 1 ? "" : "s"} to review before ordering</summary><ul className="mt-2 list-disc pl-5">{list.warnings.map((w) => <li key={w}>{w}</li>)}</ul></details>}
+    {missing > 0 && <p role="alert" className="my-3 border-2 border-watch-500 p-3 text-sm">{missing === 1 ? "One selected job is" : `${missing} selected jobs are`} no longer active in this range, so {missing === 1 ? "its" : "their"} needs are left out. Start a new count if the plan changed.</p>}
+    {list.warnings.length > 0 && <details className="my-3 border-2 border-watch-500 p-3 text-sm"><summary className="cursor-pointer font-semibold">{list.warnings.length} item{list.warnings.length === 1 ? "" : "s"} to review before ordering</summary><ul className="mt-2 list-disc pl-5">{list.warnings.map((w) => <li key={w}>{w}</li>)}</ul></details>}
   </>;
 
   if (sheet === "count") {

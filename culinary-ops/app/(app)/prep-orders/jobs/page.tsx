@@ -18,12 +18,12 @@ export default async function ProductionJobsPage({ searchParams }: { searchParam
     <p className="text-sm text-zinc-500">Elapsed time includes waiting and unattended cooking. It does not replace labor person-minutes. Open a project to review its timestamps and results.</p>
     {jobs.length > 200 && <p>Showing the first 200 jobs for this day.</p>}
     <Card className="overflow-auto"><table className="w-full text-left text-sm"><thead><tr>{["Project", "Cook", "Status", "Elapsed", "Actual yield", "Notes / review"].map(title => <th key={title} className="p-3">{title}</th>)}</tr></thead><tbody>{jobs.slice(0, 200).map(job => <tr key={job.id} className="border-t border-hairline">
-      <td className="p-3"><Link href={`/prep-orders/closeout/scan?job=${job.id}`} className="font-medium text-blue-600 underline">{job.recipeName}</Link><span className="block text-xs text-zinc-500">{job.contextLabel}{job.lot ? ` · Lot ${job.lot}` : ""}</span></td>
+      <td className="p-3"><Link href={`/prep-orders/closeout/scan?job=${job.id}`} className="font-medium text-action underline">{job.recipeName}</Link><span className="block text-xs text-zinc-500">{job.contextLabel}{job.lot ? ` · Lot ${job.lot}` : ""}</span></td>
       <td className="p-3">{job.cookName}</td><td className="p-3"><Badge color={job.reviewedAt ? "green" : job.finishedAt ? "amber" : "blue"}>{job.reviewedAt ? "Reviewed" : job.finishedAt ? "Awaiting review" : "In progress"}</Badge></td>
       <td className="whitespace-nowrap p-3 tabular-nums">{job.finishedAt ? durationLabel(elapsedMinutes(job.startedAt, job.finishedAt)) : "Running"}</td>
       <td className="whitespace-nowrap p-3 tabular-nums">{job.actualQty == null ? "—" : job.reviewedAt ? `${job.reviewedQty} ${job.reviewedUnit} (reviewed)` : `${job.actualQty} ${job.actualUnit}`}</td>
       <td className="max-w-sm whitespace-pre-wrap p-3">{job.notes || "—"}{job.reviewedAt && <span className="mt-1 block text-xs text-zinc-500">Reviewed by {job.reviewedBy?.name}{job.reviewNote ? ` · ${job.reviewNote}` : ""}</span>}</td>
     </tr>)}</tbody></table>{jobs.length === 0 && <p className="p-5 text-sm text-zinc-500">No project logs for this date.</p>}</Card>
-    <Link href={`/prep-orders/closeout?date=${day}`} className="inline-block text-sm text-blue-600 underline">Open daily worksheet</Link>
+    <Link href={`/prep-orders/closeout?date=${day}`} className="inline-block text-sm text-action underline">Open daily worksheet</Link>
   </div>;
 }

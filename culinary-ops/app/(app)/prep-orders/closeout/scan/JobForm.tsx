@@ -59,6 +59,6 @@ export function JobForm({ source, cookName, job, canFinish, admin, currentTime }
       <Button type="submit" disabled={busy} className="min-h-12 w-full">Mark reviewed</Button>
       <p className="text-xs text-zinc-500">Yield corrections need an explanation and preserve the cook’s original submission. Use the daily worksheet to confirm deliveries, labor, and charges.</p>
     </form>}
-    {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+    {error && <p role="alert" className="text-sm text-safety-600">{error}</p>}
   </div>;
 }

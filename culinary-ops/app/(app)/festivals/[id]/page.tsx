@@ -77,7 +77,7 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
   return (
     <div>
       <div className="no-print mb-4">
-        <Link href="/festivals" className="text-sm text-blue-600 hover:underline">
+        <Link href="/festivals" className="text-sm text-action hover:underline">
           ← Festivals
         </Link>
       </div>
@@ -122,13 +122,13 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
       </div>
 
       {festival.weatherNotes && (
-        <Card className="mt-4 bg-amber-50 p-4">
-          <p className="text-sm text-amber-900">⛅ {festival.weatherNotes}</p>
+        <Card className="mt-4 bg-watch-50 p-4">
+          <p className="text-sm text-watch-900">⛅ {festival.weatherNotes}</p>
         </Card>
       )}
       {festival.notes && (
-        <Card className="mt-4 bg-amber-50 p-4">
-          <p className="whitespace-pre-line text-sm text-amber-900">📋 {festival.notes}</p>
+        <Card className="mt-4 bg-watch-50 p-4">
+          <p className="whitespace-pre-line text-sm text-watch-900">📋 {festival.notes}</p>
         </Card>
       )}
 
@@ -174,7 +174,7 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
                         <input type="hidden" name="id" value={t.id} />
                         <input type="hidden" name="festivalId" value={festival.id} />
                         <button
-                          className="text-xs text-red-500 hover:underline"
+                          className="text-xs text-safety-500 hover:underline"
                           title="Removes the tent AND its menu items"
                         >
                           remove tent &amp; its items

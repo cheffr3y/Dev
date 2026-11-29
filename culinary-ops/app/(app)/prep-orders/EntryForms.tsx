@@ -271,7 +271,7 @@ export function EntryForm({
           <p
             aria-live="polite"
             className={
-              kept < 0 ? "font-semibold text-red-700" : "font-semibold"
+              kept < 0 ? "font-semibold text-safety-700" : "font-semibold"
             }
           >
             Sent {delivered.toFixed(2)} {r?.yieldUnit} · Kept {kept.toFixed(2)}{" "}
@@ -388,7 +388,7 @@ export function EntryForm({
         </Field>
       )}
       {error && (
-        <p role="alert" className="text-red-700 whitespace-pre-wrap">
+        <p role="alert" className="text-safety-700 whitespace-pre-wrap">
           {error}
         </p>
       )}

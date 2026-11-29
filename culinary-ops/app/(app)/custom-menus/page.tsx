@@ -42,7 +42,7 @@ export default async function CustomMenusPage() {
               {menu.guestCount} guests · Food cost {money(plan.totalCost)}{plan.costPerGuest != null && ` · ${money(plan.costPerGuest)} per guest`}
               {plan.fcp != null && ` · ${pct(plan.fcp)} of price`}
             </p>
-            {plan.issueCount > 0 && <p className="mt-2 text-xs text-amber-800">{plan.issueCount} {plan.issueCount === 1 ? "dish needs" : "dishes need"} a quantity check</p>}
+            {plan.issueCount > 0 && <p className="mt-2 text-xs text-watch-800">{plan.issueCount} {plan.issueCount === 1 ? "dish needs" : "dishes need"} a quantity check</p>}
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-gold">
               <Link href={`/custom-menus/${menu.id}/packet`} className="underline">Full packet (with costing)</Link>
               <Link href={`/custom-menus/${menu.id}/packet?copy=kitchen`} className="underline">Kitchen / client copy</Link>

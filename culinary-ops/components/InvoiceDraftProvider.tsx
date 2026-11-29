@@ -62,7 +62,7 @@ export function InvoiceDraftProvider({ documentId, sourceRevision, initial, chil
   const failed = save.state === "error" || save.state === "conflict";
   return <Context.Provider value={{ draft, update, flush: () => saver.flush(), recovered, abandon: () => saver.abandon() }}>
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm" aria-label="Invoice draft status">
-      <p role={failed ? "alert" : "status"} className={failed ? "text-amber-700" : "text-zinc-500"}>{failed ? save.message : save.state === "saved" ? saver.hasSaved ? "Draft saved to your account" : "No unsaved draft changes" : save.state === "saving" ? "Saving draft…" : "Unsaved draft changes"}</p>
+      <p role={failed ? "alert" : "status"} className={failed ? "text-watch-700" : "text-zinc-500"}>{failed ? save.message : save.state === "saved" ? saver.hasSaved ? "Draft saved to your account" : "No unsaved draft changes" : save.state === "saving" ? "Saving draft…" : "Unsaved draft changes"}</p>
       {save.state === "error" && <Button type="button" variant="secondary" onClick={() => { void saver.flush().catch(() => {}); }}>Retry draft save</Button>}
       {save.state === "conflict" && <Button type="button" variant="secondary" onClick={() => window.location.reload()}>Reload saved draft</Button>}
     </div>

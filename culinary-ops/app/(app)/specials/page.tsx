@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui";
 import Link from "next/link";
 import { prisma } from "@/lib/db/prisma";
 import { requirePrepUser } from "@/lib/auth/prep-session";
@@ -14,7 +15,7 @@ export default async function SpecialsPage({searchParams}:{searchParams:Promise<
   ]);
   const saved=drafts.find(d=>d.id===id), parsed=specialCostingSchema.safeParse(saved?.payload);
   // Dates cross the client boundary as ISO strings.
-  return <div className="space-y-4"><h1 className="text-2xl font-semibold">Specials costing</h1><p>Build a one-off dish with ingredients and nested recipes. Prices include reviewed edible yields. Save a private costing without adding recipes to the shared catalog. When a special sells, promote it to a real recipe.</p>
-    <nav aria-label="Saved special costings" className="no-print flex flex-wrap gap-3"><Link href="/specials" className="text-blue-600 underline">New costing</Link>{drafts.map(d=><Link key={d.id} href={`/specials?id=${d.id}`} className="text-blue-600 underline">{d.name}</Link>)}</nav>
+  return <div className="space-y-4"><PageHeader title="Specials costing" subtitle="Build a one-off dish with ingredients and nested recipes. Prices include reviewed edible yields. Save a private costing without adding recipes to the shared catalog. When a special sells, promote it to a real recipe."/>
+    <nav aria-label="Saved special costings" className="no-print flex flex-wrap gap-3"><Link href="/specials" className="text-action underline">New costing</Link>{drafts.map(d=><Link key={d.id} href={`/specials?id=${d.id}`} className="text-action underline">{d.name}</Link>)}</nav>
     <SpecialsWorkspace key={saved?.id??"new"} initial={parsed.success?parsed.data:null} savedId={saved?.id} savedRevision={saved?.revision} promoted={saved?.promotedRecipe??null} defaultVenueId={user.homeVenueId??""} items={JSON.parse(JSON.stringify(items))} recipes={JSON.parse(JSON.stringify(recipes))} venues={venues.map(v=>({id:v.id,name:v.name}))}/></div>;
 }

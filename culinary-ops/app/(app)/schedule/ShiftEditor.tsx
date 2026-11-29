@@ -290,7 +290,7 @@ export function ShiftEditor({
           </label>
 
           {error && (
-            <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">
+            <p role="alert" className="rounded-md border border-safety-200 bg-safety-50 px-3 py-2 text-sm text-safety-600">
               {error}
             </p>
           )}
@@ -301,7 +301,7 @@ export function ShiftEditor({
                 type="button"
                 onClick={onClear}
                 disabled={pending}
-                className="text-sm font-medium text-red-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50"
+                className="text-sm font-medium text-safety-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50"
               >
                 Clear shift
               </button>

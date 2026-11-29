@@ -24,11 +24,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   return (
     <div>
       <PageHeader title="Users" subtitle="Team members and their access levels." />
-      {notice && <p role="status" className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{notice}</p>}
-      {error && <p role="alert" className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">{error}</p>}
+      {notice && <p role="status" className="mb-4 rounded-md border border-good-200 bg-good-50 px-4 py-2 text-sm text-good-800">{notice}</p>}
+      {error && <p role="alert" className="mb-4 rounded-md border border-watch-300 bg-watch-50 px-4 py-2 text-sm text-watch-900">{error}</p>}
 
       <details className="mb-5">
-        <summary className="cursor-pointer text-sm font-medium text-blue-600">+ Add user</summary>
+        <summary className="cursor-pointer text-sm font-medium text-action">+ Add user</summary>
         <Card className="mt-2 p-4">
           <form action={createUser} className="space-y-3">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -79,7 +79,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   {u.name}
                   {u.id === me.id && <span className="ml-1 text-xs text-zinc-400">(you)</span>}
                   <details className="mt-1">
-                    <summary className="cursor-pointer text-xs text-blue-600">edit</summary>
+                    <summary className="cursor-pointer text-xs text-action">edit</summary>
                     <form action={updateUser} className="mt-2 space-y-2 rounded-lg bg-zinc-50 p-3">
                       <input type="hidden" name="id" value={u.id} />
                       <Field label="Name">
@@ -119,17 +119,17 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       {u.deactivatedAt ? (
                         <form action={reactivateUser}>
                           <input type="hidden" name="id" value={u.id} />
-                          <ConfirmSubmitButton message={`Let ${u.name} sign in again?`} className="text-xs text-blue-600 hover:underline">Reactivate</ConfirmSubmitButton>
+                          <ConfirmSubmitButton message={`Let ${u.name} sign in again?`} className="text-xs text-action hover:underline">Reactivate</ConfirmSubmitButton>
                         </form>
                       ) : (
                         <form action={deactivateUser}>
                           <input type="hidden" name="id" value={u.id} />
-                          <ConfirmSubmitButton message={`Deactivate ${u.name}? They are signed out right away and can't sign in. Their prep, production and audit history is kept.`} className="text-xs font-medium text-amber-700 hover:underline">Deactivate</ConfirmSubmitButton>
+                          <ConfirmSubmitButton message={`Deactivate ${u.name}? They are signed out right away and can't sign in. Their prep, production and audit history is kept.`} className="text-xs font-medium text-watch-700 hover:underline">Deactivate</ConfirmSubmitButton>
                         </form>
                       )}
                       <form action={deleteUser}>
                         <input type="hidden" name="id" value={u.id} />
-                        <ConfirmSubmitButton message={`Permanently delete ${u.name}? This only works for accounts with no recorded work; otherwise deactivate them.`} className="text-xs text-red-500 hover:underline">Delete</ConfirmSubmitButton>
+                        <ConfirmSubmitButton message={`Permanently delete ${u.name}? This only works for accounts with no recorded work; otherwise deactivate them.`} className="text-xs text-safety-500 hover:underline">Delete</ConfirmSubmitButton>
                       </form>
                     </div>
                   )}

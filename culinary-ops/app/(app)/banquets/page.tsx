@@ -59,7 +59,7 @@ export default async function BanquetsPage() {
             <div className="flex flex-wrap items-center gap-3">
               <LinkButton href={`/banquets/week/${isoDate(printWeekStart)}/shopping-list`}>Shopping list</LinkButton>
               <LinkButton href={`/banquets/week/${isoDate(printWeekStart)}/packet`}>Cook packet</LinkButton>
-              <Link href={`/banquets/week/${isoDate(printWeekStart)}`} className="text-sm text-blue-600 hover:underline">
+              <Link href={`/banquets/week/${isoDate(printWeekStart)}`} className="text-sm text-action hover:underline">
                 Full week prep
               </Link>
             </div>
@@ -69,7 +69,7 @@ export default async function BanquetsPage() {
 
       {canEdit && (
         <details className="mb-5">
-          <summary className="cursor-pointer text-sm font-medium text-blue-600">+ New banquet (from a BEO)</summary>
+          <summary className="cursor-pointer text-sm font-medium text-action">+ New banquet (from a BEO)</summary>
           <Card className="mt-2 p-4">
             {/* Just enough to file the BEO — name + date. The rest (guests, service
                 window, contact, setup, instructions) lives on the banquet itself
@@ -153,11 +153,11 @@ function DaySections({ heading, banquets, className }: { heading: string; banque
                   {group.length > 1 && <span className="ml-2 text-xs font-normal text-zinc-400">{group.length} events</span>}
                 </h3>
                 <div className="flex items-center gap-3">
-                  <Link href={`/banquets/week/${isoDate(startOfUtcWeek(date))}`} className="text-xs font-medium text-blue-600 hover:underline">
+                  <Link href={`/banquets/week/${isoDate(startOfUtcWeek(date))}`} className="text-xs font-medium text-action hover:underline">
                     Week prep - {fmtWeekStart(startOfUtcWeek(date))}
                   </Link>
                   {group.length > 1 && (
-                    <Link href={`/banquets/day/${key}`} className="text-xs font-medium text-blue-600 hover:underline">
+                    <Link href={`/banquets/day/${key}`} className="text-xs font-medium text-action hover:underline">
                       Day prep →
                     </Link>
                   )}

@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Authenticated source documents must bypass public image optimization. */
 "use client";
 import Link from "next/link";
+import { PageHeader } from "@/components/ui";
 import { Upload } from "./Upload";
 import { useRouter } from "next/navigation";
 import {
@@ -708,28 +709,14 @@ export function SmokeRunWorkspace({
         ?.scrollIntoView({ block: "start" });
   }, [run.id]);
   return (
-    <main className="smoking">
+    <div className="smoking">
       <Link href="/smoking">← All smoker runs</Link>
-      <header>
-        <p className="smoke-eyebrow">
-          {run.businessDate.slice(0, 10)} · {run.venue.name}
-        </p>
-        <h1>{run.data.name}</h1>
-        <p>
-          {run.data.smoker} · {run.data.cookName}
-        </p>
-        <p className="smoke-prewrap">{run.data.notes}</p>
-        <div className="smoke-actions">
-          <Link
-            className="smoke-link-button"
-            href={`/smoking/${run.id}/print`}
-            target="_blank"
-          >
-            Print smoke sheets
-          </Link>
-          <span>{run.lots.length} product lots</span>
-        </div>
-      </header>
+      <PageHeader
+        title={run.data.name}
+        context={[run.businessDate.slice(0, 10), run.venue.name, run.data.smoker, run.data.cookName, `${run.lots.length} product lots`]}
+        action={<Link className="smoke-link-button" href={`/smoking/${run.id}/print`} target="_blank">Print smoke sheets</Link>}
+      />
+      {run.data.notes && <p className="smoke-prewrap">{run.data.notes}</p>}
       <details className="smoke-card">
         <summary>Repeat this setup</summary>
         <RunForm venues={choices.venues} cookName={user.name} copyId={run.id} />
@@ -1119,6 +1106,6 @@ export function SmokeRunWorkspace({
         ))}
       </details>
       <ProductOptions />
-    </main>
+    </div>
   );
 }

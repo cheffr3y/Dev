@@ -33,7 +33,7 @@ export function InvoiceDiscard({ documentId, filename, lineRevision, ocrRevision
         {expense?.active && <p>The linked {money(expense.amountCents / 100)} food spending entry will be voided and its day reopened for review.</p>}
         <p className="text-zinc-500">Supplier matches stay available. Saved purchase and accounting history is retained.</p>
       </div>
-      {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="mb-3 text-sm text-safety-600">{error}</p>}
       <div className="flex flex-wrap gap-3"><Button type="button" variant="secondary" disabled={busy} onClick={() => dialog.current?.close()}>Keep working</Button><Button type="button" disabled={busy} onClick={() => void discard()}>{busy ? "Discarding…" : "Discard & upload again"}</Button></div>
     </dialog>
   </div>;

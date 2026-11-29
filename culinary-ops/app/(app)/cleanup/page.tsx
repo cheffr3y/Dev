@@ -283,7 +283,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
         <CardHeader><h3>Old Inventory and Order Guide records ({oldRecords!.total})</h3></CardHeader>
         <div className="space-y-3 p-4 text-sm sm:p-5">
           {query.oldRecords === "cleared" && <p role="status" className="rounded-lg border border-sage-soft bg-pale-sage p-3">Cleared {query.count ?? "the"} old records. Those ingredients can now be deleted or merged.</p>}
-          {query.oldRecords === "changed" && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700">The old records changed after this page loaded, so nothing was cleared. Download the CSV again, then clear.</p>}
+          {query.oldRecords === "changed" && <p role="alert" className="rounded-lg border border-safety-200 bg-safety-50 p-3 text-safety-700">The old records changed after this page loaded, so nothing was cleared. Download the CSV again, then clear.</p>}
           {oldRecords!.total > 0 ? <>
             <p className="text-zinc-600">Left over from the retired Inventory and Order Guide pages: {oldRecords!.inventory} inventory counts, {oldRecords!.guides} order guides with {oldRecords!.lines} lines. They block deleting or merging the ingredients they name. Download them first, then clear. Festival and menu-rollout order guides are separate and are not touched.</p>
             <OldRecordsClear action={clearOldInventoryRecords} inventory={oldRecords!.inventory} guides={oldRecords!.guides} lines={oldRecords!.lines} />

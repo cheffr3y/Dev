@@ -16,8 +16,8 @@ export function HmrProposal({ plan }: { plan: ToGoPlan }) {
 export function HmrPricing({ plan }: { plan: ToGoPlan }) {
   return <div className="space-y-3">
     <p className="text-sm text-zinc-600">Recipe food cost and proposed price use the same selling unit. Price less food cost is before labor, overhead and other expenses.</p>
-    {plan.menuPlan.unpricedNames.length > 0 && <p className="text-xs text-amber-900">Food costs withheld for missing ingredient prices: {plan.menuPlan.unpricedNames.join(", ")}.</p>}
-    {plan.menuPlan.staleNames.length > 0 && <p className="text-xs text-amber-900">Estimated costs include stale prices requiring review: {plan.menuPlan.staleNames.join(", ")}.</p>}
+    {plan.menuPlan.unpricedNames.length > 0 && <p className="text-xs text-watch-900">Food costs withheld for missing ingredient prices: {plan.menuPlan.unpricedNames.join(", ")}.</p>}
+    {plan.menuPlan.staleNames.length > 0 && <p className="text-xs text-watch-900">Estimated costs include stale prices requiring review: {plan.menuPlan.staleNames.join(", ")}.</p>}
     <div className="overflow-x-auto"><table className="atelier-table w-full text-left text-xs"><thead><tr><th>Item / selling unit</th><th>Recipe food cost</th><th>Proposed price</th><th>Food cost %</th><th>Price less food cost</th></tr></thead><tbody>{plan.rows.map(row => <tr key={row.id}>
       <td>{row.name}<span className="block text-zinc-500">per {row.sellingUnit ?? "unit undecided"}</span></td><td>{money(row.foodCost)}</td><td>{row.sellingUnit ? money(row.price) : "—"}</td><td>{pct(row.foodCostPct)}</td><td>{row.foodCost != null && row.price != null ? money(row.price - row.foodCost) : "—"}</td>
     </tr>)}</tbody></table></div>

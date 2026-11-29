@@ -28,6 +28,6 @@ export function VenueSwitcher({ venues, activeId }: { venues: Option[]; activeId
       }}>
       {venues.map(venue => <option key={venue.id} value={venue.id}>{venue.parentName ? `${venue.parentName} › ${venue.name}` : venue.name}</option>)}
     </select>
-    {error && <span role="alert" className="text-amber-700">{error}</span>}
+    {error && <span role="alert" className="text-watch-700">{error}</span>}
   </label>;
 }

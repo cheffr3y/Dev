@@ -83,7 +83,7 @@ export function FoodExpenseForm({ expense, invoice, invoices = [], venues, initi
       {expense && <><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="voided" defaultChecked={expense.voided} /> Void this spending entry</label><label className="block text-sm">Correction / void reason<Input name="reason" maxLength={1000} placeholder="Explain the correction" /></label></>}
       <div className="flex flex-wrap gap-2"><Button type="submit">{busy ? "Saving…" : expense ? "Save food correction" : "Record food spending"}</Button>{onCancel && <Button variant="secondary" type="button" onClick={onCancel}>Cancel</Button>}</div>
     </fieldset>
-    {expense?.invoiceReviewPending && <p className="text-sm text-amber-700">Invoice lines changed. Review the invoice line total before confirming this day.</p>}
+    {expense?.invoiceReviewPending && <p className="text-sm text-watch-700">Invoice lines changed. Review the invoice line total before confirming this day.</p>}
     {message && <p role="status" className="text-sm">{message}</p>}
     <OperatingHistory history={expense?.history} />
   </form>;

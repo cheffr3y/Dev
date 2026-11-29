@@ -31,7 +31,7 @@ export function AccountingWorksheet({ festivalId, revenue, foodCost, initial, ca
 
   const targetMargin = values.targetMarginPct * 100;
   const marginLabel = result.netMarginPct == null ? "—" : `${(result.netMarginPct * 100).toFixed(1)}%`;
-  const profitTone = result.projectedProfit >= 0 ? "text-emerald-700" : "text-red-600";
+  const profitTone = result.projectedProfit >= 0 ? "text-good-700" : "text-safety-600";
 
   return (
     <>
@@ -145,14 +145,14 @@ export function AccountingWorksheet({ festivalId, revenue, foodCost, initial, ca
           </dl>
           <div className="border-t border-hairline bg-zinc-50 p-5 text-sm">
             {result.targetRevenue == null ? (
-              <p className="font-medium text-red-700">Sales fees plus target margin must total less than 100%.</p>
+              <p className="font-medium text-safety-700">Sales fees plus target margin must total less than 100%.</p>
             ) : result.revenueGap != null && result.revenueGap > 0 ? (
               <p>
                 To hit the target, find <strong className="tabular-nums">{money(result.revenueGap)}</strong> more revenue—about a{" "}
                 <strong className="tabular-nums">{(((result.priceMultiplier ?? 1) - 1) * 100).toFixed(1)}%</strong> price lift if volume stays the same.
               </p>
             ) : (
-              <p className="font-medium text-emerald-700">The current forecast clears the target margin.</p>
+              <p className="font-medium text-good-700">The current forecast clears the target margin.</p>
             )}
           </div>
         </Card>

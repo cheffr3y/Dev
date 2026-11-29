@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui";
 import Link from "next/link";
 import { requirePrepUser } from "@/lib/auth/prep-session";
 import { prisma } from "@/lib/db/prisma";
@@ -35,12 +36,8 @@ export default async function SmokingPage({
       ? venues.filter((v) => v.id === user.homeVenueId)
       : venues;
   return (
-    <main className="smoking">
-      <header>
-        <p className="smoke-eyebrow">Operations</p>
-        <h1>Smoking program</h1>
-        <p>Product lots, thermometer photos, checkpoints and yields.</p>
-      </header>
+    <div className="smoking">
+      <PageHeader title="Smoking program" subtitle="Product lots, thermometer photos, checkpoints and yields." />
       <details className="smoke-card">
         <summary>Start a smoker run</summary>
         <RunForm venues={selectable} cookName={user.name} />
@@ -135,6 +132,6 @@ export default async function SmokingPage({
           data: profileSchema.parse(p.data),
         }))}
       />
-    </main>
+    </div>
   );
 }

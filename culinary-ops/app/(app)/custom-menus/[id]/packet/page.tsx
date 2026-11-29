@@ -61,24 +61,24 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
     <div className={`recipe-print recipe-packet mx-auto max-w-[8.5in] ${styles.packet}`}>
       <RecipePrintSettings />
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Link href={`/custom-menus/${id}`} className="text-sm text-blue-600 hover:underline">← {menu.name}</Link>
+        <Link href={`/custom-menus/${id}`} className="text-sm text-action hover:underline">← {menu.name}</Link>
         <div className="flex flex-wrap items-center gap-3">
-          <Link href={otherCopy.href} className="text-sm text-blue-600 hover:underline">{otherCopy.label}</Link>
+          <Link href={otherCopy.href} className="text-sm text-action hover:underline">{otherCopy.label}</Link>
           <PrintButton label="Print / Save as PDF" autoPrint={first(query.print) === "1"} />
         </div>
       </div>
-      {plan.issueCount > 0 && <p className="no-print mb-4 border-l-2 border-amber-600 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+      {plan.issueCount > 0 && <p className="no-print mb-4 border-l-2 border-watch-600 bg-watch-50 px-3 py-2 text-sm text-watch-950">
         {plan.issueCount} {plan.issueCount === 1 ? "dish has" : "dishes have"} no usable quantity and {plan.issueCount === 1 ? "is" : "are"} left out of the recipes and pull list. Fix {plan.issueCount === 1 ? "it" : "them"} on the menu before sending.
       </p>}
 
       {(() => {
         const missing = allergenRows.filter(({ keys }) => !keys?.length).map(({ row }) => row.title);
-        return missing.length > 0 && <p className="no-print mb-4 border-l-2 border-amber-600 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+        return missing.length > 0 && <p className="no-print mb-4 border-l-2 border-watch-600 bg-watch-50 px-3 py-2 text-sm text-watch-950">
           No allergens recorded for {missing.join(", ")}. The menu will print &ldquo;Allergens not recorded — ask the kitchen&rdquo; for {missing.length === 1 ? "it" : "them"}. Tag the recipe or ingredient before sending to the client.
         </p>;
       })()}
 
-      {(labelReview || dietUnknown.length > 0) && <div className="no-print mb-4 space-y-1 border-l-2 border-amber-600 bg-amber-50 px-3 py-2 text-sm text-amber-950" role="status" aria-label="Before you print">
+      {(labelReview || dietUnknown.length > 0) && <div className="no-print mb-4 space-y-1 border-l-2 border-watch-600 bg-watch-50 px-3 py-2 text-sm text-watch-950" role="status" aria-label="Before you print">
         <p className="font-semibold">Before you print or send this menu</p>
         {labelReview && <p>Allergen labels not checked: {labelReview} Check them on <Link href="/cleanup#allergens" className="underline">Cleanup</Link> before the allergen lines go to a client.</p>}
         {dietUnknown.length > 0 && <p>Vegan / vegetarian not recorded for {dietUnknown.join(", ")}. {dietUnknown.length === 1 ? "It prints" : "They print"} with no diet mark. Tag the ingredients if a guest needs to know.</p>}
@@ -115,11 +115,11 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
           <Metric label="Price per guest" value={money(menu.pricePerGuest)} detail={plan.revenue != null ? `${money(plan.revenue)} total` : "Cost-only menu"} />
           <Metric label="Food cost %" value={pct(plan.fcp)} detail={plan.costComplete || !menu.pricePerGuest ? `${pct(menu.targetFcp)} target${plan.overTarget ? " · over" : ""}` : "Shown once every dish is fully costed"} />
         </dl>
-        {(plan.priceGaps.unpriced.length > 0 || plan.priceGaps.stale.length > 0) && <p className="mt-3 border-l-2 border-amber-600 bg-amber-50 px-2 py-1.5 text-xs text-amber-950">
+        {(plan.priceGaps.unpriced.length > 0 || plan.priceGaps.stale.length > 0) && <p className="mt-3 border-l-2 border-watch-600 bg-watch-50 px-2 py-1.5 text-xs text-watch-950">
           <strong>Cost review needed:</strong>{" "}
           {[plan.priceGaps.unpriced.length > 0 && `no price for ${plan.priceGaps.unpriced.join(", ")}`, plan.priceGaps.stale.length > 0 && `stale price for ${plan.priceGaps.stale.join(", ")}`].filter(Boolean).join("; ")}. Food cost may be understated.
         </p>}
-        {(plan.priceGaps.unreviewed.length > 0 || plan.priceGaps.reviewStale.length > 0) && <p className="mt-2 border-l-2 border-amber-600 bg-amber-50 px-2 py-1.5 text-xs text-amber-950">
+        {(plan.priceGaps.unreviewed.length > 0 || plan.priceGaps.reviewStale.length > 0) && <p className="mt-2 border-l-2 border-watch-600 bg-watch-50 px-2 py-1.5 text-xs text-watch-950">
           <strong>Allergen review needed:</strong> {allergenReviewText(plan.priceGaps)} Check these against the product label before the allergen grid goes to a client.
         </p>}
         <div className={styles.tableWrap}>
@@ -132,10 +132,10 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
               <tr><th scope="rowgroup" colSpan={6} className="bg-zinc-100">{section.name}</th></tr>
               {section.rows.map((row) => <tr key={row.id}>
                 <th scope="row">{row.title}{(row.menuTitle || row.kind === "item") && <span className="block text-xs font-normal text-zinc-600">{row.kind === "item" ? `Raw ingredient${row.menuTitle ? ` · ${row.recipeName}` : ""}` : row.recipeName}</span>}
-                  {row.issue && <span className="block text-xs font-normal text-amber-800">{ISSUE_TEXT[row.issue]}</span>}</th>
+                  {row.issue && <span className="block text-xs font-normal text-watch-800">{ISSUE_TEXT[row.issue]}</span>}</th>
                 <td className="text-xs">{describeQuantity(row, menu.guestCount, num)}</td>
                 <td className={styles.number}>{row.issue ? "—" : row.kind === "item" ? "Purchased" : `${num(row.batches)} × ${num(row.yieldQty)} ${unitLabel(row.yieldUnit)}`}</td>
-                <td className={styles.number}>{money(row.cost)}{row.cost != null && !row.costComplete && <span className="block text-xs text-amber-800">Estimate</span>}</td>
+                <td className={styles.number}>{money(row.cost)}{row.cost != null && !row.costComplete && <span className="block text-xs text-watch-800">Estimate</span>}</td>
                 <td className={styles.number}>{money(row.costPerGuest)}</td>
                 <td className={styles.number}>{pct(row.cost != null && plan.totalCost > 0 ? (row.cost / plan.totalCost) * 100 : null)}</td>
               </tr>)}

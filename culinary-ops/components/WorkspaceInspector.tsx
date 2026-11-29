@@ -90,7 +90,7 @@ export function WorkspaceInspector({ children }: { children: ReactNode }) {
         <div><p className="text-xs text-zinc-500">{target.kind === "item" ? "Ingredient inspector" : "Recipe inspector"}</p><h2 id="inspector-title" className="font-semibold">{data?.kind === "recipe" ? data.recipe.name : data?.kind === "item" ? data.item.name : "Inspect record"}</h2></div>
         <div className="flex gap-2">{stack.length > 1 && <Button variant="secondary" onClick={() => requestClose(true)}>Back</Button>}<Button variant="secondary" onClick={() => requestClose()}>Close inspector</Button></div>
       </div>
-      {closeError && <div className="border-b border-red-500 p-4 text-sm"><p role="alert">{closeError}</p><button className="mt-2 text-red-600 underline" onClick={close}>Discard unsaved edits and close</button></div>}
+      {closeError && <div className="border-b border-safety-500 p-4 text-sm"><p role="alert">{closeError}</p><button className="mt-2 text-safety-600 underline" onClick={close}>Discard unsaved edits and close</button></div>}
       <div className="space-y-5 p-5">
         {error ? <div role="alert"><p>{error}</p><Button onClick={() => setRevision(value => value + 1)}>Retry</Button></div> : !data ? <p role="status">Loading record…</p> : data.kind === "item" ? <>
           <p className="text-sm text-zinc-500">{data.item.category} · Shared ingredient. Price is per cost unit; pack size is descriptive.</p><AllergenBadges allergens={data.item.allergens} />
@@ -98,7 +98,7 @@ export function WorkspaceInspector({ children }: { children: ReactNode }) {
         </> : <>
           {data.costComplete
             ? <p className="text-sm text-zinc-500">Standard batch cost <strong className="tabular-nums">{money(data.totalCost, 5)}</strong> · <span className="tabular-nums">{money(data.totalCost / data.recipe.yieldQty, 5)} / {data.recipe.yieldUnit}</span></p>
-            : <p className="text-sm text-amber-700">Cost incomplete: {data.costBlockers.join("; ").toLowerCase()}. Open the full recipe to review.</p>}
+            : <p className="text-sm text-watch-700">Cost incomplete: {data.costBlockers.join("; ").toLowerCase()}. Open the full recipe to review.</p>}
           {data.canEdit ? <div key={data.recipe.id} data-edit-grid className="grid grid-cols-2 gap-4 rounded border border-hairline p-3"><div><p className="text-xs text-zinc-500">Standard yield quantity</p><InlineCell entity="recipe" id={data.recipe.id} field="yieldQty" value={data.recipe.yieldQty} label="Standard yield quantity" onSaved={afterSaved} /></div><div><p className="text-xs text-zinc-500">Standard yield unit</p><InlineCell entity="recipe" id={data.recipe.id} field="yieldUnit" value={data.recipe.yieldUnit} label="Standard yield unit" onSaved={afterSaved} /></div><p className="col-span-2 text-xs text-zinc-500">Updates the shared recipe and its cost per yield unit. Ingredient quantities stay as entered.</p></div> : <p>Yield: {num(data.recipe.yieldQty)} {data.recipe.yieldUnit}</p>}
           <div className="inspector-dossier"><RecipeDossier recipe={data.recipe} scale={1} allergenKeys={data.allergenKeys} lines={[
             ...data.recipe.items.map(line => ({ ...line, name: line.item.name, category: line.item.category, reference: { kind: "item" as const, id: line.item.id } })),
@@ -106,7 +106,7 @@ export function WorkspaceInspector({ children }: { children: ReactNode }) {
           ]} /></div>
           <p className="text-xs text-zinc-500">Select an ingredient or sub-recipe in the card to inspect it here.</p>
         </>}
-        {data && <Link href={`/${data.kind === "recipe" ? "recipes" : "items"}/${target.id}`} target="_blank" rel="noreferrer" className="inline-block text-sm text-blue-600 underline">Open full details in a new tab ↗</Link>}
+        {data && <Link href={`/${data.kind === "recipe" ? "recipes" : "items"}/${target.id}`} target="_blank" rel="noreferrer" className="inline-block text-sm text-action underline">Open full details in a new tab ↗</Link>}
       </div>
     </dialog>}
   </InspectorContext.Provider>;

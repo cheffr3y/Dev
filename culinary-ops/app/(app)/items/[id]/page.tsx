@@ -30,18 +30,18 @@ export default async function IngredientPage({ params }: { params: Promise<{ id:
   if (!item) notFound();
   const duplicates = duplicateIngredientGroups(items).find(group => group.some(candidate => candidate.id === id))?.filter(candidate => candidate.id !== id) ?? [];
   return <div className="space-y-6">
-    <Link href="/items" className="text-sm text-blue-600 hover:underline">← Ingredients</Link>
+    <Link href="/items" className="text-sm text-action hover:underline">← Ingredients</Link>
     <PageHeader title={item.name} subtitle={`${item.category} · ${item.vendor?.name ?? "No vendor"} · ${money(item.unitCost, 5)} / ${item.unit}`}
       action={canEdit ? <LinkButton href={`/cleanup?source=${id}#compare`}>Replace / consolidate</LinkButton> : undefined} />
-    {duplicates.length > 0 && <Card className="border-amber-300 bg-amber-50 p-4"><p className="font-medium">Possible duplicates</p><div className="mt-2 flex flex-wrap gap-3">{duplicates.map(candidate => <Link key={candidate.id} href={canEdit ? `/items/merge?source=${id}&target=${candidate.id}` : `/items/${candidate.id}`} className="text-sm text-blue-600 underline">Compare {candidate.name}</Link>)}</div></Card>}
+    {duplicates.length > 0 && <Card className="border-watch-300 bg-watch-50 p-4"><p className="font-medium">Possible duplicates</p><div className="mt-2 flex flex-wrap gap-3">{duplicates.map(candidate => <Link key={candidate.id} href={canEdit ? `/items/merge?source=${id}&target=${candidate.id}` : `/items/${candidate.id}`} className="text-sm text-action underline">Compare {candidate.name}</Link>)}</div></Card>}
     <Card><CardHeader>Ingredient details</CardHeader>{canEdit ? <form id="ingredientForm" action={updateItem} className="space-y-5 p-5"><input type="hidden" name="id" value={item.id} /><IngredientFields item={item} vendors={vendors} /><Button type="submit">Save</Button></form> : <div className="p-5"><AllergenBadges allergens={item.allergens} /><p className="mt-3 text-sm text-zinc-500">Item # {item.sku ?? "—"} · GCODE {item.gcode ?? "—"} · Pack {item.packSize ?? "—"}</p></div>}</Card>
     <IngredientMeasurements item={item} canEdit={canEdit} />
     {canEdit && <IngredientPriceHistory itemId={item.id} unit={item.unit} />}
     <div className="grid gap-5 lg:grid-cols-2">
-      <Card><CardHeader>Recipes using this ingredient ({item.recipeItems.length})</CardHeader>{item.recipeItems.length ? <ul className="divide-y divide-hairline">{item.recipeItems.map(line => <li key={line.id} className="flex justify-between gap-4 p-4 text-sm"><Link href={`/recipes/${line.recipe.id}`} className="text-blue-600 hover:underline">{line.recipe.name}</Link><span className="font-mono">{num(line.quantity)} {line.unit}</span></li>)}</ul> : <p className="p-5 text-sm text-zinc-500">No current recipe uses.</p>}</Card>
+      <Card><CardHeader>Recipes using this ingredient ({item.recipeItems.length})</CardHeader>{item.recipeItems.length ? <ul className="divide-y divide-hairline">{item.recipeItems.map(line => <li key={line.id} className="flex justify-between gap-4 p-4 text-sm"><Link href={`/recipes/${line.recipe.id}`} className="text-action hover:underline">{line.recipe.name}</Link><span className="font-mono">{num(line.quantity)} {line.unit}</span></li>)}</ul> : <p className="p-5 text-sm text-zinc-500">No current recipe uses.</p>}</Card>
       <Card><CardHeader>Other usage</CardHeader><div className="space-y-3 p-5 text-sm">
         <p>Custom menus: {item.customMenuItems.length} · Purchase counts: {item._count.purchaseCountLines} · Festival counts: {item.festivalOnHand.length}</p>
-        {item.customMenuItems.map(line => <Link className="block text-blue-600 hover:underline" href={`/custom-menus/${line.customMenu.id}`} key={line.id}>{line.customMenu.name}</Link>)}
+        {item.customMenuItems.map(line => <Link className="block text-action hover:underline" href={`/custom-menus/${line.customMenu.id}`} key={line.id}>{line.customMenu.name}</Link>)}
         {item._count.inventoryItems + item._count.orderGuideLines > 0 && <p className="text-zinc-500">Old records from the retired Inventory and Order Guide pages: {item._count.inventoryItems + item._count.orderGuideLines}. They block deleting or merging this ingredient. An admin can download and clear them on Cleanup.</p>}
         {item.festivalOnHand.map(line => <p key={line.id}>{line.festival.name}: {num(line.quantity)} {line.unit}</p>)}
       </div></Card>

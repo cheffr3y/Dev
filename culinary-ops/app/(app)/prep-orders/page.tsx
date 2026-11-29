@@ -90,7 +90,7 @@ export default async function DailyPrep({
         )}
         {user.role === "ADMIN" && (
           <Link
-            className="text-blue-700"
+            className="text-action-strong"
             href={`/prep-orders/closeout?date=${day}`}
           >
             Open daily worksheet →
@@ -127,7 +127,7 @@ export default async function DailyPrep({
                 <div key={row.id} className="py-3">
                   <div className="flex flex-wrap justify-between gap-2">
                     <Link
-                      className="text-blue-700"
+                      className="text-action-strong"
                       href={`/prep-orders/${row.prepOrderId}`}
                     >
                       {row.venueName}
@@ -153,9 +153,9 @@ export default async function DailyPrep({
       <details className="workday-prep-tools no-print mt-6">
         <summary className="cursor-pointer text-sm text-zinc-500">Project logs & history</summary>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3 text-sm">
-          <Link href={`/prep-orders/closeout/scan?date=${day}`} className="text-blue-600 underline">Start / finish a production project</Link>
-          {user.role === "ADMIN" && <Link href={`/prep-orders/jobs?date=${day}`} className="text-blue-600 underline">Review project logs</Link>}
-          <Link href="/prep-orders/history" className="text-blue-600 underline">Past orders</Link>
+          <Link href={`/prep-orders/closeout/scan?date=${day}`} className="text-action underline">Start / finish a production project</Link>
+          {user.role === "ADMIN" && <Link href={`/prep-orders/jobs?date=${day}`} className="text-action underline">Review project logs</Link>}
+          <Link href="/prep-orders/history" className="text-action underline">Past orders</Link>
         </div>
       </details>
       {packets.length > 1 && (

@@ -26,22 +26,22 @@ export function PriceIntegrityNotice({
   return (
     <div
       className={`rounded-lg border px-4 py-2.5 text-sm ${
-        hasMissing ? "border-red-300 bg-red-50 text-red-900" : "border-amber-300 bg-amber-50 text-amber-900"
+        hasMissing ? "border-safety-300 bg-safety-50 text-safety-900" : "border-watch-300 bg-watch-50 text-watch-900"
       } ${className ?? ""}`}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-semibold">Price check</span>
         {hasMissing && (
-          <span className="font-medium text-red-700">
+          <span className="font-medium text-safety-700">
             ⚠ {unpriced.length} missing a price{" "}
-            <span className="font-normal text-red-600">· food cost understated</span>
+            <span className="font-normal text-safety-600">· food cost understated</span>
           </span>
         )}
         {stale.length > 0 && (
-          <span className="font-medium text-amber-800">⌛ {stale.length} not re-costed recently</span>
+          <span className="font-medium text-watch-800">⌛ {stale.length} not re-costed recently</span>
         )}
         {review > 0 && (
-          <span className="font-medium text-amber-800">{review} allergen review{review === 1 ? "" : "s"} due</span>
+          <span className="font-medium text-watch-800">{review} allergen review{review === 1 ? "" : "s"} due</span>
         )}
         <Link
           href={hasMissing ? "/items?flag=missing" : "/items?flag=stale"}
@@ -55,22 +55,22 @@ export function PriceIntegrityNotice({
         <div className="mt-1 space-y-1 text-xs">
           {hasMissing && (
             <p>
-              <span className="font-semibold text-red-700">No price:</span> {unpriced.join(", ")}.
+              <span className="font-semibold text-safety-700">No price:</span> {unpriced.join(", ")}.
             </p>
           )}
           {stale.length > 0 && (
             <p>
-              <span className="font-semibold text-amber-800">Stale:</span> {stale.join(", ")}.
+              <span className="font-semibold text-watch-800">Stale:</span> {stale.join(", ")}.
             </p>
           )}
           {unreviewed.length > 0 && (
             <p>
-              <span className="font-semibold text-amber-800">Allergens never reviewed:</span> {shortList(unreviewed)}.
+              <span className="font-semibold text-watch-800">Allergens never reviewed:</span> {shortList(unreviewed)}.
             </p>
           )}
           {reviewStale.length > 0 && (
             <p>
-              <span className="font-semibold text-amber-800">Allergens not reviewed in 6 months:</span> {shortList(reviewStale)}.
+              <span className="font-semibold text-watch-800">Allergens not reviewed in 6 months:</span> {shortList(reviewStale)}.
             </p>
           )}
           {review > 0 && <Link href="/cleanup" className="underline">Review allergens</Link>}

@@ -108,7 +108,7 @@ export function MethodEditor({ initialSteps }: { initialSteps: string[] }) {
               onClick={() => remove(step.id)}
               title="Delete step"
               aria-label={`Delete step ${i + 1}`}
-              className="recipe-method-controls shrink-0 rounded-sm p-2 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600"
+              className="recipe-method-controls shrink-0 rounded-sm p-2 text-zinc-400 transition-colors hover:bg-safety-50 hover:text-safety-600"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-4 w-4">
                 <path d="M6 7h12M9 7V5h6v2m-1 0v12H8V7m2 3v6m4-6v6" strokeLinecap="round" strokeLinejoin="round" />

@@ -30,7 +30,7 @@ export default async function EventsPage() {
 
       {canEdit && (
         <details className="mb-5">
-          <summary className="cursor-pointer text-sm font-medium text-blue-600">+ New event</summary>
+          <summary className="cursor-pointer text-sm font-medium text-action">+ New event</summary>
           <Card className="mt-2 p-4">
             <form action={createEvent} className="space-y-3">
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3">

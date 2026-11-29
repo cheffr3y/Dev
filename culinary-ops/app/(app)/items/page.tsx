@@ -25,7 +25,7 @@ function DeleteIngredient({ id, disabled = false }: { id: string; disabled?: boo
   return (
     <form action={deleteItem}>
       <input type="hidden" name="id" value={id} />
-      <ConfirmSubmitButton message="Permanently delete this ingredient? Only ingredients with no usage can be deleted." disabled={disabled} className="text-xs text-red-500 hover:underline disabled:cursor-not-allowed disabled:text-zinc-300" title="Only ingredients with no usage can be deleted">Delete</ConfirmSubmitButton>
+      <ConfirmSubmitButton message="Permanently delete this ingredient? Only ingredients with no usage can be deleted." disabled={disabled} className="text-xs text-safety-500 hover:underline disabled:cursor-not-allowed disabled:text-zinc-300" title="Only ingredients with no usage can be deleted">Delete</ConfirmSubmitButton>
     </form>
   );
 }
@@ -133,18 +133,18 @@ export default async function ItemsPage({
           <p aria-live="polite" className="text-zinc-600">
             {rows.length ? `Showing ${start + 1}–${start + rows.length} of ${visible.length} ingredients` : items.length ? "No ingredients match your filters." : "No ingredients yet."}
           </p>
-          {(category || flag || q) && <Link href="/items" className="text-blue-600 underline">Reset filters</Link>}
-          {canEdit && <Link href="/invoices" className="text-blue-600 underline">Invoices</Link>}
+          {(category || flag || q) && <Link href="/items" className="text-action underline">Reset filters</Link>}
+          {canEdit && <Link href="/invoices" className="text-action underline">Invoices</Link>}
         </div>
         {(missingCount > 0 || staleCount > 0) && (
           <p className="text-xs text-zinc-600">Catalog price coverage: {missingCount} missing · {staleCount} stale ({PRICE_STALE_DAYS}+ days) · <Link href="/cleanup" className="font-medium text-gold underline">Cleanup</Link></p>
         )}
-        {flag === "integrity" && <p className="text-sm text-amber-700">Showing in-use ingredients with missing costs, units, or vendors.</p>}
+        {flag === "integrity" && <p className="text-sm text-watch-700">Showing in-use ingredients with missing costs, units, or vendors.</p>}
       </Card>
 
       {canEdit && (
         <details className="mb-5">
-          <summary className="cursor-pointer text-sm font-medium text-blue-600">+ Add ingredient</summary>
+          <summary className="cursor-pointer text-sm font-medium text-action">+ Add ingredient</summary>
           <Card className="mt-2 p-4">
             <form action={createItem} className="space-y-3">
               <IngredientFields vendors={vendors} />
@@ -183,11 +183,11 @@ export default async function ItemsPage({
               <tr key={item.id} className="align-top">
                 <td className="px-4 py-2.5 font-medium text-zinc-800">
                   <InspectorLink kind="item" id={item.id}>{item.name}</InspectorLink>
-                  <Link href={`/items/${item.id}`} className="mt-1 block text-xs text-blue-600 hover:underline">{canEdit ? "edit / usage" : "view usage"}</Link>
-                  {duplicateIds.has(item.id) && <span className="mt-1 block text-xs text-amber-700">Possible duplicate</span>}
+                  <Link href={`/items/${item.id}`} className="mt-1 block text-xs text-action hover:underline">{canEdit ? "edit / usage" : "view usage"}</Link>
+                  {duplicateIds.has(item.id) && <span className="mt-1 block text-xs text-watch-700">Possible duplicate</span>}
                 </td>
                 <td className="px-4 py-2.5 text-zinc-600">{canEdit ? <CatalogCell item={item} field="unit" vendors={vendors} /> : item.unit}</td>
-                <td className={`px-4 py-2.5 text-right ${freshness.unpriced ? "text-red-600" : "text-zinc-800"}`}>
+                <td className={`px-4 py-2.5 text-right ${freshness.unpriced ? "text-safety-600" : "text-zinc-800"}`}>
                   {canEdit ? <CatalogCell item={item} field="unitCost" vendors={vendors} trend={trends[item.id]} /> : freshness.unpriced ? "—" : <>{unitMoney(item.unitCost)}<PriceTrend trend={trends[item.id]} /></>}
                 </td>
                 <td className="px-4 py-2.5 text-xs">
@@ -205,7 +205,7 @@ export default async function ItemsPage({
                 <td className="px-4 py-2.5 font-mono text-xs text-zinc-600">{canEdit ? <CatalogCell item={item} field="sku" vendors={vendors} /> : item.sku ?? "—"}</td>
                 <td className="px-4 py-2.5 font-mono text-xs text-zinc-700">{canEdit ? <CatalogCell item={item} field="gcode" vendors={vendors} /> : item.gcode ?? "—"}</td>
                 <td className="px-4 py-2.5 text-zinc-600">{canEdit ? <CatalogCell item={item} field="packSize" vendors={vendors} /> : item.packSize ?? "—"}</td>
-                <td className="px-4 py-2.5"><Link href={`/items/${item.id}`} className="text-blue-600 hover:underline">{item._count.recipeItems}</Link></td>
+                <td className="px-4 py-2.5"><Link href={`/items/${item.id}`} className="text-action hover:underline">{item._count.recipeItems}</Link></td>
                 {canEdit && (
                   <td className="px-4 py-2.5 text-right">
                     <DeleteIngredient id={item.id} disabled={Object.values(item._count).some(count => count > 0)} />
@@ -222,7 +222,7 @@ export default async function ItemsPage({
             <li key={item.id}>
               <Card className="min-w-0 space-y-2 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-x-3">
-                  <InspectorLink kind="item" id={item.id} className="min-w-0 break-words py-3 font-semibold text-blue-600 hover:underline">{item.name}</InspectorLink>
+                  <InspectorLink kind="item" id={item.id} className="min-w-0 break-words py-3 font-semibold text-action hover:underline">{item.name}</InspectorLink>
                   {freshness.unpriced ? <Badge color="red">No price</Badge> : (
                     <span className="tabular-nums text-sm font-medium">{unitMoney(item.unitCost)} / {item.unit}</span>
                   )}

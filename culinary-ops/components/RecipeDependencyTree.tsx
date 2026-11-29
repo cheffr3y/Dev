@@ -37,18 +37,18 @@ export function RecipeDependencyTree({ rootId, recipes, consumers, asOf }: {
           <button type="button" className="rounded border border-hairline px-3 py-2 text-sm" onClick={() => { setQuantity(String(root.yieldQty)); setUnit(root.yieldUnit); }}>Reset to standard yield</button>
         </form>}
         {!workspace && <p className="text-xs text-zinc-500">Preview only; saved recipes and orders are unchanged. Guest counts require a defined portion yield. Weight and volume yields use compatible quantities.</p>}
-        {!validQuantity && <p role="alert" className="text-sm text-red-600">Enter a quantity greater than 0 and at most 100,000,000.</p>}
+        {!validQuantity && <p role="alert" className="text-sm text-safety-600">Enter a quantity greater than 0 and at most 100,000,000.</p>}
         <p role="status" className="text-sm"><strong>Preview cost estimate: <span className="tabular-nums" data-testid="dependency-total-cost">{estimatedMoney(plan.root.cost)}</span></strong> · <span className="tabular-nums">{plan.root.batches === null ? "Unknown scale" : `${preciseNum(plan.root.batches)}× standard batch`}</span></p>
-        {!workspace && plan.stale && <p className="text-sm text-amber-700">Stale source prices are present. Cost estimates and shares need current supplier prices.</p>}
-        {!plan.complete && <p className="rounded border border-amber-500 p-3 text-sm text-amber-700">Needs review: some costs or quantities are unknown. Known rows remain visible; totals are incomplete and affected cost shares are omitted.</p>}
-        {plan.truncated && <p role="alert" className="text-sm text-amber-700">Large or deeply nested build: this preview is limited to 500 entries and 32 recipe levels. Demand totals below are partial.</p>}
+        {!workspace && plan.stale && <p className="text-sm text-watch-700">Stale source prices are present. Cost estimates and shares need current supplier prices.</p>}
+        {!plan.complete && <p className="rounded border border-watch-500 p-3 text-sm text-watch-700">Needs review: some costs or quantities are unknown. Known rows remain visible; totals are incomplete and affected cost shares are omitted.</p>}
+        {plan.truncated && <p role="alert" className="text-sm text-watch-700">Large or deeply nested build: this preview is limited to 500 entries and 32 recipe levels. Demand totals below are partial.</p>}
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Inputs feeding this recipe</h3><button type="button" className="no-print text-sm underline" onClick={() => setExpanded(value => !value)}>{expanded ? "Collapse branches" : "Expand all branches"}</button></div>
         <ul className="min-w-0"><InputBranch key={`${expanded}`} node={plan.root} expanded={expanded} root /></ul>
         <div className="grid min-w-0 gap-5 xl:grid-cols-2"><DemandTotals title="Total raw ingredient demand" rows={plan.ingredients} partial={!plan.complete} /><DemandTotals title="Total sub-recipe demand" rows={plan.subRecipes} partial={!plan.complete} /></div>
         <p className="text-xs text-zinc-500">Sub-recipe costs include their nested inputs. Do not add costs across tiers.</p>
         <div className="border-t border-hairline pt-4"><h3 className="font-semibold">Where this recipe is used</h3><p className="mt-1 text-xs text-zinc-500">Saved parent builds, menu plans and banquet orders, including indirect uses. Statuses distinguish current and historical plans. These saved uses do not change when preview quantities change.</p>
           {!consumers.branches.length ? <p className="mt-3 text-sm text-zinc-500">No parent recipes, menus or banquets currently reference this recipe.</p> : <ul className="mt-3 min-w-0"><ConsumerBranches branches={consumers.branches} /></ul>}
-          {consumers.truncated && <p className="text-sm text-amber-700">Consumer tree limited to 300 entries and 32 recipe levels. Open a parent recipe to continue exploring.</p>}
+          {consumers.truncated && <p className="text-sm text-watch-700">Consumer tree limited to 300 entries and 32 recipe levels. Open a parent recipe to continue exploring.</p>}
         </div>
       </div>
     </section>
@@ -60,7 +60,7 @@ function InputBranch({ node, expanded, root = false }: { node: DependencyBranch;
   const body = <>
     <p className="mt-1 text-xs tabular-nums">{estimatedMoney(node.cost)} estimated cost{node.kind === "recipe" && ` · ${node.batches === null ? "Unknown" : preciseNum(node.batches)}× batch`}{!root && ` · ${node.share === null ? "Share unavailable" : `${preciseNum(node.share)}% of parent cost`}`}</p>
     <p className="mt-1 text-xs text-zinc-500">Allergens: {allergenLabels(node.allergens) || "No recorded tags"}{node.inherited.length > 0 && ` · Inherited: ${allergenLabels(node.inherited)}`}</p>
-    {node.issues.map(issue => <p key={issue} className="mt-1 text-xs text-amber-700">{issue}</p>)}
+    {node.issues.map(issue => <p key={issue} className="mt-1 text-xs text-watch-700">{issue}</p>)}
     {node.children.length > 0 && <ul className="mt-2 min-w-0 border-l border-hairline pl-3 sm:pl-4">{node.children.map(child => <InputBranch key={child.key} node={child} expanded={expanded} />)}</ul>}
   </>;
   return <li className="min-w-0 break-words py-2" data-dependency-id={node.id}>

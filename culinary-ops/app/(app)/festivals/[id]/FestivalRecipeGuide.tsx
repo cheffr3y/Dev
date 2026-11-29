@@ -107,7 +107,7 @@ export function FestivalRecipeGuide({ festival, byId, rowById, inPacket = false 
       <p className="text-sm font-medium text-zinc-600">No scaled recipes yet.</p>
       <p className="mt-1 text-sm text-zinc-400">
         Link recipes to menu items on the{" "}
-        <Link href={`/festivals/${festival.id}/menu`} className="text-blue-600 hover:underline">
+        <Link href={`/festivals/${festival.id}/menu`} className="text-action hover:underline">
           Menu &amp; Forecast
         </Link>{" "}
         page and they&apos;ll print here.
@@ -137,13 +137,13 @@ export function FestivalRecipeGuide({ festival, byId, rowById, inPacket = false 
           </p>
 
           {unlinked.length > 0 && (
-            <div className="mt-4 border border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-800">
+            <div className="mt-4 border border-watch-300 bg-watch-50 px-4 py-2 text-xs text-watch-800">
               Forecast-only (no recipe linked, not in this guide): {unlinked.map((mi) => mi.name).join(", ")}.
             </div>
           )}
 
           {entries.some((e) => e.unscaled) && (
-            <div className="mt-3 border-2 border-amber-600 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900">
+            <div className="mt-3 border-2 border-watch-600 bg-watch-50 px-4 py-2 text-sm font-semibold text-watch-900">
               Some recipes have no usable yield and are shown as base batches. Verify those quantities by hand.
             </div>
           )}

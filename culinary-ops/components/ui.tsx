@@ -5,28 +5,45 @@ export function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
 }
 
+// Roadmap 5.3: one page header for every screen. Title; a context line (venue · date · status);
+// one primary action; anything else goes in the "More" menu. Older pages pass only a subtitle.
+export type PageMenuItem = { label: string; href: string; external?: boolean };
 export function PageHeader({
   title,
   subtitle,
+  context,
   action,
+  more,
 }: {
   title: string;
   subtitle?: string;
+  context?: Array<string | null | undefined | false>;
   action?: ReactNode;
+  more?: PageMenuItem[];
 }) {
+  const line = (context ?? []).filter(Boolean).join(" · ");
   return (
     <div className="workday-page-header mb-6 flex flex-wrap items-center justify-between gap-4">
-      <div>
+      <div className="min-w-0">
         <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.015em] text-ink">
           {title}
         </h1>
+        {line && <p className="mt-1 text-sm font-medium text-zinc-600" aria-label="Context">{line}</p>}
         {subtitle && (
           <p className="mt-1 text-sm text-zinc-500">
             {subtitle}
           </p>
         )}
       </div>
-      {action}
+      {(action || more?.length) && <div className="no-print flex flex-wrap items-center gap-2">
+        {action}
+        {more && more.length > 0 && <details className="relative">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center rounded-md border border-hairline bg-canvas px-3 text-sm text-ink hover:border-zinc-400" aria-label="More actions">More ▾</summary>
+          <ul className="absolute right-0 z-30 mt-1 min-w-48 rounded-md border border-hairline bg-canvas p-1 shadow-lg">
+            {more.map(item => <li key={item.href}><Link href={item.href} target={item.external ? "_blank" : undefined} className="block rounded px-3 py-2 text-sm text-ink hover:bg-stone">{item.label}</Link></li>)}
+          </ul>
+        </details>}
+      </div>}
     </div>
   );
 }
@@ -73,7 +90,7 @@ export function CardHeader({ children }: { children: ReactNode }) {
 const buttonStyles = {
   primary: "rounded-md border border-transparent bg-primary text-white hover:bg-primary/90",
   secondary: "rounded-md border border-hairline bg-canvas text-ink hover:border-zinc-400",
-  danger: "rounded-md border border-red-200 bg-red-50 text-red-600 hover:border-red-600",
+  danger: "rounded-md border border-safety-200 bg-safety-50 text-safety-600 hover:border-safety-600",
   gold: "rounded-md border border-transparent bg-primary text-white hover:bg-primary/90",
 };
 
@@ -159,10 +176,10 @@ export function Select(props: ComponentProps<"select">) {
 
 const badgeStyles = {
   gray: "border-hairline bg-zinc-50 text-zinc-600",
-  green: "border-emerald-600/30 bg-emerald-100 text-emerald-700",
-  red: "border-red-200 bg-red-50 text-red-600",
-  amber: "border-amber-300 bg-amber-50 text-amber-700",
-  blue: "border-blue-600/25 bg-blue-100 text-blue-600",
+  green: "border-good-600/30 bg-good-100 text-good-700",
+  red: "border-safety-200 bg-safety-50 text-safety-600",
+  amber: "border-watch-300 bg-watch-50 text-watch-700",
+  blue: "border-action/25 bg-action-soft text-action",
 };
 
 export function Badge({

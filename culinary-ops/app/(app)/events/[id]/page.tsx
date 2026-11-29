@@ -6,9 +6,9 @@ import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
 import { getVenues } from "@/lib/venues/venue";
 import { addDays } from "@/lib/banquets/banquet-week";
-import { Badge, Button, Card, CardHeader, Field, Input, PageHeader, Select, StatCard, Textarea } from "@/components/ui";
+import { Button, Card, CardHeader, Field, Input, PageHeader, Select, StatCard, Textarea } from "@/components/ui";
 import { createEventCustomMenu, deleteEvent, linkEventPlan, updateEvent } from "../actions";
-import { STATUS_COLOR, EVENT_STATUSES as STATUSES, statusLabel } from "@/lib/banquets/event-status";
+import { EVENT_STATUSES as STATUSES, statusLabel } from "@/lib/banquets/event-status";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 
 // Roadmap 4.4 (Jeff, 2026-11-29): an Event is a calendar entry (date, headcount, location, notes).
@@ -49,12 +49,13 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   return (
     <div>
       <div className="mb-4">
-        <Link href="/events" className="text-sm text-blue-600 hover:underline">← Events</Link>
+        <Link href="/events" className="text-sm text-action hover:underline">← Events</Link>
       </div>
       <PageHeader
         title={event.name}
-        subtitle={`${event.venue.name}${event.location ? ` · ${event.location}` : ""}`}
-        action={<Badge color={STATUS_COLOR[event.status]}>{event.status.toLowerCase()}</Badge>}
+        context={[event.venue.name, event.location, dateLabel(event.date), statusLabel(event.status)]}
+        action={linked ? <Link href={linked.href} className="inline-flex min-h-10 items-center rounded-md bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90">Open {linked.kind.toLowerCase()} →</Link> : undefined}
+        more={linked ? [{ label: "Print packet", href: linked.packetHref }] : undefined}
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
@@ -64,17 +65,17 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
         <StatCard label="Menu" value={linked ? linked.kind : "Not linked"} sub={linked ? linked.name : "Link a banquet or custom menu below"} />
       </div>
 
-      {event.notes && <Card className="mt-4 bg-amber-50 p-4"><p className="whitespace-pre-line text-sm text-amber-900">{event.notes}</p></Card>}
+      {event.notes && <Card className="mt-4 bg-watch-50 p-4"><p className="whitespace-pre-line text-sm text-watch-900">{event.notes}</p></Card>}
 
       <Card className="mt-6" aria-label="Linked menu">
         <CardHeader><h2>Menu</h2></CardHeader>
         <div className="space-y-3 p-4 text-sm">
           {linked ? <>
             <p><span className="font-medium">{linked.kind}:</span>{" "}
-              <Link href={linked.href} className="text-blue-600 underline">{linked.name}</Link>{" "}
+              <Link href={linked.href} className="text-action underline">{linked.name}</Link>{" "}
               <span className="text-zinc-500">· {dateLabel(linked.date)} · {linked.dishes} {linked.dishes === 1 ? "dish" : "dishes"}</span></p>
-            <p className="flex flex-wrap gap-4"><Link href={linked.href} className="text-blue-600 underline">Open {linked.kind.toLowerCase()} → costing and dishes</Link><Link href={linked.packetHref} className="text-blue-600 underline">Print packet</Link></p>
-            {event.guestCount > 0 && linked.guests > 0 && linked.guests !== event.guestCount && <p role="status" className="text-amber-800">This event says {event.guestCount} guests; the {linked.kind.toLowerCase()} says {linked.guests}. Update whichever is out of date.</p>}
+            <p className="flex flex-wrap gap-4"><Link href={linked.href} className="text-action underline">Open {linked.kind.toLowerCase()} → costing and dishes</Link><Link href={linked.packetHref} className="text-action underline">Print packet</Link></p>
+            {event.guestCount > 0 && linked.guests > 0 && linked.guests !== event.guestCount && <p role="status" className="text-watch-800">This event says {event.guestCount} guests; the {linked.kind.toLowerCase()} says {linked.guests}. Update whichever is out of date.</p>}
             {moved && <p className="text-xs text-zinc-500">This event&apos;s menu was moved to this custom menu on Nov 29, 2026, with the same dishes and amounts.</p>}
           </> : <p className="text-zinc-600">No menu linked. The food for an event lives in a Banquet or Custom Menu, which handles costing, packets and Production.</p>}
 

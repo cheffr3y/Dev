@@ -34,7 +34,7 @@ export function BanquetSetupSheet({ plan: rawPlan, menu, event, revision, draft 
       <p className="mt-2 text-xs">Setup & vessel pull sheet · Equipment quantities are entered separately from food ordered.</p>
     </header>
     <BanquetRevision data={revisionData} />
-    {warnings.length > 0 && <div className="setup-review mt-4 border border-amber-400 p-3 text-xs">
+    {warnings.length > 0 && <div className="setup-review mt-4 border border-watch-400 p-3 text-xs">
       <strong>Setup review needed</strong><ul className="mt-1 list-disc pl-4">{warnings.map(w => <li key={w}>{w}</li>)}</ul>
     </div>}
     {!plan.stations.length && <p className="my-4 text-sm">No setup stations have been planned.</p>}

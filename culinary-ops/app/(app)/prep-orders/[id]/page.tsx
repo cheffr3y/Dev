@@ -94,7 +94,7 @@ export default async function PrepOrderDetailPage({
       <div className="mb-4 flex items-center justify-between">
         <Link
           href="/prep-orders"
-          className="text-sm text-blue-600 hover:underline"
+          className="text-sm text-action hover:underline"
         >
           ← Prep orders
         </Link>
@@ -150,8 +150,8 @@ export default async function PrepOrderDetailPage({
       />
 
       {order.notes && (
-        <Card className="mb-6 bg-amber-50 p-4">
-          <p className="text-sm text-amber-900">📋 {order.notes}</p>
+        <Card className="mb-6 bg-watch-50 p-4">
+          <p className="text-sm text-watch-900">📋 {order.notes}</p>
         </Card>
       )}
 

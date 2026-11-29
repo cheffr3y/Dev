@@ -52,16 +52,16 @@ export function SpecialsWorkspace({initial,savedId,savedRevision,promoted,defaul
     <div className="flex gap-3"><Button type="button" disabled={busy||!specialCostingSchema.safeParse(draft).success} onClick={()=>void save()}>{busy?"Saving…":"Save costing"}</Button><Button type="button" variant="secondary" disabled={problems.length>0} onClick={()=>window.print()}>Print costing & ingredients</Button></div>
     <PromotePanel promoted={promoted??null} saved={id!=null&&revision!=null&&!dirty} promotion={promotion} busy={busy} onPromote={()=>void promote()}/><p role="status">{message|| (dirty?"Unsaved costing changes":"")}</p></fieldset>
     <h2 className="text-xl font-semibold">{draft.name} · {venues.find(v=>v.id===draft.venueId)?.name??"Venue not selected"}</h2>
-    {problems.length>0&&<div role="alert" className="rounded border border-amber-500 p-3">{problems.map(p=><p key={p}>{p}</p>)}</div>}
+    {problems.length>0&&<div role="alert" className="rounded border border-watch-500 p-3">{problems.map(p=><p key={p}>{p}</p>)}</div>}
     {sheets.map(({node,costs})=><section key={node.id}><h3 className="text-lg font-semibold">{node.name} · {node.yieldQty} {node.yieldUnit}</h3><RecipeCosting costs={costs}/></section>)}
   </div>;
 }
 
 function PromotePanel({promoted,saved,promotion,busy,onPromote}:{promoted:{id:string;name:string}|null;saved:boolean;promotion:ReturnType<typeof planSpecialPromotion>;busy:boolean;onPromote:()=>void}) {
   let body;
-  if(promoted) body=<p className="mt-1">Promoted to the recipe <Link href={`/recipes/${promoted.id}`} className="text-blue-600 underline">{promoted.name}</Link>. Edit it there; this special stays as your private costing.</p>;
+  if(promoted) body=<p className="mt-1">Promoted to the recipe <Link href={`/recipes/${promoted.id}`} className="text-action underline">{promoted.name}</Link>. Edit it there; this special stays as your private costing.</p>;
   else if(!saved) body=<p className="mt-1 text-zinc-600">Save the special first. Promotion uses the saved copy.</p>;
-  else if(!promotion.ok) body=<div role="alert" className="mt-1 space-y-1 text-amber-800">{promotion.problems.map(p=><p key={p}>{p}</p>)}</div>;
+  else if(!promotion.ok) body=<div role="alert" className="mt-1 space-y-1 text-watch-800">{promotion.problems.map(p=><p key={p}>{p}</p>)}</div>;
   else {
     const count=promotion.recipes.length;
     body=<>

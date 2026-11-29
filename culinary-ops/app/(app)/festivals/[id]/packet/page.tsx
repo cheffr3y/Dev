@@ -69,7 +69,7 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
     <div className={`recipe-print recipe-packet mx-auto max-w-[8.5in] ${styles.packet}`}>
       <RecipePrintSettings />
       <div className="no-print mb-4 flex items-center justify-between gap-3">
-        <Link href={`/festivals/${id}`} className="text-sm text-blue-600 hover:underline">← {festival.name}</Link>
+        <Link href={`/festivals/${id}`} className="text-sm text-action hover:underline">← {festival.name}</Link>
         <PrintButton label="Print packet / Save PDF" />
       </div>
       <FestivalTabs festivalId={id} />
@@ -92,7 +92,7 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
           {num(festival.expectedAttendance)} expected attendance · {pct(festival.captureRate * 100)} capture · {pct(festival.bufferPct * 100)} default prep buffer
         </p>
         {costIssues.length > 0 && (
-          <p className="mt-3 border-l-2 border-amber-600 bg-amber-50 px-2 py-1.5 text-xs text-amber-950">
+          <p className="mt-3 border-l-2 border-watch-600 bg-watch-50 px-2 py-1.5 text-xs text-watch-950">
             <strong>Cost review needed:</strong> {costIssues.join("; ")}. Projected profit may be overstated.
           </p>
         )}
@@ -123,7 +123,7 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
                       <td className={styles.number}>{num(row.chosenPortions)}</td>
                       <td className={styles.number}>{num(row.finalPrepPortions)}</td>
                       <td className={styles.number}>{money(row.projRevenue)}</td>
-                      <td className={styles.number}>{money(cost)}{cost != null && !complete && <span className="block text-xs text-amber-800">Estimate</span>}</td>
+                      <td className={styles.number}>{money(cost)}{cost != null && !complete && <span className="block text-xs text-watch-800">Estimate</span>}</td>
                       <td className={styles.number}>{complete ? pct(cost != null && row.projRevenue > 0 ? (1 - cost / row.projRevenue) * 100 : null) : "—"}</td>
                     </tr>
                   );

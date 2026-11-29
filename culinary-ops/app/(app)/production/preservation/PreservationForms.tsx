@@ -63,7 +63,7 @@ export function NewPreservationForm({ venues, recipes, items, today, defaultVenu
       <Field label="Batch notes"><Textarea name="notes" aria-label="Preservation notes" maxLength={5000} /></Field>
       <Button disabled={busy || !venues.length}>{busy ? "Creating…" : "Start preservation batch"}</Button>
     </fieldset>
-    {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+    {error && <p role="alert" className="text-sm text-safety-600">{error}</p>}
   </form>;
 }
 export function PreservationFinishForm({ id, revision, unit }: { id: string; revision: number; unit: string }) {
@@ -73,13 +73,13 @@ export function PreservationFinishForm({ id, revision, unit }: { id: string; rev
     if (!finishedAt.current) finishedAt.current = new Date().toISOString();
     void save({ action: "finish", id, revision, data: { gross: number(form, "gross"), tare: number(form, "tare"), finishedAt: text(form, "finishedAt") ? new Date(text(form, "finishedAt")).toISOString() : finishedAt.current, notes: text(form, "notes") } });
   }}><fieldset disabled={busy} className="space-y-4"><div className="grid gap-3 sm:grid-cols-2"><Field label={`Finished gross (${unit})`}><Input name="gross" aria-label="Finished gross weight" type="number" min="0" max="100000000" step="any" required /></Field><Field label={`Finished tare (${unit})`}><Input name="tare" aria-label="Finished tare weight" type="number" min="0" max="100000000" step="any" defaultValue="0" required /></Field></div>
-    <Field label="Finished at" hint="Device local time. Blank uses now."><Input name="finishedAt" aria-label="Preservation finish time" type="datetime-local" /></Field><Field label="Finish notes" hint="Explain any weight gain."><Textarea name="notes" aria-label="Preservation finish notes" maxLength={5000} /></Field><Button disabled={busy}>{busy ? "Saving…" : "Save finished yield"}</Button></fieldset>{error && <p role="alert" className="text-sm text-red-600">{error}</p>}</form>;
+    <Field label="Finished at" hint="Device local time. Blank uses now."><Input name="finishedAt" aria-label="Preservation finish time" type="datetime-local" /></Field><Field label="Finish notes" hint="Explain any weight gain."><Textarea name="notes" aria-label="Preservation finish notes" maxLength={5000} /></Field><Button disabled={busy}>{busy ? "Saving…" : "Save finished yield"}</Button></fieldset>{error && <p role="alert" className="text-sm text-safety-600">{error}</p>}</form>;
 }
 export function PreservationPostButton({ id, revision, expectedCost, expectedUnit, cost }: { id: string; revision: number; expectedCost: number; expectedUnit: string; cost: number }) {
   const { busy, error, save } = useSave();
-  return <div className="space-y-3"><p className="text-sm">Catalog: <span className="tabular-nums">{money(expectedCost, 5)} → {money(cost, 5)} / {expectedUnit}</span></p><Button disabled={busy} onClick={() => { void save({ action: "post", id, revision, expectedCost, expectedUnit }); }}>{busy ? "Applying…" : "Apply finished cost to catalog"}</Button>{error && <p role="alert" className="text-sm text-red-600">{error}</p>}</div>;
+  return <div className="space-y-3"><p className="text-sm">Catalog: <span className="tabular-nums">{money(expectedCost, 5)} → {money(cost, 5)} / {expectedUnit}</span></p><Button disabled={busy} onClick={() => { void save({ action: "post", id, revision, expectedCost, expectedUnit }); }}>{busy ? "Applying…" : "Apply finished cost to catalog"}</Button>{error && <p role="alert" className="text-sm text-safety-600">{error}</p>}</div>;
 }
 export function PreservationVoidForm({ id, revision }: { id: string; revision: number }) {
   const { busy, error, save, markDirty } = useSave();
-  return <form className="space-y-3" aria-label="Void preservation batch" onChange={markDirty} onSubmit={event => { event.preventDefault(); void save({ action: "void", id, revision, reason: text(new FormData(event.currentTarget), "reason") }); }}><Field label="Reason"><Input name="reason" aria-label="Preservation void reason" required maxLength={1000} disabled={busy} /></Field><Button variant="danger" disabled={busy}>{busy ? "Voiding…" : "Void batch"}</Button>{error && <p role="alert" className="text-sm text-red-600">{error}</p>}</form>;
+  return <form className="space-y-3" aria-label="Void preservation batch" onChange={markDirty} onSubmit={event => { event.preventDefault(); void save({ action: "void", id, revision, reason: text(new FormData(event.currentTarget), "reason") }); }}><Field label="Reason"><Input name="reason" aria-label="Preservation void reason" required maxLength={1000} disabled={busy} /></Field><Button variant="danger" disabled={busy}>{busy ? "Voiding…" : "Void batch"}</Button>{error && <p role="alert" className="text-sm text-safety-600">{error}</p>}</form>;
 }

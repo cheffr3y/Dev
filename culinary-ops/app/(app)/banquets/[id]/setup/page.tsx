@@ -20,8 +20,8 @@ export default async function BanquetSetupPage({ params }: { params: Promise<{ i
   const revisionData = await loadBanquetRevision(id);
   return <div className="atelier-packet mx-auto max-w-6xl">
     <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3">
-      <Link className="text-sm text-blue-600 hover:underline" href={`/banquets/${id}`}>← Back to banquet</Link>
-      <Link className="text-sm text-blue-600 hover:underline" href={`/banquets/${id}/packet`}>Cook packet →</Link>
+      <Link className="text-sm text-action hover:underline" href={`/banquets/${id}`}>← Back to banquet</Link>
+      <Link className="text-sm text-action hover:underline" href={`/banquets/${id}/packet`}>Cook packet →</Link>
     </div>
     <div className="no-print mb-5"><h1 className="font-display text-3xl">Setup & vessel pull</h1><p className="mt-1 text-sm text-zinc-500">{banquet.name} · {banquet.venue.name}</p></div>
     <div className="no-print"><BanquetRevision data={revisionData} /></div>

@@ -82,7 +82,7 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
   return (
     <div>
       <div className="no-print mb-4 flex items-center justify-between">
-        <Link href={`/festivals/${festival.id}`} className="text-sm text-blue-600 hover:underline">
+        <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
           ← {festival.name}
         </Link>
         <PrintButton label="Print builds" />
@@ -100,7 +100,7 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
       {(plan.shoppingList.unscaledRecipes.length > 0 || unlinked.length > 0) && (
         <div className="mb-4 space-y-2">
           {unlinked.length > 0 && (
-            <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            <div className="rounded border border-watch-300 bg-watch-50 px-3 py-2 text-xs text-watch-800">
               ⚠ Not in these builds — no recipe linked: {unlinked.map((mi) => mi.name).join(", ")}. Link recipes on the{" "}
               <Link href={`/festivals/${festival.id}/menu`} className="underline">
                 Menu &amp; Forecast
@@ -109,7 +109,7 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
             </div>
           )}
           {plan.shoppingList.unscaledRecipes.length > 0 && (
-            <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            <div className="rounded border border-watch-300 bg-watch-50 px-3 py-2 text-xs text-watch-800">
               ⚠ Couldn&apos;t scale {plan.shoppingList.unscaledRecipes.join(", ")} — portions don&apos;t convert to the
               recipe yield. Counted as one base batch; verify by hand.
             </div>
@@ -120,7 +120,7 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
       {linked.length === 0 ? (
         <Card className="p-6 text-center text-sm text-zinc-500">
           No recipe-linked menu items yet — builds scale from the{" "}
-          <Link href={`/festivals/${festival.id}/menu`} className="text-blue-600 hover:underline">
+          <Link href={`/festivals/${festival.id}/menu`} className="text-action hover:underline">
             Menu &amp; Forecast
           </Link>{" "}
           worksheet.

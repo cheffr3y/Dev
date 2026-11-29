@@ -23,10 +23,10 @@ export function DietSection({ effective, fromIngredients, override, note, unrevi
       <span className="text-xs text-zinc-500">{effective.overridden ? `Set by hand${note ? `: ${note}` : ""}` : "Worked out from ingredients and sub-recipes"}</span>
     </div>
     {effective.overridden && <p className="text-xs text-zinc-600">Ingredients alone say: {fromIngredients.diet ? dietLabel(fromIngredients.diet) : "not confirmed"}.</p>}
-    {fromIngredients.untagged.length > 0 && <p className="text-xs text-amber-800">
+    {fromIngredients.untagged.length > 0 && <p className="text-xs text-watch-800">
       {fromIngredients.untagged.length} ingredient{fromIngredients.untagged.length === 1 ? "" : "s"} not tagged yet: {shortList(fromIngredients.untagged)}. Menus won&apos;t say vegan or vegetarian until {fromIngredients.untagged.length === 1 ? "it is" : "they are"} tagged.
     </p>}
-    {review > 0 && <p className="text-xs text-amber-800">
+    {review > 0 && <p className="text-xs text-watch-800">
       Allergen review due on {review} ingredient{review === 1 ? "" : "s"}: {shortList([...unreviewed, ...reviewStale])}. <Link href="/cleanup" className="underline">Review allergens</Link>
     </p>}
     {canEdit && <div className="grid gap-3 sm:grid-cols-2">

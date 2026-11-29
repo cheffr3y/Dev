@@ -68,14 +68,14 @@ export default async function ShoppingListPage({
       <div className="no-print mb-5 flex items-center justify-between gap-3">
         <Link
           href={`/prep-orders/${order.id}`}
-          className="text-sm text-blue-600 hover:underline"
+          className="text-sm text-action hover:underline"
         >
           ← Back to order
         </Link>
         <div className="flex items-center gap-2">
           <Link
             href={`/prep-orders/${order.id}/packet`}
-            className="text-sm text-blue-600 hover:underline"
+            className="text-sm text-action hover:underline"
           >
             Cook packet
           </Link>

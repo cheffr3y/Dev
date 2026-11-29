@@ -60,11 +60,11 @@ export default async function BanquetPrepSheetPage({ params }: { params: Promise
     <PrintController allowRevisions label="Print prep sheet" className="atelier-packet mx-auto max-w-[8.5in]">
       <RecipePrintSettings />
       <div className="no-print mb-5 flex items-center justify-between gap-3">
-        <Link href={`/banquets/${banquet.id}`} className="text-sm text-blue-600 hover:underline">
+        <Link href={`/banquets/${banquet.id}`} className="text-sm text-action hover:underline">
           ← Back to banquet
         </Link>
         <div className="flex items-center gap-2">
-          <Link href={`/banquets/${banquet.id}/packet`} className="text-sm text-blue-600 hover:underline">
+          <Link href={`/banquets/${banquet.id}/packet`} className="text-sm text-action hover:underline">
             Cook packet
           </Link>
         </div>
@@ -82,7 +82,7 @@ export default async function BanquetPrepSheetPage({ params }: { params: Promise
           <p className="text-xs text-zinc-500">{list.itemCount} ingredients across {lines.length} dishes · sub-recipes broken down to raw items.</p>
 
           {list.unscaledRecipes.length > 0 && (
-            <div className="mt-4 border-2 border-amber-600 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900">
+            <div className="mt-4 border-2 border-watch-600 bg-watch-50 px-4 py-2 text-sm font-semibold text-watch-900">
               ⚠ Couldn&apos;t scale {list.unscaledRecipes.join(", ")} — ordered units don&apos;t convert to the base yield.
               Amounts below assume one base batch each; verify by hand.
             </div>

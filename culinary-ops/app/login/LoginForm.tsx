@@ -39,7 +39,7 @@ export function LoginForm({ returnTo = "/" }: { returnTo?: string }) {
         />
       </Field>
       {errorMessage && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{errorMessage}</p>
+        <p className="rounded-lg bg-safety-50 px-3 py-2 text-sm text-safety-600">{errorMessage}</p>
       )}
       <SubmitButton />
     </form>

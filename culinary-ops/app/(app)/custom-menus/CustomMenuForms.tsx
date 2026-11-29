@@ -13,7 +13,7 @@ const initial: CustomMenuFormState = { error: "", saved: false };
 
 function Feedback({ state, savedText }: { state: CustomMenuFormState; savedText: string }) {
   return <>
-    {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
+    {state.error && <p role="alert" className="text-sm text-safety-700">{state.error}</p>}
     {state.saved && <p role="status" className="text-xs text-sage">{savedText}</p>}
   </>;
 }
@@ -158,7 +158,7 @@ export function CustomMenuItemForm({ customMenuId, line, recipes, ingredients, n
       {item ? `Bought at $${item.unitCost.toFixed(2)} per ${unitLabel(item.unit)}${item.packQty && item.packUnit ? ` (${item.packQty} ${unitLabel(item.packUnit)})` : ""}. ` : ""}
       Per guest × {guestCount} guests, unless a fixed total is entered (useful for sauces, bread or a carving station).
     </p>
-    {item && units.length === 1 && units[0] === item.unit && !line && <p className="text-xs text-amber-700">This ingredient can only be measured by the {unitLabel(item.unit)}. To portion it by the piece or by weight, open it under Ingredients, set the pack size (e.g. 96 each) or each weight, and choose Apply reviewed measurements.</p>}
+    {item && units.length === 1 && units[0] === item.unit && !line && <p className="text-xs text-watch-700">This ingredient can only be measured by the {unitLabel(item.unit)}. To portion it by the piece or by weight, open it under Ingredients, set the pack size (e.g. 96 each) or each weight, and choose Apply reviewed measurements.</p>}
     <div className="grid gap-3 sm:grid-cols-3">
       <Field label="Section">
         <Input aria-label="Section" name="section" list={`${formId}-sections`} required defaultValue={line?.section ?? "Mains"} />

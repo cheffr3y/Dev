@@ -311,7 +311,7 @@ export function WorksheetRow({
           </div>
           <p
             aria-live="polite"
-            className={kept < 0 ? "font-medium text-red-700" : "font-medium"}
+            className={kept < 0 ? "font-medium text-safety-700" : "font-medium"}
           >
             Kept:{" "}
             {made === "" || group.rows.some((r) => !sent[r.id])
@@ -477,7 +477,7 @@ export function WorksheetRow({
         {error && (
           <p
             role="alert"
-            className="mt-3 whitespace-pre-wrap text-sm text-red-700"
+            className="mt-3 whitespace-pre-wrap text-sm text-safety-700"
           >
             {error}
           </p>

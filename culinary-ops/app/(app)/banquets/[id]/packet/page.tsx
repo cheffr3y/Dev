@@ -68,12 +68,12 @@ export default async function BanquetCookPacketPage({ params }: { params: Promis
   return (
     <PrintController allowRevisions className="recipe-print recipe-packet atelier-packet mx-auto max-w-[8.5in]" label="Print cook packet">
       <div className="no-print mb-5 flex items-center justify-between gap-3">
-        <Link href={`/banquets/${banquet.id}`} className="text-sm text-blue-600 hover:underline">
+        <Link href={`/banquets/${banquet.id}`} className="text-sm text-action hover:underline">
           ← Back to banquet
         </Link>
         <div className="flex items-center gap-2">
-          <Link href={`/banquets/${banquet.id}/setup`} className="text-sm text-blue-600 hover:underline">Setup & vessel pull</Link>
-          <Link href={`/banquets/${banquet.id}/prep-sheet`} className="text-sm text-blue-600 hover:underline">
+          <Link href={`/banquets/${banquet.id}/setup`} className="text-sm text-action hover:underline">Setup & vessel pull</Link>
+          <Link href={`/banquets/${banquet.id}/prep-sheet`} className="text-sm text-action hover:underline">
             Prep sheet
           </Link>
         </div>
