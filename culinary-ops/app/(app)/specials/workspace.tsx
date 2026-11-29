@@ -6,10 +6,12 @@ import { RecipeCosting } from "@/components/RecipeCosting";
 import { Button, Input, Select } from "@/components/ui";
 import { recipeCostSheet, type CostSheetRecipe } from "@/lib/recipes/recipe-cost-sheet";
 import { specialCostingSchema, specialGraphProblems, type SpecialDraft } from "@/lib/recipes/special-costing";
-import { saveSpecial } from "./actions";
+import { promoteSpecial, saveSpecial } from "./actions";
+import { planSpecialPromotion } from "@/lib/recipes/special-promotion";
+import Link from "next/link";
 type Item = CostSheetRecipe["items"][number]["item"] & {id:string};
 type Recipe = CostSheetRecipe & {name:string};
-export function SpecialsWorkspace({initial,savedId,savedRevision,defaultVenueId,items,recipes,venues}:{initial:SpecialDraft|null;savedId?:string;savedRevision?:number;defaultVenueId:string;items:Item[];recipes:Recipe[];venues:{id:string;name:string}[]}) {
+export function SpecialsWorkspace({initial,savedId,savedRevision,promoted,defaultVenueId,items,recipes,venues}:{initial:SpecialDraft|null;savedId?:string;savedRevision?:number;promoted?:{id:string;name:string}|null;defaultVenueId:string;items:Item[];recipes:Recipe[];venues:{id:string;name:string}[]}) {
   const router=useRouter();
   const [sources,setSources]=useState<Record<string,string>>({});
   const [draft,setDraft]=useState<SpecialDraft>(initial??{name:"Tonight’s special",venueId:defaultVenueId,menuPrice:0,nodes:[{id:"special-root",name:"Tonight’s special",yieldQty:1,yieldUnit:"servings",lines:[]}]});
@@ -25,7 +27,17 @@ export function SpecialsWorkspace({initial,savedId,savedRevision,defaultVenueId,
   collect(nodes[0].id);
   const sheets=problems.length?[]:all.filter(n=>reachable.has(n.id)).map(node=>({node,costs:recipeCostSheet(node,all,1)}));
   if(sheets.some(s=>!Number.isFinite(s.costs.totalCost)||s.costs.ingredients.some(l=>!l.converted||l.unitCost<=0)||s.costs.components.some(l=>!l.converted)))problems.push("Some ingredients have missing prices or incompatible units. Resolve the flagged lines before relying on totals.");
+  // Roadmap 4.5: preview exactly what promotion creates; the server checks the same plan again.
+  const promotion=planSpecialPromotion(draft,{items:items.map(i=>({id:i.id,name:i.name})),recipes:recipes.map(r=>({id:r.id,name:r.name}))});
   function updateNode(index:number,patch:Partial<SpecialDraft["nodes"][number]>){change({...draft,nodes:draft.nodes.map((node,i)=>i===index?{...node,...patch}:node)});}
+  async function promote(){
+    if(id==null||revision==null||!promotion.ok)return;
+    const count=promotion.recipes.length;
+    if(!window.confirm(`Create ${count} new ${count===1?"recipe":"recipes"} from this special? Existing recipes are not changed.`))return;
+    setBusy(true);setMessage("");
+    try{const result=await promoteSpecial({id,revision});if(!result.ok)throw new Error(result.error);router.push(`/recipes/${result.recipeId}`);}
+    catch(error){setMessage(error instanceof Error?error.message:"Unable to promote this special.");setBusy(false);}
+  }
   async function save(){setBusy(true);setMessage("");try{const nextId=id??crypto.randomUUID();setId(nextId);const result=await saveSpecial({id:nextId,revision,payload:draft});if(!result.ok)throw new Error(result.error);setRevision(result.revision??0);setDirty(false);setMessage("Costing saved to your account.");router.replace(`/specials?id=${nextId}`);router.refresh();}catch(error){setMessage(error instanceof Error?error.message:"Unable to save costing.");}finally{setBusy(false);}}
   return <div className="space-y-5">
     <fieldset disabled={busy} className="no-print min-w-0 space-y-4"><div className="grid gap-3 sm:grid-cols-3"><label className="min-w-0">Special name<Input value={draft.name} onChange={e=>change({...draft,name:e.target.value,nodes:draft.nodes.map((n,i)=>i===0?{...n,name:e.target.value}:n)})}/></label><label className="min-w-0">Venue<Select value={draft.venueId} onChange={e=>change({...draft,venueId:e.target.value})}><option value="">Choose venue</option>{venues.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</Select></label><label className="min-w-0">Menu price per yield unit ($)<Input type="number" min="0" step="0.01" value={draft.menuPrice} onChange={e=>change({...draft,menuPrice:Number(e.target.value)})}/></label></div>
@@ -37,9 +49,26 @@ export function SpecialsWorkspace({initial,savedId,savedRevision,defaultVenueId,
     ]} onSelect={option=>setSources(previous=>({...previous,[node.id]:option?.id??""}))}/></label><label className="min-w-0">Quantity<Input name="quantity" type="number" min="0.000001" step="any" defaultValue="1" required/></label><label className="min-w-0">Unit<Input name="unit" placeholder="oz, lb, qt, servings" required/></label><Button type="submit" disabled={!sources[node.id]}>Add to {index===0?"dish":"sub-recipe"}</Button></form>
     </section>)}
     <Button type="button" variant="secondary" onClick={()=>change({...draft,nodes:[...draft.nodes,{id:`temporary:${crypto.randomUUID()}`,name:`Sub-recipe ${draft.nodes.length}`,yieldQty:1,yieldUnit:"qt",lines:[]}]})}>Add temporary sub-recipe</Button><p className="text-sm text-zinc-500">Build sub-recipes above, then add them to the dish or another sub-recipe by the amount used. Save before leaving; prices recalculate from the current catalog when reopened.</p>
-    <div className="flex gap-3"><Button type="button" disabled={busy||!specialCostingSchema.safeParse(draft).success} onClick={()=>void save()}>{busy?"Saving…":"Save costing"}</Button><Button type="button" variant="secondary" disabled={problems.length>0} onClick={()=>window.print()}>Print costing & ingredients</Button></div><p role="status">{message|| (dirty?"Unsaved costing changes":"")}</p></fieldset>
+    <div className="flex gap-3"><Button type="button" disabled={busy||!specialCostingSchema.safeParse(draft).success} onClick={()=>void save()}>{busy?"Saving…":"Save costing"}</Button><Button type="button" variant="secondary" disabled={problems.length>0} onClick={()=>window.print()}>Print costing & ingredients</Button></div>
+    <PromotePanel promoted={promoted??null} saved={id!=null&&revision!=null&&!dirty} promotion={promotion} busy={busy} onPromote={()=>void promote()}/><p role="status">{message|| (dirty?"Unsaved costing changes":"")}</p></fieldset>
     <h2 className="text-xl font-semibold">{draft.name} · {venues.find(v=>v.id===draft.venueId)?.name??"Venue not selected"}</h2>
     {problems.length>0&&<div role="alert" className="rounded border border-amber-500 p-3">{problems.map(p=><p key={p}>{p}</p>)}</div>}
     {sheets.map(({node,costs})=><section key={node.id}><h3 className="text-lg font-semibold">{node.name} · {node.yieldQty} {node.yieldUnit}</h3><RecipeCosting costs={costs}/></section>)}
   </div>;
+}
+
+function PromotePanel({promoted,saved,promotion,busy,onPromote}:{promoted:{id:string;name:string}|null;saved:boolean;promotion:ReturnType<typeof planSpecialPromotion>;busy:boolean;onPromote:()=>void}) {
+  let body;
+  if(promoted) body=<p className="mt-1">Promoted to the recipe <Link href={`/recipes/${promoted.id}`} className="text-blue-600 underline">{promoted.name}</Link>. Edit it there; this special stays as your private costing.</p>;
+  else if(!saved) body=<p className="mt-1 text-zinc-600">Save the special first. Promotion uses the saved copy.</p>;
+  else if(!promotion.ok) body=<div role="alert" className="mt-1 space-y-1 text-amber-800">{promotion.problems.map(p=><p key={p}>{p}</p>)}</div>;
+  else {
+    const count=promotion.recipes.length;
+    body=<>
+      <p className="mt-1 text-zinc-600">Creates {count} new {count===1?"recipe":"recipes"} in the shared catalog, under Specials. Catalog recipes it uses are linked as they are; nothing existing is changed.</p>
+      <ul className="my-2 list-disc pl-5">{promotion.recipes.map(r=><li key={r.tempId}><strong>{r.name}</strong> · makes {r.yieldQty} {r.yieldUnit} · {r.items.length} {r.items.length===1?"ingredient":"ingredients"}{r.components.length?` · ${r.components.length} sub-${r.components.length===1?"recipe":"recipes"}`:""}{r.menuPrice!=null?` · menu price $${r.menuPrice.toFixed(2)}`:""}</li>)}</ul>
+      <Button type="button" disabled={busy} onClick={onPromote}>{busy?"Working…":`Create ${count} ${count===1?"recipe":"recipes"}`}</Button>
+    </>;
+  }
+  return <section aria-label="Promote to recipe" className="no-print rounded border border-hairline p-4 text-sm"><h2 className="font-semibold">Promote to recipe</h2>{body}</section>;
 }

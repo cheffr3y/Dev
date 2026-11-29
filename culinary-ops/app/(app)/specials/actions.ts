@@ -5,6 +5,7 @@ import { requirePrepUser } from "@/lib/auth/prep-session";
 import { specialCostingSchema } from "@/lib/recipes/special-costing";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { promoteSpecialCosting } from "@/lib/recipes/special-promotion-data";
 export async function saveSpecial(raw: unknown) {
   const user = await requirePrepUser("MANAGER");
   const input = z.object({ id: z.string().uuid(), revision: z.number().int().nonnegative().nullable(), payload: specialCostingSchema }).parse(raw);
@@ -19,4 +20,13 @@ export async function saveSpecial(raw: unknown) {
   const saved = await prisma.specialCosting.updateMany({where:{id:input.id,userId:user.id,revision:input.revision},data:{name:input.payload.name,payload:input.payload,revision:{increment:1}}});
   if(!saved.count) return {ok:false,error:"This costing changed in another tab. Reload its saved copy before saving."};
   revalidatePath("/specials"); return {ok:true,revision:input.revision+1};
+}
+
+// Roadmap 4.5: create real recipes from a saved special (reviewed on screen first). Never overwrites a recipe.
+export async function promoteSpecial(raw: unknown) {
+  const user = await requirePrepUser("MANAGER");
+  const input = z.object({ id: z.string().uuid(), revision: z.number().int().nonnegative() }).parse(raw);
+  const result = await promoteSpecialCosting(prisma, { id: user.id, name: user.name }, input.id, input.revision);
+  if (result.ok) { revalidatePath("/specials"); revalidatePath("/recipes"); revalidatePath("/", "layout"); }
+  return result;
 }
