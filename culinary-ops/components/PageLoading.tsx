@@ -1,7 +1,6 @@
-// Roadmap 5.5: a quiet placeholder while a section's data loads. Used only by sections every
-// signed-in role may open (the app layout has already checked sign-in on the server), so no access
-// redirect can arrive after it has shown. Sections with role-limited pages or old-link forwarders
-// deliberately have no loading screen.
+// Roadmap 5.5: a quiet placeholder while data loads. Not used as a route-level loading.tsx: that was
+// tried twice and backed out (access redirects arrived late; pages showed stale values after a save).
+// Use it inside a component's own Suspense boundary instead.
 export function PageLoading({ label = "Loading" }: { label?: string }) {
   return (
     <div role="status" aria-live="polite" aria-busy="true" className="animate-pulse">
