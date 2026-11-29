@@ -10,12 +10,6 @@ export const authConfig = {
     authorized({ auth, request: { nextUrl } }) {
       const isLoggedIn = !!auth?.user;
       const { pathname } = nextUrl;
-      // Public trivia surface: the guest plays by room code with no account.
-      // These handlers only ever touch Trivia* data, scoped by code + player
-      // token — everything else in the app still requires a session.
-      if (pathname.startsWith("/play") || pathname.startsWith("/api/trivia")) {
-        return true;
-      }
       if ((pathname === "/api/workspace" || pathname.startsWith("/api/invoice") || pathname === "/api/smoking" || pathname.startsWith("/api/smoking/")) && !isLoggedIn) return Response.json({ ok: false, error: "Sign in again to continue." }, { status: 401 });
       const isLoginPage = pathname.startsWith("/login");
       if (isLoginPage) {

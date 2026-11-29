@@ -30,8 +30,6 @@ export const suites = {
   "production-jobs": "prep_workflow_test",
   "accounting-invoices": "prep_workflow_test",
   "operating-calendar": "prep_workflow_test",
-  "games-shell": "prep_workflow_test",
-  homestead: "homestead_test",
   "to-go": "to_go_test",
   "venue-directory": "venue_test",
 };

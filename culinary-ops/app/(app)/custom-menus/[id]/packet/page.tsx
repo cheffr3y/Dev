@@ -5,7 +5,8 @@ import { PrintButton } from "@/components/PrintButton";
 import { RecipeBuildCard, SharedBuildCard, buildRecipeTree, consolidateSharedSubBuilds, type RecipeTreeNode } from "@/components/RecipeBuild";
 import { RecipePrintSettings } from "@/components/RecipeDossier";
 import { requireUser } from "@/lib/auth/session";
-import { allergenText, buildCustomMenuPlan, describeQuantity, formatMenuDate, ISSUE_TEXT, rowAllergenKeys, type CustomMenuRow } from "@/lib/menus/custom-menu";
+import { allergenText, buildCustomMenuPlan, describeQuantity, formatMenuDate, ISSUE_TEXT, rowAllergenKeys, rowDiet, type CustomMenuRow } from "@/lib/menus/custom-menu";
+import { dietLabel } from "@/lib/recipes/diet";
 import { loadCustomMenu } from "@/lib/menus/custom-menu-data";
 import { ALLERGENS, MAJOR_ALLERGENS } from "@/lib/recipes/allergens";
 import { allergenReviewText, money, num, pct } from "@/lib/recipes/costing";
@@ -48,7 +49,11 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
   const builds = [...entries.values()];
   const { shared, sharedRefs } = consolidateSharedSubBuilds(builds.map((b) => ({ node: b.node, totalBatches: b.totalBatches })), tree);
 
-  const allergenRows = plan.rows.map((row) => ({ row, keys: rowAllergenKeys(row, tree) }));
+  const allergenRows = plan.rows.map((row) => ({ row, keys: rowAllergenKeys(row, tree), diet: rowDiet(row, tree).diet }));
+  // Roadmap 3.3 (D6): the menu marks only what the data proves; an untagged dish prints no diet mark.
+  const dietMark = (diet: ReturnType<typeof rowDiet>["diet"]) => diet === "vegan" || diet === "vegetarian" ? dietLabel(diet) : null;
+  const dietUnknown = allergenRows.filter(({ diet }) => diet == null).map(({ row }) => row.title);
+  const labelReview = allergenReviewText(plan.priceGaps);
   const purchased = plan.rows.filter((row) => row.kind === "item" && !row.issue);
   const otherAllergens = ALLERGENS.filter((a) => a.group !== "major");
 
@@ -73,6 +78,12 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
         </p>;
       })()}
 
+      {(labelReview || dietUnknown.length > 0) && <div className="no-print mb-4 space-y-1 border-l-2 border-amber-600 bg-amber-50 px-3 py-2 text-sm text-amber-950" role="status" aria-label="Before you print">
+        <p className="font-semibold">Before you print or send this menu</p>
+        {labelReview && <p>Allergen labels not checked: {labelReview} Check them on <Link href="/cleanup#allergens" className="underline">Cleanup</Link> before the allergen lines go to a client.</p>}
+        {dietUnknown.length > 0 && <p>Vegan / vegetarian not recorded for {dietUnknown.join(", ")}. {dietUnknown.length === 1 ? "It prints" : "They print"} with no diet mark. Tag the ingredients if a guest needs to know.</p>}
+      </div>}
+
       {/* 1 · Cover and menu */}
       <section className={styles.sheet} aria-labelledby="custom-packet-title">
         <header className="border-b-2 border-ink pb-3">
@@ -88,7 +99,7 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
             {section.rows.map((row) => <div key={row.id} className="mb-3">
               <p className="font-display text-xl text-ink">{row.title}</p>
               {row.menuDescription && <p className="text-sm italic text-zinc-700">{row.menuDescription}</p>}
-              {(() => { const keys = rowAllergenKeys(row, tree); return <p className="mt-0.5 text-[11px] uppercase tracking-wider text-zinc-500">{allergenText(keys)}</p>; })()}
+              {(() => { const keys = rowAllergenKeys(row, tree), mark = dietMark(rowDiet(row, tree).diet); return <p className="mt-0.5 text-[11px] uppercase tracking-wider text-zinc-500">{mark && <strong className="font-semibold text-sage">{mark} · </strong>}{allergenText(keys)}</p>; })()}
             </div>)}
           </div>)}
         </div>
@@ -99,10 +110,10 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
       {!kitchen && <section className={`${styles.sheet} ${styles.nextSheet}`} aria-labelledby="custom-packet-costing">
         <SectionHeader id="custom-packet-costing" title="Costing rollup" eventLabel={eventLabel} />
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 print:grid-cols-4">
-          <Metric label="Total food cost" value={money(plan.totalCost)} detail={`${plan.rows.length - plan.issueCount} of ${plan.rows.length} dishes costed`} />
+          <Metric label={plan.costComplete ? "Total food cost" : "Food cost estimate"} value={money(plan.totalCost)} detail={`${plan.completeDishes} of ${plan.rows.length} dishes fully costed`} />
           <Metric label="Cost per guest" value={money(plan.costPerGuest)} detail={`${num(menu.guestCount)} guests`} />
           <Metric label="Price per guest" value={money(menu.pricePerGuest)} detail={plan.revenue != null ? `${money(plan.revenue)} total` : "Cost-only menu"} />
-          <Metric label="Food cost %" value={pct(plan.fcp)} detail={`${pct(menu.targetFcp)} target${plan.overTarget ? " · over" : ""}`} />
+          <Metric label="Food cost %" value={pct(plan.fcp)} detail={plan.costComplete || !menu.pricePerGuest ? `${pct(menu.targetFcp)} target${plan.overTarget ? " · over" : ""}` : "Shown once every dish is fully costed"} />
         </dl>
         {(plan.priceGaps.unpriced.length > 0 || plan.priceGaps.stale.length > 0) && <p className="mt-3 border-l-2 border-amber-600 bg-amber-50 px-2 py-1.5 text-xs text-amber-950">
           <strong>Cost review needed:</strong>{" "}
@@ -124,13 +135,13 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
                   {row.issue && <span className="block text-xs font-normal text-amber-800">{ISSUE_TEXT[row.issue]}</span>}</th>
                 <td className="text-xs">{describeQuantity(row, menu.guestCount, num)}</td>
                 <td className={styles.number}>{row.issue ? "—" : row.kind === "item" ? "Purchased" : `${num(row.batches)} × ${num(row.yieldQty)} ${unitLabel(row.yieldUnit)}`}</td>
-                <td className={styles.number}>{money(row.cost)}</td>
+                <td className={styles.number}>{money(row.cost)}{row.cost != null && !row.costComplete && <span className="block text-xs text-amber-800">Estimate</span>}</td>
                 <td className={styles.number}>{money(row.costPerGuest)}</td>
                 <td className={styles.number}>{pct(row.cost != null && plan.totalCost > 0 ? (row.cost / plan.totalCost) * 100 : null)}</td>
               </tr>)}
             </tbody>)}
             <tfoot><tr>
-              <th scope="row" colSpan={3}>Total</th>
+              <th scope="row" colSpan={3}>{plan.costComplete ? "Total" : "Total (estimate)"}</th>
               <td className={styles.number}><strong>{money(plan.totalCost)}</strong></td>
               <td className={styles.number}><strong>{money(plan.costPerGuest)}</strong></td>
               <td />
@@ -151,11 +162,13 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
               <th scope="col">Dish</th>
               {MAJOR_ALLERGENS.map((a) => <th key={a.key} scope="col" className="text-center text-[10px]">{a.label}</th>)}
               <th scope="col">Other tags</th>
+              <th scope="col">Diet</th>
             </tr></thead>
-            <tbody>{allergenRows.map(({ row, keys }) => <tr key={row.id}>
+            <tbody>{allergenRows.map(({ row, keys, diet }) => <tr key={row.id}>
               <th scope="row">{row.title}</th>
               {MAJOR_ALLERGENS.map((a) => <td key={a.key} className="text-center font-semibold">{keys?.includes(a.key) ? "●" : ""}</td>)}
               <td className="text-xs">{keys == null ? "Not linked — verify" : otherAllergens.filter((a) => keys.includes(a.key)).map((a) => a.label).join(", ") || (keys.length ? "" : "None recorded — verify")}</td>
+              <td className="text-xs">{diet ? dietLabel(diet) : "Not recorded"}</td>
             </tr>)}</tbody>
           </table>
         </div> : <p className="mt-3 text-sm text-zinc-600">No dishes to review.</p>}

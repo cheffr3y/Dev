@@ -112,7 +112,8 @@ model User {
   homestead   HomesteadSave?
 }
 
-// Personal Break Room game. No links to operational stock, costing or venues.
+// Personal Break Room game. The games were removed from the app on 2026-11-29 (Jeff);
+// the table and saves are kept. No links to operational stock, costing or venues.
 model HomesteadSave {
   userId    String   @id
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1072,7 +1073,8 @@ model ScheduleNote {
 }
 
 // ---------------------------------------------------------------------------
-// Trivia — live two-player head-to-head game. The host is a logged-in User;
+// Trivia — removed from the app on 2026-11-29 (Jeff); tables and data are kept.
+// Was a live two-player head-to-head game. The host is a logged-in User;
 // the guest joins by room code with no account and is identified only by a
 // per-player secret token. Timing is server-authoritative: all deadlines are
 // stored timestamps, clients merely render countdowns and poll for state.

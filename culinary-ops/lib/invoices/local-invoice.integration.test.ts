@@ -102,3 +102,18 @@ test("concurrent invoices select the newest source, and reversals preserve later
  const replacement=line({itemId:isolated.id,invoiceDate:"2026-10-29",amount:"320"});await saveInvoicePurchase(prisma,admin,replacement);assert.equal((await prisma.item.findUniqueOrThrow({where:{id:isolated.id}})).unitCost,8);
  await saveInvoicePurchase(prisma,admin,{...replacement,revision:0,voided:true,reason:"Replacement cancelled"});assert.equal((await prisma.item.findUniqueOrThrow({where:{id:isolated.id}})).unitCost,7);
 });
+test("the supplier picked at upload can be corrected until a line is approved",async()=>{
+ const id="local-ocr-supplier-doc",other="local-ocr-other-vendor";
+ await prisma.vendor.create({data:{id:other,name:"Local OCR other supplier"}});
+ await prisma.invoiceDocument.create({data:{id,fileHash:id,filename:"supplier.pdf",mime:"application/pdf",data:new Uint8Array([1]),preview:new Uint8Array([1]),originalBytes:1,storedBytes:1,pages:1,createdBy:admin,vendorId}});
+ await assert.rejects(mutateLocalInvoice(staff,{action:"supplier",documentId:id,vendorId:other}),/Manager access/);
+ await assert.rejects(mutateLocalInvoice(admin,{action:"supplier",documentId:id,vendorId:"no-such-vendor"}),/existing supplier/);
+ assert.deepEqual(await mutateLocalInvoice(admin,{action:"supplier",documentId:id,vendorId:other}),{ok:true,id,vendorId:other});
+ assert.equal((await prisma.invoiceDocument.findUniqueOrThrow({where:{id}})).vendorId,other);
+ assert.equal((await loadLocalInvoice(id)).vendorId,other,"recognition and learned names follow the corrected supplier");
+ // A purchase under the old supplier is refused; under the corrected one it saves and then fixes the supplier.
+ assert.equal((await saveInvoicePurchase(prisma,admin,line({invoiceDocumentId:id}))).ok,false);
+ assert.ok((await saveInvoicePurchase(prisma,admin,line({invoiceDocumentId:id,vendorId:other}))).ok);
+ await assert.rejects(mutateLocalInvoice(admin,{action:"supplier",documentId:id,vendorId}),/already approved/);
+ assert.equal((await prisma.invoiceDocument.findUniqueOrThrow({where:{id}})).vendorId,other);
+});

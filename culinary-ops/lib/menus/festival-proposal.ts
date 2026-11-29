@@ -26,6 +26,9 @@ export function buildFestivalProposal(
   }));
   const plan = buildBanquetPlan(lines, recipes);
   const costByMenuItemId = new Map(linked.map(({ item }, index) => [item.id, plan.lineCosts[index].cost]));
+  // Roadmap 3.1: the shared completeness rule. Unlinked items have no cost at all, so the totals are estimates too.
+  const completeByMenuItemId = new Map(linked.map(({ item }, index) => [item.id, plan.lineCosts[index].complete]));
+  const costComplete = menuItems.length > 0 && linked.length === menuItems.length && plan.lineCosts.every((line) => line.complete);
   const accounting = buildFestivalAccounting(forecast.totals.revenue, plan.totalCost, festival);
 
   const nameByItemId = new Map<string, string>();
@@ -44,5 +47,5 @@ export function buildFestivalProposal(
     nameByItemId,
   );
 
-  return { forecast, forecastById, plan, costByMenuItemId, accounting, priceGaps, unlinkedCount: menuItems.length - linked.length };
+  return { forecast, forecastById, plan, costByMenuItemId, completeByMenuItemId, costComplete, accounting, priceGaps, unlinkedCount: menuItems.length - linked.length };
 }

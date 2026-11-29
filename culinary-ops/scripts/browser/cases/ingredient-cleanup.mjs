@@ -80,6 +80,38 @@ try {
   assert.equal(await staff.getByRole("link", { name: /^Keep .+ →$/ }).count(), 0);
   await staff.goto(base + targetPath); assert.equal(await staff.locator("#ingredientForm").count(), 0);
   console.log("Cleanup writes and full ingredient editing remain manager-only; staff can inspect usage.");
+
+  // Roadmap 3.6: old Inventory / Order Guide rows — admin only, download first, then clear.
+  const saved = { inventory: await db.inventoryItem.findMany(), guides: await db.orderGuide.findMany(), lines: await db.orderGuideLine.findMany() };
+  const oldVenue = await db.venue.findFirstOrThrow();
+  const oldItem = await db.item.create({ data: { name: "Old Records Browser Flour", unit: "lb", unitCost: 1, category: "Dry goods" } });
+  await db.inventoryItem.create({ data: { venueId: oldVenue.id, itemId: oldItem.id, quantity: 3, par: 1, unit: "lb" } });
+  try {
+    for (const viewer of [staff, page]) { await viewer.goto(`${base}/cleanup`); assert.equal(await viewer.locator("#old-records").count(), 0, "only admins see old records"); }
+    const admin = await login("admin"); await admin.goto(`${base}/cleanup#old-records`);
+    const card = admin.locator("#old-records");
+    await card.getByRole("heading", { name: /^Old Inventory and Order Guide records \(\d+\)$/ }).waitFor();
+    const clear = card.getByRole("button", { name: /^2\. Clear \d+ old records$/ });
+    assert.equal(await clear.isDisabled(), true, "Clear waits for the download");
+    const download = admin.waitForEvent("download");
+    await card.getByRole("link", { name: "1. Download CSV" }).click();
+    const csv = await (await download).createReadStream().then(async (stream) => { let text = ""; for await (const chunk of stream) text += chunk; return text; });
+    assert.match(csv, /"Inventory","[^"]+","","","Old Records Browser Flour","3","1","lb"/);
+    assert.equal(await clear.isDisabled(), false);
+    admin.once("dialog", (dialog) => dialog.accept());
+    await clear.click();
+    await admin.waitForURL(/oldRecords=cleared/);
+    await card.getByText(/^Cleared \d+ old records\./).waitFor();
+    assert.equal(await db.inventoryItem.count({ where: { itemId: oldItem.id } }), 0);
+    assert.ok(await db.item.findUnique({ where: { id: oldItem.id } }), "the ingredient itself stays");
+    const outsider = await browser.newContext(); const response = await outsider.request.get(`${base}/cleanup/old-records`, { maxRedirects: 0 });
+    assert.notEqual(response.status(), 200, "signed-out download is refused"); await outsider.close();
+    console.log("Old Inventory/Order Guide records: admin-only, CSV download unlocks Clear, clearing frees the ingredient.");
+  } finally {
+    await db.orderGuideLine.deleteMany({}); await db.orderGuide.deleteMany({}); await db.inventoryItem.deleteMany({});
+    await db.item.deleteMany({ where: { id: oldItem.id } });
+    await db.inventoryItem.createMany({ data: saved.inventory }); await db.orderGuide.createMany({ data: saved.guides }); await db.orderGuideLine.createMany({ data: saved.lines });
+  }
 } catch (error) {
   for (const context of contexts) for (const page of context.pages()) { console.error("Cleanup browser check stopped at", page.url()); await screenshot(page, "cleanup-failure.png"); }
   throw error;

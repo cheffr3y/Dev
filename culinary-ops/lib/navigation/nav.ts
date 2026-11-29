@@ -2,8 +2,10 @@
 // first page; the pages inside a job show as tabs across the top.
 
 export type Role = "ADMIN" | "MANAGER" | "STAFF";
-export type NavIcon = "today" | "kitchen" | "recipes" | "events" | "ordering" | "cleanup" | "admin";
-export type NavPage = { href: string; label: string; adminOnly?: boolean; managerOnly?: boolean };
+export type NavIcon = "today" | "kitchen" | "recipes" | "events" | "ordering" | "admin";
+// badge "cleanup": this page carries the count of ingredients used in recipes that need a
+// label check or a price (cleanupBadgeWhere); its sidebar job shows the same count.
+export type NavPage = { href: string; label: string; adminOnly?: boolean; managerOnly?: boolean; badge?: "cleanup" };
 export type NavGroup = { key: string; label: string; icon: NavIcon; pages: NavPage[]; adminOnly?: boolean; managerOnly?: boolean; footer?: boolean };
 
 export const NAV: NavGroup[] = [
@@ -38,11 +40,11 @@ export const NAV: NavGroup[] = [
     key: "ordering", label: "Ordering", icon: "ordering", pages: [
       { href: "/invoices", label: "Invoices", managerOnly: true },
       { href: "/items", label: "Ingredients" },
+      { href: "/cleanup", label: "Cleanup", badge: "cleanup" },
       { href: "/vendors", label: "Vendors" },
       { href: "/operating-calendar", label: "Monthly Tracker", managerOnly: true },
     ],
   },
-  { key: "cleanup", label: "Cleanup", icon: "cleanup", pages: [{ href: "/cleanup", label: "Cleanup" }] },
   {
     key: "admin", label: "Admin", icon: "admin", managerOnly: true, footer: true, pages: [
       { href: "/venues", label: "Venues & Rooms" },

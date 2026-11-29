@@ -9,7 +9,9 @@ import { measurementSelect } from "@/lib/ingredients/measurements";
 import { duplicateIngredientGroups } from "@/lib/ingredients/ingredient-cleanup";
 import { nameHasNotes, similarCategoryGroups, stepLooksClipped, unitProblems } from "@/lib/cleanup/cleanup-checks";
 import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
-import { moveIngredientCategory, reviewIngredientLabel } from "./actions";
+import { clearOldInventoryRecords, moveIngredientCategory, reviewIngredientLabel } from "./actions";
+import { countRetiredRecords } from "@/lib/cleanup/retired-records";
+import { OldRecordsClear } from "@/components/OldRecordsClear";
 import { ingredientUsageSelect } from "@/lib/ingredients/ingredient-replacement";
 import { ingredientIntegrity } from "@/lib/dashboard/morning-pulse";
 import { IngredientMergePicker } from "@/components/IngredientMergePicker";
@@ -19,12 +21,14 @@ import { IngredientMergePicker } from "@/components/IngredientMergePicker";
 
 const GRAIN_HINT = /\b(barley|rye|malt|malted|beer|ale|lager|stout|porter|ipa|pilsner|amber|seitan|spelt|farro|bulgur|semolina|couscous)\b/i;
 const LIST_LIMIT = 60;
-type Query = { all?: string | string[]; moved?: string; from?: string; to?: string; source?: string; merged?: string };
+type Query = { all?: string | string[]; moved?: string; from?: string; to?: string; source?: string; merged?: string; oldRecords?: string; count?: string };
 
 export default async function CleanupPage({ searchParams }: { searchParams: Promise<Query> }) {
   const user = await requireUser();
   const canEdit = hasRole(user, "MANAGER");
+  const isAdmin = hasRole(user, "ADMIN");
   const query = await searchParams;
+  const oldRecords = isAdmin ? await countRetiredRecords(prisma) : null;
   const showAll = query.all === "1";
   const [items, recipes, lines] = await Promise.all([
     prisma.item.findMany({
@@ -275,6 +279,17 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
         {unused.length ? <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{limit(unused).map((item) => <li key={item.id}><Link href={`/items/${item.id}`} className="underline-offset-2 hover:underline">{item.name}</Link></li>)}</ul> : <Done>Every ingredient is in use.</Done>}
         <ShowAll shown={limit(unused).length} total={unused.length} anchor="unused" />
       </div></Card>
+      {isAdmin && (oldRecords!.total > 0 || query.oldRecords) && <Card id="old-records" className="scroll-mt-28">
+        <CardHeader><h3>Old Inventory and Order Guide records ({oldRecords!.total})</h3></CardHeader>
+        <div className="space-y-3 p-4 text-sm sm:p-5">
+          {query.oldRecords === "cleared" && <p role="status" className="rounded-lg border border-sage-soft bg-pale-sage p-3">Cleared {query.count ?? "the"} old records. Those ingredients can now be deleted or merged.</p>}
+          {query.oldRecords === "changed" && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700">The old records changed after this page loaded, so nothing was cleared. Download the CSV again, then clear.</p>}
+          {oldRecords!.total > 0 ? <>
+            <p className="text-zinc-600">Left over from the retired Inventory and Order Guide pages: {oldRecords!.inventory} inventory counts, {oldRecords!.guides} order guides with {oldRecords!.lines} lines. They block deleting or merging the ingredients they name. Download them first, then clear. Festival and menu-rollout order guides are separate and are not touched.</p>
+            <OldRecordsClear action={clearOldInventoryRecords} inventory={oldRecords!.inventory} guides={oldRecords!.guides} lines={oldRecords!.lines} />
+          </> : <Done>No old records left.</Done>}
+        </div>
+      </Card>}
     </section>
   </div>;
 }

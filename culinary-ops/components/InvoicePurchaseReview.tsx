@@ -29,10 +29,19 @@ const numeric = (value:string) => value.trim() === "" ? null : Number(value);
 const cellClass = "w-full min-w-0 rounded border border-hairline bg-transparent px-2 py-2 text-base focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus md:border-transparent md:py-1 md:text-sm md:hover:border-hairline";
 const mobileLabel = "mb-1 block text-xs font-medium text-zinc-500 md:hidden";
 
-export function InvoicePurchaseReview({invoice,vendorId,lineRevision,lines,expense,vendors,venues,items,defaultVenueId}: {
+type ReviewProps = {
   invoice:InvoiceChoice; vendorId:string|null; lineRevision:number; lines:InvoicePurchaseData[]; expense:FoodExpenseData|null;
   vendors:{id:string;name:string}[]; venues:{id:string;name:string}[]; items:Item[]; defaultVenueId?:string|null;
-}) {
+};
+
+// After local OCR is stored, the grid is rebuilt from the saved draft in place
+// (a fresh mount reads the latest draft), instead of reloading the whole page.
+export function InvoicePurchaseReview(props:ReviewProps) {
+  const [generation,setGeneration] = useState(0);
+  return <InvoicePurchaseGrid key={generation} {...props} onRecognized={()=>setGeneration(value=>value+1)}/>;
+}
+
+function InvoicePurchaseGrid({invoice,vendorId,lineRevision,lines,expense,vendors,venues,items,defaultVenueId,onRecognized}: ReviewProps & { onRecognized:()=>void }) {
   const {draft,update,flush,recovered} = useInvoiceDraft();
   const recovery = useRef(draft), initialLines = useRef(lines);
   const [data,setData] = useState<Data|null>(null), [rows,setRows] = useState<Row[]>([]), [loaded,setLoaded] = useState(false);
@@ -42,6 +51,9 @@ export function InvoicePurchaseReview({invoice,vendorId,lineRevision,lines,expen
   const createOps = useRef(new Map<string,{hash:string;operationId:string}>());
   const source = useInvoiceSource(), router = useRouter(), grid = useRef<HTMLDivElement>(null), abort = useRef<AbortController|null>(null);
   const supplier = draft.supplier || vendorId || lines[0]?.vendorId || "";
+  // The supplier can be corrected until a line is approved; approved lines fix it.
+  const supplierLocked = lines.some(line=>!line.voided);
+  const rematch = useRef(false);
   const date = draft.date, venue = draft.venue;
   const [createdItems,setCreatedItems] = useState<Item[]>([]);
   const loadedCatalog = data ? data.items.map(item=>({...items.find(original=>original.id===item.id),...item,label:item.name})) as Item[] : items;
@@ -55,7 +67,16 @@ export function InvoicePurchaseReview({invoice,vendorId,lineRevision,lines,expen
       const suggestions=invoiceDetailsFromText(result.draft?.pages??[],venues);
       update(previous=>({...previous,supplier:previous.supplier||vendorId||initialLines.current[0]?.vendorId||"",date:previous.date||initialLines.current[0]?.invoiceDate||expense?.invoiceDate||suggestions.date,venue:previous.venue||initialLines.current[0]?.venueId||expense?.venueId||suggestions.venueId||defaultVenueId||""}));
       setRows(previous=>{
-        if(previous.length)return previous;
+        if(previous.length){
+          // A changed supplier brings its own learned aliases: re-match the rows nobody chose by hand.
+          if(!rematch.current)return previous;
+          rematch.current=false;
+          return previous.map(row=>{
+            if(row.savedRevision!=null||row.manual)return row;
+            const match=result.matches.find(match=>match.key===row.key);
+            return match?{...row,itemId:match.itemId??"",confidence:match.confidence==="learned-exact"?"Alias":match.itemId?"Fuzzy":"Unmatched"}:row;
+          });
+        }
         const savedDraft=recovery.current.sourceRevision===result.revision?recovery.current.rows:[];
         const saved = initialLines.current.map(line=>{
           const ocr=result.draft?.lines.find(source=>source.key===line.ocrLineKey);
@@ -126,9 +147,32 @@ export function InvoicePurchaseReview({invoice,vendorId,lineRevision,lines,expen
       setData(refreshed);
       update(previous=>({...previous,sourceRevision:refreshed.revision}));
       await flush();
-      window.location.reload();
+      router.refresh();
+      onRecognized();
     } catch(error) {setStatus(controller.signal.aborted?"Recognition cancelled.":error instanceof Error?error.message:"Recognition failed.");}
     finally {setBusy(false);setRecognizing(false);}
+  }
+  async function changeSupplier(next:string) {
+    if(next===supplier||(!next&&vendorId))return;
+    if(vendorId) {
+      // The upload recorded a supplier; correct it on the invoice itself.
+      setBusy(true);setStatus("");
+      try {
+        await flush();
+        const response=await fetch("/api/invoice-ocr",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"supplier",documentId:invoice.id,vendorId:next})});
+        const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"Could not change the supplier. Retry.");
+      } catch(error) {setStatus(error instanceof Error?error.message:"Could not change the supplier. Retry.");setBusy(false);return;}
+      setBusy(false);
+      setStatus(`Supplier changed to ${vendors.find(v=>v.id===next)?.name??"the new supplier"}. Matches were refreshed for its learned names.`);
+    }
+    rematch.current=true;
+    update(previous=>({...previous,supplier:next}));
+    setRows(previous=>previous.map(row=>{
+      if(row.savedRevision!=null||row.manual)return row;
+      const match=matchInvoiceLine(row.rawCode,row.rawDescription,next,data?.aliases??[],data?.items??[]);
+      return {...row,itemId:match.itemId??"",confidence:match.confidence==="learned-exact"?"Alias":match.itemId?"Fuzzy":"Unmatched"};
+    }));
+    if(vendorId)router.refresh();
   }
   async function approve() {
     setBusy(true);setStatus("");
@@ -213,11 +257,7 @@ export function InvoicePurchaseReview({invoice,vendorId,lineRevision,lines,expen
   const gridCell=(column:string,label:string)=>({"data-grid-cell":true,"data-grid-column":column,"aria-label":label,className:cellClass,onFocus:(event:React.FocusEvent<HTMLInputElement>)=>event.currentTarget.select()});
   return <section id="invoice-accounting" aria-label="Invoice purchase review" className="min-w-0 rounded-lg border border-hairline bg-canvas">
     <div className="grid grid-cols-2 items-end gap-3 border-b border-hairline bg-canvas p-3 md:grid-cols-3 lg:sticky lg:top-16 lg:z-30 lg:shadow-sm 2xl:grid-cols-5">
-      <label className="min-w-0 text-xs">Supplier<Select aria-label="Invoice supplier" value={supplier} disabled={busy||!!vendorId} onChange={event=>{update(previous=>({...previous,supplier:event.target.value}));setRows(previous=>previous.map(row=>{
-        if(row.savedRevision!=null||row.manual)return row;
-        const match=matchInvoiceLine(row.rawCode,row.rawDescription,event.target.value,data?.aliases??[],data?.items??[]);
-        return {...row,itemId:match.itemId??"",confidence:match.confidence==="learned-exact"?"Alias":match.itemId?"Fuzzy":"Unmatched"};
-      }));}}><option value="">Choose supplier</option>{vendors.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</Select></label>
+      <label className="min-w-0 text-xs">Supplier<Select aria-label="Invoice supplier" value={supplier} disabled={busy||supplierLocked} title={supplierLocked?"Approved lines fix this invoice's supplier.":undefined} onChange={event=>void changeSupplier(event.target.value)}>{!vendorId&&<option value="">Choose supplier</option>}{vendors.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</Select></label>
       <label className="min-w-0 text-xs">Venue<Select aria-label="Invoice venue" value={venue} disabled={busy} onChange={event=>update(previous=>({...previous,venue:event.target.value}))}><option value="">Choose venue</option>{venues.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</Select></label>
       <label className="min-w-0 text-xs">Invoice date<Input aria-label="Invoice date" type="date" className="min-w-0" value={date} disabled={busy} onChange={event=>update(previous=>({...previous,date:event.target.value}))}/></label>
       <label className="min-w-0 text-xs">Invoice total ($)<Input aria-label="Invoice total ($)" type="number" step="0.01" value={draft.invoiceTotal??""} disabled={busy} onChange={event=>update(previous=>({...previous,invoiceTotal:event.target.value}))}/></label>

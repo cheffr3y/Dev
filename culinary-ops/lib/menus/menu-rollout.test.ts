@@ -146,3 +146,16 @@ test("hazelnut catalog flag cascades through pesto into the plated carrot matrix
   f.dish.name = "Plated, Blistered Carrot";
   assert.ok(buildMenuRollout(f, f.recipes, now).rows[0].allergens.includes("tree_nuts"));
 });
+
+test("printed costing: no par-weighted food cost % while any priced dish is only an estimate (roadmap 3.1)", () => {
+  const f = fixture();
+  assert.equal(buildMenuRollout(f, f.recipes, now).costComplete, true);
+  f.butter.unitCost = 0; // the sauce, and both dishes through it, become estimates
+  const plan = buildMenuRollout(f, f.recipes, now);
+  assert.equal(plan.costComplete, false);
+  assert.equal(plan.rows.every(row => !row.costComplete), true);
+  assert.equal(plan.parWeightedFcp, null);
+  assert.equal(plan.validatedDishes, 0);
+  assert.equal(plan.averageFcp, null);
+  close(plan.totalOpeningFoodCost, 4);
+});

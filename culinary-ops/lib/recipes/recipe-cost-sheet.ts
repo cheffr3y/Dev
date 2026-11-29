@@ -1,6 +1,6 @@
 import { recipePurchaseQuantity, convertIngredientQty } from "../ingredients/measurements";
 import {
-  buildCostMap, componentBatchFactor, componentLineCost, costPerYieldUnit,
+  buildCostMap, buildCostStatus, componentBatchFactor, componentLineCost, costPerYieldUnit,
   costUnitLabel, foodCostPct, lineCost, type RecipeCostNode, type RecipeItemWithCost,
 } from "./costing";
 
@@ -40,11 +40,15 @@ export function recipeCostSheet(recipe: CostSheetRecipe, recipes: RecipeCostNode
   const componentsCost = components.reduce((sum, line) => sum + line.cost, 0);
   const totalCost = ingredientsCost + componentsCost;
   const perUnit = costPerYieldUnit(totalCost, recipe.yieldQty * scale);
+  // Roadmap 3.1: the shared completeness rule decides "cost" vs. "estimate" on printed cards too.
+  const status = buildCostStatus([...catalog.values()]).get(recipe.id) ?? { complete: false, blockers: ["Missing sub-recipe"] };
+  const complete = status.complete;
   return {
+    complete, blockers: status.blockers,
     ingredients, components, ingredientsCost, componentsCost, totalCost, perUnit,
     costUnit: costUnitLabel(recipe.yieldUnit),
     menuPrice: recipe.menuPrice ?? null,
-    foodCostPercent: foodCostPct(perUnit, recipe.menuPrice),
+    foodCostPercent: complete ? foodCostPct(perUnit, recipe.menuPrice) : null,
   };
 }
 

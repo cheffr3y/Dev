@@ -35,12 +35,6 @@ const ICONS: Record<NavIcon, ReactNode> = {
     <circle cx="7" cy="18" r="1.6" />
     <circle cx="17" cy="18" r="1.6" />
   </>,
-  // Clipboard with check
-  cleanup: <>
-    <rect x="5" y="4" width="14" height="17" rx="2" />
-    <path d="M9 4V3h6v1" />
-    <path d="m9 13 2 2 4-4" />
-  </>,
   // Gear
   admin: <>
     <circle cx="12" cy="12" r="3" />
@@ -65,9 +59,9 @@ export function Sidebar({ role, collapsed = false, onNavigate, cleanupCount = 0 
   const footer = groups.filter((group) => group.footer);
   // Desktop only (no onNavigate): hovering or focusing a job shows its pages.
   const entry = (group: NavGroup) => <NavEntry key={group.key} group={group} flyout={!onNavigate && group.pages.length > 1}
-    activeHref={current?.page.href}>
+    activeHref={current?.page.href} cleanupCount={cleanupCount}>
     <GroupLink group={group} active={group.key === activeKey}
-      collapsed={collapsed} onNavigate={onNavigate} badge={group.key === "cleanup" ? cleanupCount : 0} />
+      collapsed={collapsed} onNavigate={onNavigate} badge={hasCleanup(group) ? cleanupCount : 0} />
   </NavEntry>;
 
   return (
@@ -78,11 +72,14 @@ export function Sidebar({ role, collapsed = false, onNavigate, cleanupCount = 0 
   );
 }
 
+const hasCleanup = (group: NavGroup) => group.pages.some((page) => page.badge === "cleanup");
+const cleanupLabel = (label: string, count: number) => `${label}: ${count} ingredients used in recipes need a label check or a price`;
+
 // A sidebar row plus its hover/focus flyout. The flyout is position: fixed so
 // the sidebar's scroll area doesn't clip it, and it stays a DOM child of the
 // row so moving the mouse onto it (or tabbing into it) keeps it open.
-function NavEntry({ group, flyout, activeHref, children }: {
-  group: NavGroup; flyout: boolean; activeHref?: string; children: ReactNode;
+function NavEntry({ group, flyout, activeHref, cleanupCount, children }: {
+  group: NavGroup; flyout: boolean; activeHref?: string; cleanupCount: number; children: ReactNode;
 }) {
   const row = useRef<HTMLLIElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -124,11 +121,13 @@ function NavEntry({ group, flyout, activeHref, children }: {
           <ul>
             {group.pages.map((page) => {
               const here = page.href === activeHref;
+              const count = page.badge === "cleanup" ? cleanupCount : 0;
               return <li key={page.href}>
-                <Link href={page.href} aria-current={here ? "page" : undefined}
-                  className={cn("flex min-h-10 items-center whitespace-nowrap rounded-md px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus",
+                <Link href={page.href} aria-current={here ? "page" : undefined} aria-label={count ? cleanupLabel(page.label, count) : undefined}
+                  className={cn("flex min-h-10 items-center gap-3 whitespace-nowrap rounded-md px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus",
                     here ? "bg-white/10 font-medium text-white" : "text-white/80 hover:bg-white/10 hover:text-white")}>
-                  {page.label}
+                  <span className="flex-1">{page.label}</span>
+                  {count > 0 && <span aria-hidden className="rounded-full bg-paprika/90 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">{count > 999 ? "999+" : count}</span>}
                 </Link>
               </li>;
             })}
@@ -142,8 +141,8 @@ function NavEntry({ group, flyout, activeHref, children }: {
 function GroupLink({ group, active, collapsed, onNavigate, badge }: {
   group: NavGroup; active: boolean; collapsed: boolean; onNavigate?: () => void; badge: number;
 }) {
-  // Cleanup's badge: ingredients used in recipes that need a label check or a price (cleanupBadgeWhere).
-  const label = badge ? (group.key === "cleanup" ? `${group.label}: ${badge} ingredients used in recipes need a label check or a price` : `${group.label}, ${badge} to review`) : group.label;
+  // The job holding Cleanup carries its count: ingredients used in recipes that need a label check or a price (cleanupBadgeWhere).
+  const label = badge ? (hasCleanup(group) ? cleanupLabel(group.label, badge) : `${group.label}, ${badge} to review`) : group.label;
   return (
     <Link
       href={group.pages[0].href}
