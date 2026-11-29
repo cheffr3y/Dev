@@ -103,6 +103,8 @@ try {
   assert.deepEqual(await printPages.getByRole("link").allTextContents(), ["Print packet", "Prep sheet", "Order guide", "Recipe guide"]);
   await printPages.getByRole("link", { name: "Prep sheet", exact: true }).click();
   await page.waitForURL(/\/prep-sheet$/);
+  // Roadmap 5.7: festival printouts use the shared print controls.
+  await page.getByRole("region", { name: "Print controls", exact: true }).getByRole("button", { name: "Print prep sheet", exact: true }).waitFor();
   assert.equal(await sections.locator('[aria-current="page"]').textContent(), "Print");
 
   // Staff can read an event but not change its link.

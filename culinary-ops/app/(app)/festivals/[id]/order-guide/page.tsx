@@ -7,7 +7,7 @@ import { unitLabel } from "@/lib/recipes/units";
 import { buildForecast, buildFestivalOrderGuide, festivalItemMetaSelect, type FestivalItemMeta, type OnHandEntry } from "@/lib/menus/festival";
 import { buildDayPlan, banquetRecipeSelect, type BanquetParty } from "@/lib/banquets/banquet";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
-import { PrintButton } from "@/components/PrintButton";
+import { PrintController } from "@/components/PrintController";
 import { upsertFestivalOnHand, updateItemPurchasing } from "../../actions";
 import { FestivalTabs } from "../FestivalTabs";
 import { INPUT_CELL, CALC_CELL, RESULT_CELL, WorksheetLegend } from "../../worksheet";
@@ -92,12 +92,12 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
   const printedOn = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/Chicago" });
 
   return (
+    <PrintController label="Print order guide">
     <div>
       <div className="no-print mb-4 flex items-center justify-between">
         <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
           ← {festival.name}
         </Link>
-        <PrintButton label="Print order guide" />
       </div>
 
       <PageHeader
@@ -272,5 +272,6 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
         Printed {printedOn} · Raw need ÷ yield factor, less on-hand, rounded up to pack · angryshallot
       </p>
     </div>
+    </PrintController>
   );
 }

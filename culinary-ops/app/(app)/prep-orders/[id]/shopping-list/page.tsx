@@ -4,7 +4,7 @@ import { loadFrozenPacket } from "@/lib/prep/prep-packets";
 import { requireUser } from "@/lib/auth/session";
 import { buildShoppingList, type ShoppingRecipeNode } from "@/lib/purchasing/shopping";
 import { ShoppingListBody } from "@/components/ShoppingList";
-import { PrintButton } from "@/components/PrintButton";
+import { PrintController } from "@/components/PrintController";
 
 // Shopping / pull list — the companion to the cook packet. Every raw
 // ingredient needed across all printed batches, summed and grouped by
@@ -64,6 +64,7 @@ export default async function ShoppingListPage({
   const printedOn = fmtDate(new Date());
 
   return (
+    <PrintController label="Print shopping list">
     <div className="mx-auto max-w-3xl">
       <div className="no-print mb-5 flex items-center justify-between gap-3">
         <Link
@@ -79,7 +80,6 @@ export default async function ShoppingListPage({
           >
             Cook packet
           </Link>
-          <PrintButton label="Print shopping list" />
         </div>
       </div>
 
@@ -121,5 +121,6 @@ export default async function ShoppingListPage({
         </div>
       )}
     </div>
+    </PrintController>
   );
 }

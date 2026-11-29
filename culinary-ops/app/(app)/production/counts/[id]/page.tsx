@@ -7,7 +7,7 @@ import { loadProductionPlanning } from "@/lib/production/production-planning-dat
 import { countKey, orderLine } from "@/lib/production/purchase-count";
 import { preciseNum } from "@/lib/recipes/costing";
 import { PageHeader } from "@/components/ui";
-import { PrintButton } from "@/components/PrintButton";
+import { PrintController } from "@/components/PrintController";
 import { PrintSpecHeader } from "@/components/PrintSpecHeader";
 import { ProductionJobQr } from "@/components/ProductionJobQr";
 import { OnHandCount, type CountRow } from "@/components/OnHandCount";
@@ -91,7 +91,7 @@ export default async function PurchaseCountPage({ params, searchParams }: { para
     </div>;
   }
 
-  return <div className="mx-auto max-w-4xl">
+  return <PrintController label="Print / Save as PDF"><div className="mx-auto max-w-4xl">
     <PageHeader title="On-hand count" subtitle={`${range} · ${selected.length} job${selected.length === 1 ? "" : "s"} · started ${count.createdAt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" })}`} />
     <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
       <Link className="text-gold underline" href={backToList}>← Purchasing list</Link>
@@ -100,13 +100,12 @@ export default async function PurchaseCountPage({ params, searchParams }: { para
     </div>
     {notices}
     {rows.length ? <OnHandCount countId={id} rows={rows} initial={Object.fromEntries(onHand)} /> : <p className="my-6">No ingredient needs for the selected jobs. Check the purchasing list.</p>}
-  </div>;
+  </div></PrintController>;
 }
 
 function SheetToolbar({ id }: { id: string }) {
   return <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
     <Link href={`/production/counts/${id}`} className="text-sm text-gold underline">← Back to the count</Link>
-    <PrintButton label="Print / Save as PDF" />
   </div>;
 }
 

@@ -6,7 +6,7 @@ import { money, num, buildPriceGapMap } from "@/lib/recipes/costing";
 import { unitLabel } from "@/lib/recipes/units";
 import { buildForecast } from "@/lib/menus/festival";
 import { buildDayPlan, banquetRecipeSelect, type BanquetParty } from "@/lib/banquets/banquet";
-import { PrintButton } from "@/components/PrintButton";
+import { PrintController } from "@/components/PrintController";
 import { PriceIntegrityNotice } from "@/components/PriceIntegrityNotice";
 import { FestivalTabs } from "../FestivalTabs";
 
@@ -98,12 +98,12 @@ export default async function FestivalPrepSheetPage({ params }: { params: Promis
   const printedOn = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/Chicago" });
 
   return (
+    <PrintController label="Print prep sheet">
     <div>
       <div className="no-print mb-4 flex items-center justify-between">
         <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
           ← {festival.name}
         </Link>
-        <PrintButton label="Print prep sheet" />
       </div>
 
       <div className="no-print">
@@ -261,5 +261,6 @@ export default async function FestivalPrepSheetPage({ params }: { params: Promis
         </div>
       )}
     </div>
+    </PrintController>
   );
 }

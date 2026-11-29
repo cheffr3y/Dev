@@ -7,7 +7,7 @@ import { unitLabel } from "@/lib/recipes/units";
 import { buildForecast } from "@/lib/menus/festival";
 import { buildDayPlan, banquetRecipeSelect, type BanquetParty } from "@/lib/banquets/banquet";
 import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
-import { PrintButton } from "@/components/PrintButton";
+import { PrintController } from "@/components/PrintController";
 import { PriceIntegrityNotice } from "@/components/PriceIntegrityNotice";
 import { FestivalTabs } from "../FestivalTabs";
 
@@ -80,12 +80,12 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
   );
 
   return (
+    <PrintController label="Print builds">
     <div>
       <div className="no-print mb-4 flex items-center justify-between">
         <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
           ← {festival.name}
         </Link>
-        <PrintButton label="Print builds" />
       </div>
 
       <PageHeader
@@ -205,5 +205,6 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
         Printed {printedOn} · Scaled from final prep portions (forecast + buffer) · angryshallot
       </p>
     </div>
+    </PrintController>
   );
 }

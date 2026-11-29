@@ -8,7 +8,7 @@ import { requireUser } from "@/lib/auth/session";
 import { num, componentBatchFactor } from "@/lib/recipes/costing";
 import { unitLabel } from "@/lib/recipes/units";
 import { PrintController } from "@/components/PrintController";
-import { PrintSpecHeader } from "@/components/PrintSpecHeader";
+import { PrintPageRules } from "@/components/PrintSpecHeader";
 import { ProductionJobQr } from "@/components/ProductionJobQr";
 import { jobScanHref } from "@/lib/production/production-job-options";
 import { LocalTime } from "@/components/LocalTime";
@@ -79,7 +79,7 @@ export default async function BanquetCookPacketPage({ params }: { params: Promis
         </div>
       </div>
 
-      <PrintSpecHeader venue={banquet.venue.name} title={banquet.name} targetDate={banquet.date} printedAt={new Date()} />
+      <PrintPageRules />
       <BanquetSetupPacket revisionData={await loadBanquetRevision(id)} banquet={banquet} menu={banquet.menuItems.map(m => ({
         id: m.id, name: m.recipe.name, orderedQty: m.orderedQty, unit: m.unit,
       }))} />
@@ -90,7 +90,7 @@ export default async function BanquetCookPacketPage({ params }: { params: Promis
         </div>
       ) : (
         <div className="recipe-packet-content">
-          <div className="atelier-paper print-sheet"><AtelierHeader title={banquet.name} venue={banquet.venue.name} date={banquet.date} dateLabel={fmtDate(banquet.date)} guests={banquet.guestCount} runTime={banquet.timeLabel} kicker="Banquet Cook Packet" /><p className="text-sm text-zinc-500">{banquet.menuItems.length} dishes · {references.size} deeper recipe references · Scaled to ordered counts.</p></div>
+          <div className="atelier-paper print-sheet"><AtelierHeader printedAt={new Date()} title={banquet.name} venue={banquet.venue.name} date={banquet.date} dateLabel={fmtDate(banquet.date)} guests={banquet.guestCount} runTime={banquet.timeLabel} kicker="Banquet Cook Packet" /><p className="text-sm text-zinc-500">{banquet.menuItems.length} dishes · {references.size} deeper recipe references · Scaled to ordered counts.</p></div>
 
           <div className="recipe-packet-builds mt-8 space-y-8">
             {dishes.map((d) => (
