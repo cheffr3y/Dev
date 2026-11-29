@@ -1,173 +1,102 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { PrismaClient } from "@prisma/client";
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDocument } from "pdf-lib";
 import { createCanvas } from "@napi-rs/canvas";
-import { launchBrowser,browserBaseUrl } from "../harness.mjs";
-const db=new PrismaClient(),base=browserBaseUrl(),browser=await launchBrowser(),output="/tmp/local-invoice-review",errors=[],external=[];
-await mkdir(output,{recursive:true});let page;
-try{
- const vendor=await db.vendor.create({data:{name:"Local Invoice QA Supplier"}}), item=await db.item.create({data:{name:"Garlic Peeled Local QA",unit:"lb",unitCost:2,vendorId:vendor.id}});
- const stock=await db.recipe.create({data:{name:"Local Invoice Base",prodCode:"LIB",yieldQty:2,yieldUnit:"qt",items:{create:{itemId:item.id,quantity:1,unit:"lb"}}}});
- const dish=await db.recipe.create({data:{name:"Local Invoice Dish",prodCode:"LID",yieldQty:4,yieldUnit:"each",menuPrice:10,components:{create:{childId:stock.id,quantity:1,unit:"qt"}}}});
- const menu=await db.menuRollout.create({data:{name:"Local Invoice Menu",status:"ACTIVE",items:{create:{recipeId:dish.id}}}}),guide=await db.orderGuide.create({data:{name:"Local Invoice Guide",venueId:"clipboard-venue",lines:{create:{itemId:item.id,par:2,unit:"lb"}}}});
- const context=await browser.newContext({viewport:{width:1440,height:1100}});page=await context.newPage();page.setDefaultTimeout(90000);page.on("pageerror",error=>errors.push(error.message));
- await context.route("**/*",route=>{const url=new URL(route.request().url());if(["http:","https:"].includes(url.protocol)&&url.origin!==new URL(base).origin){external.push(url.href);return route.abort();}return route.continue();});
- await page.goto(`${base}/login`);await page.getByLabel("Email").fill("admin@local.test");await page.getByLabel("Password").fill("local-smoke-only");await page.getByRole("button",{name:"Sign in",exact:true}).click();await page.waitForURL(`${base}/`);
- const source=["77412 SYS IMP PEELED GRLC 4/5LB 2 CS 60.00 120.00","FUEL SURCHARGE 5.00","90123 NEW SPICE 1 CS 40.00 40.00","77412 SYS IMP PEELED GRLC 4/5LB 1 CS 80.00 80.00"];
- const pdf=await PDFDocument.create(),font=await pdf.embedFont(StandardFonts.Courier),sheet=pdf.addPage([1000,400]);source.forEach((text,index)=>sheet.drawText(text,{x:30,y:340-index*50,size:16,font}));
- async function upload(name,mimeType,buffer){await page.goto(`${base}/invoices`);await page.getByLabel("Invoice vendor",{exact:true}).selectOption(vendor.id);await page.getByLabel("Invoice PDF or photo",{exact:true}).setInputFiles({name,mimeType,buffer:Buffer.from(buffer)});await page.getByRole("button",{name:"Store invoice",exact:true}).click();await page.waitForURL(/\/invoices\?.*id=/);await page.getByRole("region",{name:"Local invoice OCR review",exact:true}).getByText(/to review/).waitFor();return new URL(page.url()).searchParams.get("id");}
- const before=JSON.stringify({batches:await db.productionBatch.findMany(),transfers:await db.stockTransfer.findMany(),packets:await db.prepPacketSnapshot.findMany()});
- const documentId=await upload("local-text.pdf","application/pdf",await pdf.save());
- // Reproduce a footer in recognition saved by the old parser.
- const saved=await db.invoiceDocument.findUniqueOrThrow({where:{id:documentId}}),footerKey="p1-l48-legacy-footer";
- const footerText="The perishable agriculture commodities listed on this invoice SUBTOTAL";
- await db.invoiceDocument.update({where:{id:documentId},data:{ocrDraft:{...saved.ocrDraft,lines:[...saved.ocrDraft.lines,{key:footerKey,page:1,lineNumber:48,rawText:`${footerText} $712.78`,rawCode:null,rawDescription:footerText,quantity:null,unit:"",unitPrice:null,extendedPrice:712.78,packQty:null,packUnit:"",warnings:["Confirm billed quantity and unit."]}]}}});
- await page.reload();
- const review=page.getByRole("region",{name:"Local invoice OCR review",exact:true}),row=review.getByRole("form").filter({has:page.getByLabel("OCR raw code",{exact:true}).and(page.locator('input[value="77412"]'))}).first();
- await review.getByRole("button",{name:/Review line 1-48:/}).click();
- const footerRow=review.getByRole("form",{name:"OCR row 1-48",exact:true});
- await page.setViewportSize({width:390,height:844});
- assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- await footerRow.evaluate(element=>window.scrollTo(0,window.scrollY+element.getBoundingClientRect().top-128));
- await page.screenshot({path:`${output}/remove-line-mobile.png`});
- await page.setViewportSize({width:1440,height:1100});
- await footerRow.evaluate(element=>window.scrollTo(0,window.scrollY+element.getBoundingClientRect().top-80));
- await page.screenshot({path:`${output}/remove-line-desktop.png`});
- const aliasCount=await db.invoiceItemAlias.count();
- await page.route("**/api/invoice-ocr",async route=>{await route.fetch();await route.abort();},{times:1});
- await footerRow.getByRole("button",{name:"Remove line",exact:true}).click();await footerRow.getByRole("status").waitFor();
- await footerRow.getByRole("button",{name:"Remove line",exact:true}).click();await review.getByText(/1 removed · 4 to review/).waitFor();
- await page.getByLabel("Invoice draft status",{exact:true}).getByText("Draft saved to your account",{exact:true}).waitFor();
- await page.reload();await review.getByText(/1 removed · 4 to review/).waitFor();
- assert.equal(await review.getByRole("button",{name:/Review line 1-48:/}).count(),0);
- await review.getByLabel("Show removed or ignored rows",{exact:true}).check();
- await review.getByRole("button",{name:/Review line 1-48:/}).click();
- assert.equal(await footerRow.getByRole("button",{name:"Approve invoice price",exact:true}).count(),0);
- await footerRow.getByRole("button",{name:"Restore line",exact:true}).click();await review.getByText(/0 removed · 5 to review/).waitFor();
- assert.equal(await footerRow.getByRole("button",{name:"Approve invoice price",exact:true}).isEnabled(),false);
- await review.getByLabel("Show removed or ignored rows",{exact:true}).uncheck();
- await footerRow.getByRole("button",{name:"Remove line",exact:true}).click();await review.getByText(/1 removed · 4 to review/).waitFor();
- assert.equal(await db.invoiceItemAlias.count(),aliasCount);
- assert.equal(await db.invoicePurchaseLine.count({where:{invoiceDocumentId:documentId}}),0);
- assert.equal(await review.getByRole("form").count(),1);
- assert.equal(await review.getByRole("navigation",{name:"Invoice review lines"}).getByRole("button").count(),4);
- await page.getByRole("region",{name:"Invoice source document",exact:true}).getByLabel("Invoice source page",{exact:true}).waitFor();
- await page.getByLabel("Invoice source zoom",{exact:true}).selectOption("150");
- assert.equal(await page.getByLabel("Invoice source zoom",{exact:true}).inputValue(),"150");
- await page.getByRole("region",{name:"Invoice source document",exact:true}).getByRole("status").waitFor({state:"hidden"});
- await page.screenshot({path:`${output}/workspace-desktop.png`,fullPage:true});
- await review.getByLabel("OCR invoice date",{exact:true}).fill("2026-11-02");await review.getByLabel("OCR venue",{exact:true}).selectOption("clipboard-venue");
- const picker=row.getByRole("combobox",{name:"Override OCR ingredient",exact:true});await picker.fill(item.name);await row.getByRole("option").filter({hasText:item.name}).click();await row.getByRole("status").filter({hasText:"Mapping remembered."}).waitFor();
- assert.equal((await db.item.findUniqueOrThrow({where:{id:item.id}})).unitCost,2);assert.match(await row.innerText(),/New unit cost: \$3.00 \/ lb/);
- async function draftSaved() { await page.getByLabel("Invoice draft status",{exact:true}).getByText("Draft saved to your account",{exact:true}).waitFor(); }
- await row.getByLabel("OCR pack quantity",{exact:true}).fill("31");
- await review.getByRole("button",{name:/Review line 1-4:/}).click();await row.getByLabel("OCR pack quantity",{exact:true}).fill("28");
- await page.getByLabel("Invoice source zoom",{exact:true}).selectOption("200");
+import { launchBrowser, browserBaseUrl } from "../harness.mjs";
 
- await draftSaved();await page.reload();await review.getByText("Your invoice details and edits were restored.",{exact:true}).waitFor();
- assert.equal(await row.getByLabel("OCR pack quantity",{exact:true}).inputValue(),"28");
- assert.equal(await page.getByLabel("Invoice source zoom",{exact:true}).inputValue(),"200");
- assert.equal(await review.getByLabel("Invoice currency",{exact:true}).count(),0);
- assert.equal(await row.getByRole("button",{name:"Approve invoice price",exact:true}).isEnabled(),true);
- await row.getByLabel("OCR pack quantity",{exact:true}).fill("20");await review.getByRole("button",{name:/Review line 1-1:/}).click();
- assert.equal(await row.getByLabel("OCR pack quantity",{exact:true}).inputValue(),"31");await row.getByLabel("OCR pack quantity",{exact:true}).fill("20");await draftSaved();
- // A second device saves first; this tab must keep its visible edits without replacing them on the server.
- const secondContext=await browser.newContext({storageState:await context.storageState(),viewport:{width:1440,height:1100}}),second=await secondContext.newPage();
- await second.goto(page.url());const secondReview=second.getByRole("region",{name:"Local invoice OCR review",exact:true});await secondReview.getByRole("form").getByLabel("OCR pack quantity",{exact:true}).fill("19");
- await second.getByLabel("Invoice draft status",{exact:true}).getByText("Draft saved to your account",{exact:true}).waitFor();
- await row.getByLabel("OCR pack quantity",{exact:true}).fill("18");await page.getByLabel("Invoice draft status",{exact:true}).getByRole("alert").filter({hasText:"another tab"}).waitFor();
- assert.equal(await row.getByLabel("OCR pack quantity",{exact:true}).inputValue(),"18");
- page.once("dialog",dialog=>dialog.accept());await page.getByRole("button",{name:"Reload saved draft",exact:true}).click();await review.getByText(/Your invoice details and edits were restored/).waitFor();
- assert.equal(await row.getByLabel("OCR pack quantity",{exact:true}).inputValue(),"19");await secondContext.close();
- // Lose a save response after commit, then edit again. The old snapshot must replay before the new one.
- await page.route("**/api/invoice-review-draft",async route=>{await route.fetch();await route.abort();},{times:1});
- await row.getByLabel("OCR pack quantity",{exact:true}).fill("21");await page.getByRole("button",{name:"Retry draft save",exact:true}).waitFor();
- await row.getByLabel("OCR pack quantity",{exact:true}).fill("22");await draftSaved();await page.reload();await review.getByText(/Your invoice details and edits were restored/).waitFor();
- assert.equal(await row.getByLabel("OCR pack quantity",{exact:true}).inputValue(),"22");
- assert.equal(await db.invoicePurchaseLine.count({where:{invoiceDocumentId:documentId}}),0);assert.equal((await db.item.findUniqueOrThrow({where:{id:item.id}})).unitCost,2);
- await row.getByLabel("OCR pack quantity",{exact:true}).fill("20");
+// Roadmap 1.8: rewritten for the invoice grid (the one-line-at-a-time review was removed in 1.6).
+// Covers what the other invoice suites don't: local OCR of a photo and a two-page scanned PDF with a
+// learned supplier name, no outside requests while reading, two tabs editing one draft, a lost draft
+// save, and proxy-origin checks on invoice writes. Spreadsheet editing and approval live in invoice-workflow.
+const db = new PrismaClient(), base = browserBaseUrl(), browser = await launchBrowser(), output = "/tmp/local-invoice-review", errors = [], external = [];
+await mkdir(output, { recursive: true });
+let page;
+try {
+  const vendor = await db.vendor.create({ data: { name: "Local Invoice QA Supplier" } });
+  const item = await db.item.create({ data: { name: "Garlic Peeled Local QA", unit: "lb", unitCost: 2, vendorId: vendor.id } });
+  // Learned from an earlier invoice: this supplier's 77412 is this garlic.
+  await db.invoiceItemAlias.create({ data: { vendorId: vendor.id, itemId: item.id, rawCode: "77412", normalizedOcrText: "SYS IMP PEELED GRLC", tokens: ["SYS", "IMP", "PEELED", "GRLC"], defaultUnit: "cs", defaultPackQty: 20, defaultPackUnit: "lb" } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
+  page = await context.newPage(); page.setDefaultTimeout(60000); page.on("pageerror", error => errors.push(error.message));
+  // Local OCR only: any request that leaves this app fails the check.
+  await context.route("**/*", route => { const url = new URL(route.request().url()); if (["http:", "https:"].includes(url.protocol) && url.origin !== new URL(base).origin) { external.push(url.href); return route.abort(); } return route.continue(); });
+  await page.goto(`${base}/login`); await page.getByLabel("Email").fill("admin@local.test"); await page.getByLabel("Password").fill("local-smoke-only");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click(); await page.waitForURL(`${base}/`);
+  async function upload(name, mimeType, buffer) {
+    await page.goto(`${base}/invoices`); await page.getByLabel("Invoice vendor", { exact: true }).selectOption(vendor.id);
+    await page.getByLabel("Invoice PDF or photo", { exact: true }).setInputFiles({ name, mimeType, buffer: Buffer.from(buffer) });
+    await page.getByRole("button", { name: "Store invoice", exact: true }).click(); await page.waitForURL(/\/invoices\?.*id=/);
+    return new URL(page.url()).searchParams.get("id");
+  }
+  const draftSaved = target => target.getByLabel("Invoice draft status", { exact: true }).getByText("Draft saved to your account", { exact: true }).waitFor();
+  const review = page.getByRole("region", { name: "Invoice purchase review", exact: true });
+  const garlicRow = target => target.getByRole("table", { name: "Editable invoice lines" }).locator("tbody tr").filter({ has: target.locator('input[value="77412"]') }).first();
 
- await page.route("**/api/invoice-purchases",async route=>{await route.fetch();await route.abort();},{times:1});await row.getByRole("button",{name:"Approve invoice price",exact:true}).click();await row.getByRole("status").filter({hasText:"Connection interrupted"}).waitFor();
- await row.getByRole("button",{name:"Approve invoice price",exact:true}).click();await review.getByText(/1 approved/).waitFor();
- assert.equal((await db.item.findUniqueOrThrow({where:{id:item.id}})).unitCost,3);assert.equal(await db.invoicePriceChange.count({where:{itemId:item.id}}),1);
- await review.getByRole("button",{name:/Review line 1-4:/}).click();
- assert.match(await row.innerText(),/New unit cost: \$4.00 \/ lb.*\+33.3% vs current catalog/);
- await review.getByRole("button",{name:/Review line 1-2:/}).click();
- const fee=review.getByRole("form").filter({has:page.getByLabel("OCR description",{exact:true}).and(page.locator('input[value="FUEL SURCHARGE"]'))});await fee.getByLabel("Ignore line (non-food / fee)",{exact:true}).check();await fee.getByRole("button",{name:"Save ignored line",exact:true}).click();await review.getByText(/1 ignored/).waitFor();
- const spice=review.getByRole("form").filter({has:page.getByLabel("OCR raw code",{exact:true}).and(page.locator('input[value="90123"]'))});await spice.getByText("+ Quick-Create Ingredient",{exact:true}).click();await spice.getByLabel("New OCR ingredient name",{exact:true}).fill("Local Invoice New Spice");await spice.getByLabel("New OCR ingredient cost unit",{exact:true}).fill("lb");await page.route("**/api/invoice-ocr",async route=>{await route.fetch();await route.abort();},{times:1});await spice.getByRole("button",{name:"Create ingredient for this row",exact:true}).click();await spice.getByRole("status").waitFor();
- await draftSaved();await page.reload();await review.getByText(/Your invoice details and edits were restored/).waitFor();await spice.getByText("+ Quick-Create Ingredient",{exact:true}).click();
- await spice.getByRole("button",{name:"Create ingredient for this row",exact:true}).click();await spice.getByRole("status").filter({hasText:"Ingredient created"}).waitFor();
- assert.equal(await db.item.count({where:{name:"Local Invoice New Spice"}}),1);
- assert.equal((await db.item.findFirstOrThrow({where:{name:"Local Invoice New Spice"}})).unitCost,0);
- await spice.getByLabel("OCR pack quantity",{exact:true}).fill("10");await spice.getByLabel("OCR pack unit",{exact:true}).fill("lb");await spice.getByRole("button",{name:"Approve invoice price",exact:true}).click();await review.getByText(/2 approved/).waitFor();
- await review.screenshot({path:`${output}/digital-review.png`});await page.reload();await review.getByText(/2 approved/).waitFor();assert.equal(await review.getByRole("form").count(),1);
- await page.goto(`${base}/menus/${menu.id}`);await page.getByRole("img",{name:/Food cost 3.8%/}).waitFor();
- await page.goto(`${base}/order-guides/${guide.id}`);assert.equal(await page.getByLabel("Estimated order total",{exact:true}).innerText(),"$6.00");
- const canvas=createCanvas(2600,500),ctx=canvas.getContext("2d");ctx.fillStyle="white";ctx.fillRect(0,0,2600,500);ctx.fillStyle="black";ctx.font="38px monospace";ctx.fillText(source[0].replace("4/5LB","4/6LB").replace("60.00 120.00","72.00 144.00"),70,150);ctx.fillText("FUEL SURCHARGE 5.00",70,250);const photo=canvas.toBuffer("image/png");
- await upload("local-photo.png","image/png",photo);await review.getByText("Learned Alias",{exact:true}).first().waitFor();assert.equal(await review.getByLabel("OCR pack quantity",{exact:true}).first().inputValue(),"24");assert.ok(await review.getByRole("navigation",{name:"Invoice review lines"}).getByText(/· Ignored/).count());
- await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await review.getByLabel("OCR pack quantity",{exact:true}).fill("25");
- await page.getByRole("button",{name:/View invoice · p/}).click();
- await page.getByRole("region",{name:"Invoice source document",exact:true}).getByRole("img").waitFor();
- await page.screenshot({path:`${output}/source-mobile.png`,fullPage:true});
- await page.getByRole("button",{name:"Review lines",exact:true}).click();
- assert.equal(await review.getByLabel("OCR pack quantity",{exact:true}).inputValue(),"25");
- await review.screenshot({path:`${output}/photo-mobile.png`});await page.setViewportSize({width:1440,height:1100});
- const scanned=await PDFDocument.create(),image=await scanned.embedPng(photo);for(let i=0;i<2;i++)scanned.addPage([1000,400]).drawImage(image,{x:0,y:100,width:1000,height:200});await upload("local-scanned.pdf","application/pdf",await scanned.save());await review.getByRole("button",{name:/Review line 2-/}).first().click();
- assert.equal(await page.getByLabel("Invoice source page",{exact:true}).inputValue(),"2");
- await page.getByRole("region",{name:"Invoice source document",exact:true}).getByLabel(/local-scanned.pdf, page 2/).waitFor();
- const emptyUpload=await page.request.post(`${base}/api/invoices`,{multipart:{file:{name:"manual-entry.png",mimeType:"image/png",buffer:Buffer.concat([photo,Buffer.from("manual-entry")])}}});
- assert.equal(emptyUpload.status(),200);const emptyId=(await emptyUpload.json()).id;
- // A TLS-terminating deployment sees a public HTTPS Origin and an internal URL.
- const proxyHeaders={origin:"https://mise-proxy.example.test","x-forwarded-host":"mise-proxy.example.test","x-forwarded-proto":"https"};
- const emptyDraft=await page.request.post(`${base}/api/invoice-ocr`,{headers:proxyHeaders,data:{action:"draft",documentId:emptyId,expectedRevision:0,pages:[{page:1,text:"INVOICE TOTAL $100.00"}]}});assert.equal(emptyDraft.status(),200);
- for(const endpoint of ["invoice-ocr","invoice-review-draft","invoice-review-complete","ingredient-measurements"]){
-   const forwarded=await page.request.post(`${base}/api/${endpoint}`,{headers:proxyHeaders,data:{}});assert.equal(forwarded.status(),400,`${endpoint}: same-site proxy requests reach input validation`);
-   const crossSite=await page.request.post(`${base}/api/${endpoint}`,{headers:{...proxyHeaders,origin:"https://attacker.example.test"},data:{}});assert.equal(crossSite.status(),403,`${endpoint}: cross-site writes stay blocked`);
- }
- await page.goto(`${base}/invoices?id=${emptyId}`);await review.getByRole("heading",{name:"No lines recognized",exact:true}).waitFor();
- assert.equal(await review.getByRole("button",{name:"Approve invoice price",exact:true}).count(),0);
- await page.getByText(/Saved lines & food spending ·/).click();await page.getByRole("button",{name:"Add invoice line",exact:true}).waitFor();
- // Reproduce a saved row with quantity and unit price but no extended price.
- const nutmeg=await db.item.create({data:{name:"Nutmeg, Ground Local QA",unit:"oz",unitCost:1,vendorId:vendor.id}});
- const nutmegPdf=await PDFDocument.create(),nutmegFont=await nutmegPdf.embedFont(StandardFonts.Courier);
- nutmegPdf.addPage([1000,400]).drawText("SPN100 SPC NUTMEG GROUND 1 CS 13.84 13.84",{x:30,y:340,size:16,font:nutmegFont});
- const nutmegDocumentId=await upload("nutmeg-missing-total.pdf","application/pdf",await nutmegPdf.save());
- const nutmegDocument=await db.invoiceDocument.findUniqueOrThrow({where:{id:nutmegDocumentId}});
- await db.invoiceDocument.update({where:{id:nutmegDocumentId},data:{ocrDraft:{...nutmegDocument.ocrDraft,lines:nutmegDocument.ocrDraft.lines.map(line=>({...line,quantity:1,unitPrice:13.84,extendedPrice:null,unit:"16oz",packQty:16,packUnit:"oz",warnings:["Amounts unreadable or missing. Enter manually or mark ignored."]}))}}});
- await page.reload();
- const nutmegRow=review.getByRole("form"),totalInput=nutmegRow.getByLabel("OCR extended price",{exact:true}),quantityInput=nutmegRow.getByLabel("OCR quantity",{exact:true}),priceInput=nutmegRow.getByLabel("OCR unit price",{exact:true});
- await totalInput.waitFor();assert.equal(await totalInput.inputValue(),"13.84");
- const nutmegPicker=nutmegRow.getByRole("combobox",{name:"Override OCR ingredient",exact:true});await nutmegPicker.fill(nutmeg.name);await nutmegRow.getByRole("option").filter({hasText:nutmeg.name}).click();await nutmegRow.getByRole("status").filter({hasText:"Mapping remembered."}).waitFor();
- await review.getByLabel("OCR invoice date",{exact:true}).fill("2026-11-03");await review.getByLabel("OCR venue",{exact:true}).selectOption("clipboard-venue");
- assert.equal(await nutmegRow.getByText("Amounts unreadable or missing. Enter manually or mark ignored.",{exact:true}).count(),0);
- assert.match(await nutmegRow.innerText(),/New unit cost: \$0.865 \/ oz/);
- assert.equal(await review.getByLabel("Invoice currency",{exact:true}).count(),0);
+  // 1 · A phone photo of an invoice: read locally, matched by the learned name, pack read from "4/6LB".
+  const canvas = createCanvas(2600, 500), ctx = canvas.getContext("2d");
+  ctx.fillStyle = "white"; ctx.fillRect(0, 0, 2600, 500); ctx.fillStyle = "black"; ctx.font = "38px monospace";
+  ctx.fillText("77412 SYS IMP PEELED GRLC 4/6LB 2 CS 72.00 144.00", 70, 150); ctx.fillText("FUEL SURCHARGE 5.00", 70, 250);
+  const photo = canvas.toBuffer("image/png");
+  const photoId = await upload("local-photo.png", "image/png", photo);
+  const garlic = garlicRow(page);
+  await garlic.waitFor({ timeout: 180000 });
+  await garlic.getByText("Alias", { exact: true }).waitFor();
+  assert.match(await garlic.getByLabel("Pack / unit size", { exact: true }).inputValue(), /24/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.screenshot({ path: `${output}/photo-mobile.png`, fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1100 });
 
- const confirmNutmeg=nutmegRow.getByRole("button",{name:"Approve invoice price",exact:true});assert.equal(await confirmNutmeg.isEnabled(),true);
- await quantityInput.fill("2");assert.equal(await totalInput.inputValue(),"27.68");assert.equal(await confirmNutmeg.isEnabled(),true);
- await priceInput.fill("12");assert.equal(await totalInput.inputValue(),"24");
- await totalInput.fill("20");await quantityInput.fill("3");assert.equal(await totalInput.inputValue(),"20");
- await draftSaved();await page.reload();await review.getByText(/Your invoice details and edits were restored/).waitFor();assert.equal(await totalInput.inputValue(),"20");
- await quantityInput.fill("4");assert.equal(await totalInput.inputValue(),"20");
- await nutmegRow.getByRole("button",{name:"Use calculated total ($48.00)",exact:true}).click();assert.equal(await totalInput.inputValue(),"48");
- await draftSaved();await page.reload();await review.getByText(/Your invoice details and edits were restored/).waitFor();
- await quantityInput.fill("1");await priceInput.fill("13.84");assert.equal(await totalInput.inputValue(),"13.84");
- await priceInput.fill("");assert.equal(await totalInput.inputValue(),"");assert.match(await nutmegRow.getByLabel("Needed to confirm this line",{exact:true}).innerText(),/unit price/);
- await priceInput.fill("13.84");await nutmegRow.getByLabel("OCR pack unit",{exact:true}).fill("qt");
- assert.match(await nutmegRow.getByLabel("Needed to confirm this line",{exact:true}).innerText(),/qt do not convert.*oz/);
- await nutmegRow.getByLabel("OCR pack unit",{exact:true}).fill("oz");
+  // 2 · Two tabs edit the same draft: this tab keeps its visible entry, then reloads the other tab's save.
+  const total = garlic.getByLabel("Line total ($)", { exact: true });
+  await total.fill("150"); await draftSaved(page);
+  const secondContext = await browser.newContext({ storageState: await context.storageState(), viewport: { width: 1440, height: 1100 } }), second = await secondContext.newPage();
+  await second.goto(page.url()); const secondTotal = garlicRow(second).getByLabel("Line total ($)", { exact: true });
+  await secondTotal.waitFor({ timeout: 60000 }); assert.equal(await secondTotal.inputValue(), "150");
+  await secondTotal.fill("151"); await draftSaved(second);
+  await total.fill("152");
+  await page.getByLabel("Invoice draft status", { exact: true }).getByRole("alert").filter({ hasText: "another tab" }).waitFor();
+  assert.equal(await total.inputValue(), "152", "this tab's entry stays visible");
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Reload saved draft", exact: true }).click();
+  await garlic.waitFor({ timeout: 60000 }); assert.equal(await total.inputValue(), "151");
+  await secondContext.close();
 
- assert.equal(await confirmNutmeg.isEnabled(),true);
- assert.equal(await db.invoicePurchaseLine.count({where:{invoiceDocumentId:nutmegDocumentId}}),0);
- await nutmegRow.evaluate(element=>window.scrollTo(0,window.scrollY+element.getBoundingClientRect().top-80));await page.screenshot({path:`${output}/calculated-total-desktop.png`});
- await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- await confirmNutmeg.scrollIntoViewIfNeeded();await page.screenshot({path:`${output}/calculated-total-mobile.png`});
- await confirmNutmeg.click();await review.getByText(/1 approved/).waitFor();
- const nutmegPurchase=await db.invoicePurchaseLine.findFirstOrThrow({where:{invoiceDocumentId:nutmegDocumentId}});
- assert.equal(nutmegPurchase.amountCents,1384);assert.equal(nutmegPurchase.normalizedUnitCost,.865);
- assert.equal((await db.item.findUniqueOrThrow({where:{id:nutmeg.id}})).unitCost,.865);
- const unchanged=JSON.stringify({batches:await db.productionBatch.findMany(),transfers:await db.stockTransfer.findMany(),packets:await db.prepPacketSnapshot.findMany()});assert.equal(unchanged,before);
- assert.equal((await db.invoicePurchaseLine.findMany({where:{invoiceDocumentId:documentId}})).length,2);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
- console.log(`Calculated totals, durable overrides, explicit approval requirements, account draft recovery, cleared verification, concurrent-device conflicts, lost-save replay, retry-safe ingredient creation, real local OCR, reviewed price cascade, mobile and no external requests passed. Review: ${output}`);
-}catch(error){if(page)await page.screenshot({path:`${output}/failure.png`,fullPage:true});throw error;}finally{await browser.close();await db.$disconnect();}
+  // 3 · A draft save whose answer is lost: the next edit still saves, and nothing is approved.
+  await page.route("**/api/invoice-review-draft", async route => { await route.fetch(); await route.abort(); }, { times: 1 });
+  await total.fill("153"); await page.getByRole("button", { name: "Retry draft save", exact: true }).waitFor();
+  await total.fill("154"); await draftSaved(page);
+  await page.reload(); await garlic.waitFor({ timeout: 60000 }); assert.equal(await total.inputValue(), "154");
+  assert.equal(await db.invoicePurchaseLine.count({ where: { invoiceDocumentId: photoId } }), 0);
+  assert.equal((await db.item.findUniqueOrThrow({ where: { id: item.id } })).unitCost, 2, "a draft never changes the catalog price");
+
+  // 4 · A scanned PDF: both pages are read locally.
+  const scanned = await PDFDocument.create(), image = await scanned.embedPng(photo);
+  for (let i = 0; i < 2; i++) scanned.addPage([1000, 400]).drawImage(image, { x: 0, y: 100, width: 1000, height: 200 });
+  const scannedId = await upload("local-scanned.pdf", "application/pdf", await scanned.save());
+  await garlicRow(page).waitFor({ timeout: 180000 });
+  const draft = (await db.invoiceDocument.findUniqueOrThrow({ where: { id: scannedId } })).ocrDraft;
+  assert.deepEqual([...new Set(draft.lines.filter(line => line.rawCode === "77412").map(line => line.page))].sort(), [1, 2], "both scanned pages were read");
+  await page.getByLabel("Invoice source page", { exact: true }).selectOption("2");
+  await page.getByRole("region", { name: "Invoice source document", exact: true }).getByLabel(/local-scanned.pdf, page 2/).waitFor();
+
+  // 5 · Behind a TLS-terminating proxy, same-site writes reach validation and cross-site writes stay blocked.
+  const emptyUpload = await page.request.post(`${base}/api/invoices`, { multipart: { file: { name: "manual-entry.png", mimeType: "image/png", buffer: Buffer.concat([photo, Buffer.from("manual-entry")]) } } });
+  assert.equal(emptyUpload.status(), 200); const emptyId = (await emptyUpload.json()).id;
+  const proxyHeaders = { origin: "https://mise-proxy.example.test", "x-forwarded-host": "mise-proxy.example.test", "x-forwarded-proto": "https" };
+  const emptyDraft = await page.request.post(`${base}/api/invoice-ocr`, { headers: proxyHeaders, data: { action: "draft", documentId: emptyId, expectedRevision: 0, pages: [{ page: 1, text: "INVOICE TOTAL $100.00" }] } });
+  assert.equal(emptyDraft.status(), 200);
+  for (const endpoint of ["invoice-ocr", "invoice-review-draft", "invoice-review-complete", "ingredient-measurements"]) {
+    const forwarded = await page.request.post(`${base}/api/${endpoint}`, { headers: proxyHeaders, data: {} });
+    assert.equal(forwarded.status(), 400, `${endpoint}: same-site proxy requests reach input validation`);
+    const crossSite = await page.request.post(`${base}/api/${endpoint}`, { headers: { ...proxyHeaders, origin: "https://attacker.example.test" }, data: {} });
+    assert.equal(crossSite.status(), 403, `${endpoint}: cross-site writes stay blocked`);
+  }
+  await page.goto(`${base}/invoices?id=${emptyId}`);
+  await review.getByText("No active lines. Add a line or show ignored rows to restore one.", { exact: true }).waitFor();
+
+  assert.deepEqual(external, [], "no request left the app");
+  assert.deepEqual(errors, []);
+  console.log(`Local photo and two-page scanned-PDF OCR with a learned supplier name, no outside requests, two-tab draft conflict, lost-save recovery, unchanged catalog price, proxy-origin checks and mobile layout passed. Review: ${output}`);
+} catch (error) { if (page) await page.screenshot({ path: `${output}/failure.png`, fullPage: true }); throw error; } finally { await browser.close(); await db.$disconnect(); }
