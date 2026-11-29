@@ -100,25 +100,25 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
           <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-4">
             {banquet.contactName && (
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.02em] text-zinc-500">Contact</p>
+                <p className="text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">Contact</p>
                 <p className="text-zinc-800">{banquet.contactName}</p>
               </div>
             )}
             {banquet.contactEmail && (
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.02em] text-zinc-500">Email</p>
+                <p className="text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">Email</p>
                 <p className="break-all text-zinc-800">{banquet.contactEmail}</p>
               </div>
             )}
             {banquet.contactPhone && (
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.02em] text-zinc-500">Phone</p>
+                <p className="text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">Phone</p>
                 <p className="text-zinc-800">{banquet.contactPhone}</p>
               </div>
             )}
             {banquet.salesManager && (
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.02em] text-zinc-500">Sales manager</p>
+                <p className="text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">Sales manager</p>
                 <p className="text-zinc-800">{banquet.salesManager}</p>
               </div>
             )}
@@ -131,7 +131,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
         <Card>
           <CardHeader>Food — ordered counts</CardHeader>
           <table className="w-full text-sm">
-            <thead className="bg-zinc-50 text-left font-mono text-[11px] uppercase tracking-[0.02em] text-zinc-600">
+            <thead className="bg-zinc-50 text-left text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">
               <tr>
                 <th className="px-4 py-2 font-medium">Dish</th>
                 <th className="px-4 py-2 text-right font-medium">Ordered</th>
@@ -158,7 +158,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
                       {mi.description && <p className="mt-0.5 text-xs text-zinc-500">{mi.description}</p>}
                       {lc && !lc.converted && (
                         <p className="mt-0.5 text-xs font-medium text-watch-600">
-                          ⚠ {unitLabel(mi.unit)} doesn&apos;t convert to {unitLabel(mi.recipe.yieldUnit)} — scaled ×1
+                          {unitLabel(mi.unit)} doesn&apos;t convert to {unitLabel(mi.recipe.yieldUnit)} — scaled ×1
                         </p>
                       )}
                     </td>
@@ -235,14 +235,14 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
             <div className="p-4">
               {plan.shoppingList.unscaledRecipes.length > 0 && (
                 <div className="mb-3 rounded border border-watch-300 bg-watch-50 px-3 py-2 text-xs text-watch-800">
-                  ⚠ Couldn&apos;t scale {plan.shoppingList.unscaledRecipes.join(", ")} — ordered units don&apos;t convert to
+                  Couldn&apos;t scale {plan.shoppingList.unscaledRecipes.join(", ")} — ordered units don&apos;t convert to
                   the recipe yield. Those are counted as one base batch; verify by hand.
                 </div>
               )}
               <div className="space-y-5">
                 {plan.shoppingList.categories.map((cat) => (
                   <section key={cat.category}>
-                    <h3 className="border-b border-zinc-200 pb-1 font-mono text-[11px] uppercase tracking-[0.02em] text-zinc-600">
+                    <h3 className="border-b border-zinc-200 pb-1 text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">
                       {cat.category}
                     </h3>
                     <table className="mt-1 w-full text-sm">
@@ -290,7 +290,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
           )}
           {banquet.notes && (
             <Card className="bg-watch-50 p-4">
-              <p className="whitespace-pre-line text-sm text-watch-900">📋 {banquet.notes}</p>
+              <p className="whitespace-pre-line text-sm text-watch-900">Notes: {banquet.notes}</p>
             </Card>
           )}
         </div>

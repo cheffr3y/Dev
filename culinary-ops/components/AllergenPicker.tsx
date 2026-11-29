@@ -15,7 +15,7 @@ export function AllergenPicker({
 
   return (
     <fieldset className="space-y-3">
-      <legend className="mb-2 font-mono text-xs uppercase tracking-[0.02em] text-zinc-600">Allergens</legend>
+      <legend className="mb-2 text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Allergens</legend>
       <AllergenColumn label="Major (Big 9)" allergens={MAJOR_ALLERGENS} own={own} inherited={inherited} form={form} />
       <AllergenColumn label="Also common" allergens={COMMON_ALLERGENS} own={own} inherited={inherited} form={form} />
       <p className="text-xs text-zinc-500">Wheat always includes Gluten. Tick Gluten on its own for barley, rye or malt, including beer.</p>
@@ -38,7 +38,7 @@ function AllergenColumn({
 }) {
   return (
     <div>
-      <p className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.06em] text-zinc-400">{label}</p>
+      <p className="mb-1.5 text-xs uppercase tracking-[0.06em] text-zinc-400 font-semibold">{label}</p>
       <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
         {allergens.map((a) => {
           const via = inherited.get(a.key);
@@ -65,12 +65,12 @@ function AllergenColumn({
               <span className="min-w-0 truncate">
                 {a.label}
                 {isInherited && (
-                  <span className="ml-1 font-mono text-[10px] uppercase tracking-[0.02em] text-zinc-400">
+                  <span className="ml-1 text-xs uppercase tracking-[0.02em] text-zinc-400 font-semibold">
                     via {via}
                   </span>
                 )}
                 {!isInherited && a.key === "gluten" && own.has("wheat") && (
-                  <span className="ml-1 font-mono text-[10px] uppercase tracking-[0.02em] text-zinc-400">
+                  <span className="ml-1 text-xs uppercase tracking-[0.02em] text-zinc-400 font-semibold">
                     with wheat
                   </span>
                 )}

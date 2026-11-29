@@ -29,14 +29,14 @@ export function CostIntegrityBanner({ unpriced, stale, unreviewed = [], reviewSt
       {stale.length > 0 && <Badge color="amber">{stale.length} stale</Badge>}
       {review && <Badge color="amber">{unreviewed.length + reviewStale.length} allergen review</Badge>}
     </div>
-    <p className="mt-1 text-xs tabular-nums">{unpriced.length > 0 && `⚠ ${unpriced.length} unpriced ingredients · cost understated. `}{stale.length > 0 && `⌛ ${stale.length} prices at least ${PRICE_STALE_DAYS} days old. `}{review && `${unreviewed.length + reviewStale.length} ingredients need their allergens and diet checked against the label.`}</p>
+    <p className="mt-1 text-xs tabular-nums">{unpriced.length > 0 && `${unpriced.length} unpriced ingredients · cost understated. `}{stale.length > 0 && `${stale.length} prices at least ${PRICE_STALE_DAYS} days old. `}{review && `${unreviewed.length + reviewStale.length} ingredients need their allergens and diet checked against the label.`}</p>
     {compact ? <details className="mt-2 text-xs"><summary className="cursor-pointer">Review ingredient price details</summary>{details}</details> : details}
   </aside>;
 }
 
 export function CostAuditStamp({ unpriced, stale, date = new Date(), className = "" }: { unpriced: number; stale: number; date?: Date; className?: string }) {
   return <p className={`cost-audit-stamp mt-4 border-t border-hairline pt-2 text-[9px] tabular-nums ${unpriced > 0 || stale > 0 ? "text-watch-700" : "text-good-700"} ${className}`}>
-    {unpriced > 0 ? `⚠ Cost Understated (${unpriced} Unpriced Items)` : stale > 0 ? `⌛ Cost Status: Review Required (${stale} Stale Prices)` : <>Cost Status: Verified <LocalTime date={date} mode="date" /></>}
+    {unpriced > 0 ? `Cost Understated (${unpriced} Unpriced Items)` : stale > 0 ? `Cost Status: Review Required (${stale} Stale Prices)` : <>Cost Status: Verified <LocalTime date={date} mode="date" /></>}
     {unpriced > 0 && stale > 0 && ` · ${stale} stale prices`}
   </p>;
 }

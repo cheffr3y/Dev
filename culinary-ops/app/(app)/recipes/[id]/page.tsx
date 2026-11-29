@@ -182,11 +182,11 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
                       return <tr key={ri.id} id={`formula-item-${ri.item.id}`} className="group">
                         <td>
                           <div className="flex flex-wrap items-center gap-2"><InspectorLink kind="item" id={ri.item.id} className="font-medium text-ink hover:underline">{ri.item.name}</InspectorLink><span className="recipe-type-badge">RAW</span></div>
-                          <div className="mt-1 flex flex-wrap items-center gap-2">{parseAllergens(ri.item.allergens).length > 0 && <AllergenBadges allergens={ri.item.allergens} />}{ri.note && <span className="text-xs text-zinc-500">{ri.note}</span>}{ri.groupName && <span className="text-[10px] text-gold">{ri.groupName} · {ri.sortOrder}</span>}</div>
+                          <div className="mt-1 flex flex-wrap items-center gap-2">{parseAllergens(ri.item.allergens).length > 0 && <AllergenBadges allergens={ri.item.allergens} />}{ri.note && <span className="text-xs text-zinc-500">{ri.note}</span>}{ri.groupName && <span className="text-xs text-gold">{ri.groupName} · {ri.sortOrder}</span>}</div>
                           {!lc.converted && <span title={ri.item.measurementReviewedAt ? "Reviewed ingredient conversion is unavailable; cost remains unknown." : `Can't convert ${unitLabel(ri.unit)} to ${unitLabel(ri.item.unit)} — cost assumes quantity is in ${unitLabel(ri.item.unit)}.`}><Badge color="amber">Unit mismatch</Badge></span>}
                         </td>
-                        <td className="text-right tabular-nums"><ScaledQuantity quantity={ri.quantity} unit={ri.unit} />{ri.item.measurementReviewedAt && <span className="block text-[10px] text-zinc-500">Purchased: {purchased == null ? "Needs review" : <ScaledQuantity quantity={purchased} unit={ri.item.unit} purchased />}</span>}</td>
-                        <td className="text-right text-xs">{freshness.unpriced ? <Badge color="amber">No price</Badge> : <><span className="tabular-nums">{money(ri.item.unitCost, 5)}/{unitLabel(ri.item.unit)}</span><span className={`mt-1 block text-[10px] ${freshness.stale ? "text-watch-700" : freshness.untracked ? "text-zinc-500" : "text-good-600"}`}>{freshness.stale ? <Badge color="amber">90d+ stale</Badge> : freshness.label}</span>{priceTrends[ri.item.id] && <PriceTrend trend={priceTrends[ri.item.id]} />}</>}</td>
+                        <td className="text-right tabular-nums"><ScaledQuantity quantity={ri.quantity} unit={ri.unit} />{ri.item.measurementReviewedAt && <span className="block text-xs text-zinc-500">Purchased: {purchased == null ? "Needs review" : <ScaledQuantity quantity={purchased} unit={ri.item.unit} purchased />}</span>}</td>
+                        <td className="text-right text-xs">{freshness.unpriced ? <Badge color="amber">No price</Badge> : <><span className="tabular-nums">{money(ri.item.unitCost, 5)}/{unitLabel(ri.item.unit)}</span><span className={`mt-1 block text-xs ${freshness.stale ? "text-watch-700" : freshness.untracked ? "text-zinc-500" : "text-good-600"}`}>{freshness.stale ? <Badge color="amber">90d+ stale</Badge> : freshness.label}</span>{priceTrends[ri.item.id] && <PriceTrend trend={priceTrends[ri.item.id]} />}</>}</td>
                         <td className="text-right font-medium"><ScaledCost value={freshness.unpriced ? null : lc.cost} share={complete && totalCost > 0 ? lc.cost / totalCost * 100 : null} /></td>
                         {canEdit && <td className="recipe-row-actions"><RecipeIngredientEditor recipeId={recipe.id} line={ri} groupNames={groupNames} /><form action={removeRecipeItem}><input type="hidden" name="id" value={ri.id} /><input type="hidden" name="recipeId" value={recipe.id} /><button className="text-xs text-safety-600 hover:underline" aria-label={`Remove ${ri.item.name}`}>Remove</button></form></td>}
                       </tr>;
@@ -201,7 +201,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
                       return <tr key={c.id} className="group">
                         <td><div className="flex flex-wrap items-center gap-2"><InspectorLink kind="recipe" id={c.childId} className="font-medium text-ink hover:underline">{c.child.name}</InspectorLink><span className="recipe-type-badge">SUB-RECIPE</span></div><div className="mt-1 flex flex-wrap items-center gap-2"><AllergenBadges allergens={effectiveAllergens(c.childId, byId).join(",")} />{c.note && <span className="text-xs text-zinc-500">{c.note}</span>}</div>{!componentBatchFactor(c.quantity, c.unit, c.child.yieldQty, c.child.yieldUnit).converted && <Badge color="amber">Unit mismatch</Badge>}</td>
                         <td className="text-right tabular-nums"><ScaledQuantity quantity={c.quantity} unit={c.unit} /></td>
-                        <td className="text-right text-xs">{money(childComplete ? (costMap.get(c.childId) ?? 0) / c.child.yieldQty : null, 5)}/{unitLabel(c.child.yieldUnit)}<span className="mt-1 block text-[10px] text-zinc-500">{childGap?.stale.size ? <Badge color="amber">90d+ stale input</Badge> : childComplete ? "Rolled-up cost" : "Needs review"}</span></td>
+                        <td className="text-right text-xs">{money(childComplete ? (costMap.get(c.childId) ?? 0) / c.child.yieldQty : null, 5)}/{unitLabel(c.child.yieldUnit)}<span className="mt-1 block text-xs text-zinc-500">{childGap?.stale.size ? <Badge color="amber">90d+ stale input</Badge> : childComplete ? "Rolled-up cost" : "Needs review"}</span></td>
                         <td className="text-right font-medium"><ScaledCost value={childComplete ? childCost : null} share={complete && totalCost > 0 ? childCost / totalCost * 100 : null} /></td>
                         {canEdit && <td className="recipe-row-actions"><details><summary className="cursor-pointer text-xs text-gold">Edit</summary><SubRecipeForm parentId={recipe.id} options={subOptions} linked={linked} initialChildId={c.childId} /></details><form action={removeSubRecipe}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="parentId" value={recipe.id} /><button className="text-xs text-safety-600 hover:underline" aria-label={`Remove ${c.child.name}`}>Remove</button></form></td>}
                       </tr>;
@@ -331,7 +331,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                       <p className="text-sm font-medium text-zinc-800">{summarizeSession(g.entries)}</p>
-                      <p className="font-mono text-[11px] uppercase tracking-[0.02em] text-zinc-400">
+                      <p className="text-xs uppercase tracking-[0.02em] text-zinc-400 font-semibold">
                         <LocalTime date={latest.createdAt} />
                       </p>
                     </div>
@@ -351,7 +351,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
                       </ul>
                     )}
                     {editors.length > 0 && (
-                      <p className="mt-0.5 text-[11px] text-zinc-400">by {editors.join(", ")}</p>
+                      <p className="mt-0.5 text-xs text-zinc-400">by {editors.join(", ")}</p>
                     )}
                   </div>
                 </li>
@@ -370,7 +370,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="border-t border-hairline pt-4">
-      <p className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-zinc-700">{title}</p>
+      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.06em] text-zinc-700">{title}</p>
       {children}
     </div>
   );
@@ -391,14 +391,14 @@ function DetailRow({
   if (multiline) {
     return (
       <div>
-        <dt className="font-mono text-xs uppercase tracking-[0.02em] text-zinc-500">{label}</dt>
+        <dt className="text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">{label}</dt>
         <dd className="mt-1 whitespace-pre-wrap leading-relaxed text-zinc-800">{value}</dd>
       </div>
     );
   }
   return (
     <div className="flex justify-between gap-3">
-      <dt className="font-mono text-xs uppercase tracking-[0.02em] text-zinc-500">{label}</dt>
+      <dt className="text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">{label}</dt>
       <dd className="text-right text-zinc-800">{value}</dd>
     </div>
   );

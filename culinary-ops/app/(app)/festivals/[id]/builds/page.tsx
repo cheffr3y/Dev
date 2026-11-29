@@ -101,7 +101,7 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
         <div className="mb-4 space-y-2">
           {unlinked.length > 0 && (
             <div className="rounded border border-watch-300 bg-watch-50 px-3 py-2 text-xs text-watch-800">
-              ⚠ Not in these builds — no recipe linked: {unlinked.map((mi) => mi.name).join(", ")}. Link recipes on the{" "}
+              Not in these builds — no recipe linked: {unlinked.map((mi) => mi.name).join(", ")}. Link recipes on the{" "}
               <Link href={`/festivals/${festival.id}/menu`} className="underline">
                 Menu &amp; Forecast
               </Link>{" "}
@@ -110,7 +110,7 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
           )}
           {plan.shoppingList.unscaledRecipes.length > 0 && (
             <div className="rounded border border-watch-300 bg-watch-50 px-3 py-2 text-xs text-watch-800">
-              ⚠ Couldn&apos;t scale {plan.shoppingList.unscaledRecipes.join(", ")} — portions don&apos;t convert to the
+              Couldn&apos;t scale {plan.shoppingList.unscaledRecipes.join(", ")} — portions don&apos;t convert to the
               recipe yield. Counted as one base batch; verify by hand.
             </div>
           )}

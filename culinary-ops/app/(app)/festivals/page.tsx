@@ -77,7 +77,7 @@ export default async function FestivalsPage() {
         </details>
       )}
 
-      <h2 className="mb-3 font-mono text-xs uppercase tracking-[0.02em] text-zinc-600">Upcoming</h2>
+      <h2 className="mb-3 text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Upcoming</h2>
       {upcoming.length === 0 ? (
         <EmptyState title="No upcoming festivals" hint="Create one to start forecasting." />
       ) : (
@@ -90,7 +90,7 @@ export default async function FestivalsPage() {
 
       {past.length > 0 && (
         <>
-          <h2 className="mb-3 mt-10 font-mono text-xs uppercase tracking-[0.02em] text-zinc-600">Past</h2>
+          <h2 className="mb-3 mt-10 text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Past</h2>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {past.map((f) => (
               <FestivalCard key={f.id} festival={f} />

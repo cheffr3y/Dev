@@ -162,7 +162,7 @@ export default async function ItemsPage({
       )}
       {rows.length > 0 && <Card role="region" aria-label="Ingredient editing grid" tabIndex={0} className="catalog-grid hidden overflow-x-auto md:block print:block"><EditGrid>
         <table className="w-full text-sm">
-          <thead className="bg-zinc-50 text-left font-mono text-[11px] uppercase tracking-[0.02em] text-zinc-600">
+          <thead className="bg-zinc-50 text-left text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">
             <tr>
               <th className="px-4 py-2.5 font-medium">Ingredient</th>
               <th className="px-4 py-2.5 font-medium">Cost unit</th>

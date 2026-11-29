@@ -18,7 +18,7 @@ export function DietSection({ effective, fromIngredients, override, note, unrevi
   const review = unreviewed.length + reviewStale.length;
   return <section aria-labelledby="diet-heading" className="space-y-2">
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <h3 id="diet-heading" className="font-mono text-xs uppercase tracking-[0.02em] text-zinc-600">Diet</h3>
+      <h3 id="diet-heading" className="text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Diet</h3>
       <span className="font-display text-lg text-ink">{label}</span>
       <span className="text-xs text-zinc-500">{effective.overridden ? `Set by hand${note ? `: ${note}` : ""}` : "Worked out from ingredients and sub-recipes"}</span>
     </div>

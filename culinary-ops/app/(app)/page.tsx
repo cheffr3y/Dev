@@ -44,7 +44,7 @@ export default async function DashboardPage() {
               : <p className="p-4 text-sm text-zinc-600">Nothing needs you right now. Plans for the week have headcounts and menus, and this week&apos;s dishes are priced.</p>}
           </div>
           <section aria-label="Next 72 hours" className="border-t border-hairline p-4 lg:border-l lg:border-t-0">
-            <h3 className="font-mono text-[11px] uppercase tracking-[0.04em] text-zinc-500">Next 72 hours</h3>
+            <h3 className="text-xs uppercase tracking-[0.04em] text-zinc-500 font-semibold">Next 72 hours</h3>
             {work.next72.length ? <ul className="mt-2 space-y-2 text-sm">{work.next72.map(plan => <li key={`${plan.kind}-${plan.id}`}>
               <Link href={plan.href} className="hover:underline"><span className="font-medium text-ink">{plan.name}</span></Link>
               <span className="block text-xs text-zinc-500">{plan.kind} · {fmtShortDate(plan.date)}{plan.guestCount != null && plan.guestCount > 0 ? ` · ${plan.guestCount} guests` : ""}</span>

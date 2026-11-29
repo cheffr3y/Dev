@@ -95,7 +95,7 @@ export default async function FestivalAccountingPage({ params }: { params: Promi
       <PriceIntegrityNotice unpriced={priceGaps.unpriced} stale={priceGaps.stale} unreviewed={priceGaps.unreviewed} reviewStale={priceGaps.reviewStale} className="mb-4" />
       {festival.menuItems.some((item) => !item.recipe) && (
         <div className="mb-4 rounded border border-watch-300 bg-watch-50 px-3 py-2 text-sm text-watch-800">
-          ⚠ Food cost is incomplete: {festival.menuItems.filter((item) => !item.recipe).map((item) => item.name).join(", ")} has no linked recipe.
+          Food cost is incomplete: {festival.menuItems.filter((item) => !item.recipe).map((item) => item.name).join(", ")} has no linked recipe.
         </div>
       )}
 
@@ -121,7 +121,7 @@ export default async function FestivalAccountingPage({ params }: { params: Promi
         <CardHeader>Menu contribution — recipe and sub-recipe cost included</CardHeader>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-zinc-50 text-left font-mono text-[11px] uppercase tracking-[0.02em] text-zinc-600">
+            <thead className="bg-zinc-50 text-left text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">
               <tr>
                 <th className="px-4 py-2 font-medium">Tent / item</th>
                 <th className="px-3 py-2 text-right font-medium">Sell qty</th>

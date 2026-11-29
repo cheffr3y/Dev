@@ -83,7 +83,7 @@ export default async function BanquetPrepSheetPage({ params }: { params: Promise
 
           {list.unscaledRecipes.length > 0 && (
             <div className="mt-4 border-2 border-watch-600 bg-watch-50 px-4 py-2 text-sm font-semibold text-watch-900">
-              ⚠ Couldn&apos;t scale {list.unscaledRecipes.join(", ")} — ordered units don&apos;t convert to the base yield.
+              Couldn&apos;t scale {list.unscaledRecipes.join(", ")} — ordered units don&apos;t convert to the base yield.
               Amounts below assume one base batch each; verify by hand.
             </div>
           )}

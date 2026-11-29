@@ -144,7 +144,7 @@ export default async function ScheduleWeekPage({ params }: { params: Promise<{ w
       <header className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-[--sched-border] pb-3">
         <h1 className="font-display text-3xl leading-none tracking-tight text-ink md:text-4xl">Kitchen Schedule</h1>
         <div className="text-left sm:text-right">
-          <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-gold">{weekNumberLabel(weekStart)}</p>
+          <p className="text-xs uppercase tracking-[0.1em] text-gold font-semibold">{weekNumberLabel(weekStart)}</p>
           <p className="mt-0.5 font-display text-lg leading-none text-ink">{fmtWeekRange(weekStart)}</p>
         </div>
       </header>

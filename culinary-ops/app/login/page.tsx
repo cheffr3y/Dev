@@ -16,12 +16,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <Wordmark />
           </h1>
           <p className="mt-3 font-display text-lg italic text-zinc-600">Built for the back of house.</p>
-          <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-400">angryshallot.com</p>
+          <p className="mt-2 text-xs uppercase tracking-[0.2em] text-zinc-400 font-semibold">angryshallot.com</p>
         </div>
         <Card className="p-6">
           <LoginForm returnTo={returnTo} />
         </Card>
-        <p className="mt-5 text-center font-mono text-[11px] leading-relaxed text-zinc-400">
+        <p className="mt-5 text-center font-mono text-xs leading-relaxed text-zinc-400">
           Sign in with the email and password assigned by your administrator.
         </p>
       </div>

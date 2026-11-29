@@ -62,7 +62,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
       <Card className="overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-zinc-50 text-left font-mono text-[11px] uppercase tracking-[0.02em] text-zinc-600">
+          <thead className="bg-zinc-50 text-left text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">
             <tr>
               <th className="px-4 py-2.5 font-medium">Name</th>
               <th className="px-4 py-2.5 font-medium">Email</th>

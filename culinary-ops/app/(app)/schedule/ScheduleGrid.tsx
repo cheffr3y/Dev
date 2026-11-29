@@ -67,7 +67,7 @@ export function ScheduleGrid({
             <tr className="sched-fill-header border-b-2 border-[--sched-border-strong]">
               <th
                 scope="col"
-                className="sched-sticky sched-fill-header px-4 py-2.5 text-left font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-500"
+                className="sched-sticky sched-fill-header px-4 py-2.5 text-left text-xs font-medium uppercase tracking-[0.08em] text-zinc-500"
               >
                 Cook
               </th>
@@ -82,7 +82,7 @@ export function ScheduleGrid({
               ))}
               <th
                 scope="col"
-                className="px-2 py-2 text-right font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-500"
+                className="px-2 py-2 text-right text-xs font-medium uppercase tracking-[0.08em] text-zinc-500"
               >
                 Hrs
               </th>
@@ -127,7 +127,7 @@ export function ScheduleGrid({
               <tr className="border-t-2 border-[--sched-border-strong]">
                 <th
                   scope="row"
-                  className="sched-sticky sched-fill-header px-4 py-2 text-left align-top font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-500"
+                  className="sched-sticky sched-fill-header px-4 py-2 text-left align-top text-xs font-medium uppercase tracking-[0.08em] text-zinc-500"
                 >
                   Daily notes
                 </th>
@@ -145,7 +145,7 @@ export function ScheduleGrid({
             <tr className="sched-fill-totals border-t-2 border-[--sched-border-strong]">
               <th
                 scope="row"
-                className="sched-sticky sched-fill-totals px-4 py-2.5 text-left font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-600"
+                className="sched-sticky sched-fill-totals px-4 py-2.5 text-left text-xs font-medium uppercase tracking-[0.08em] text-zinc-600"
               >
                 Day hours
               </th>

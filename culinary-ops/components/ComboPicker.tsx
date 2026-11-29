@@ -136,7 +136,7 @@ export function ComboPicker({
                 }
               >
                 <span className="font-medium text-ink">{o.label}</span>
-                {o.meta && <span className="shrink-0 text-[11px] text-zinc-400">{o.meta}</span>}
+                {o.meta && <span className="shrink-0 text-xs text-zinc-400">{o.meta}</span>}
               </button>
             </li>
           ))}

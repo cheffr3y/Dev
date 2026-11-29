@@ -163,7 +163,7 @@ export function ShiftEditor({
             <h2 id="shift-editor-title" className="font-display text-xl leading-tight text-ink">
               {cook.name}
             </h2>
-            <p className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">{dateLabel}</p>
+            <p className="mt-0.5 text-xs uppercase tracking-[0.08em] text-zinc-500 font-semibold">{dateLabel}</p>
           </div>
           <button
             type="button"
@@ -204,7 +204,7 @@ export function ShiftEditor({
             <>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="mb-1 block font-mono text-[11px] uppercase tracking-[0.06em] text-zinc-600">Start time</span>
+                  <span className="mb-1 block text-xs uppercase tracking-[0.06em] text-zinc-600 font-semibold">Start time</span>
                   <input
                     type="time"
                     aria-label="Shift start time"
@@ -217,7 +217,7 @@ export function ShiftEditor({
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block font-mono text-[11px] uppercase tracking-[0.06em] text-zinc-600">End time</span>
+                  <span className="mb-1 block text-xs uppercase tracking-[0.06em] text-zinc-600 font-semibold">End time</span>
                   <input
                     type="time"
                     aria-label="Shift end time"
@@ -233,7 +233,7 @@ export function ShiftEditor({
 
               {/* Quick presets — subtle, single row. */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-400">Quick set</span>
+                <span className="text-xs uppercase tracking-[0.08em] text-zinc-400 font-semibold">Quick set</span>
                 {SHIFT_PRESETS.map((p) => (
                   <button
                     key={p.label}
@@ -258,7 +258,7 @@ export function ShiftEditor({
               )}
 
               <label className="block">
-                <span className="mb-1 block font-mono text-[11px] uppercase tracking-[0.06em] text-zinc-600">Station / role</span>
+                <span className="mb-1 block text-xs uppercase tracking-[0.06em] text-zinc-600 font-semibold">Station / role</span>
                 <input
                   list="role-suggestions"
                   value={role}
@@ -278,7 +278,7 @@ export function ShiftEditor({
           )}
 
           <label className="block">
-            <span className="mb-1 block font-mono text-[11px] uppercase tracking-[0.06em] text-zinc-600">
+            <span className="mb-1 block text-xs uppercase tracking-[0.06em] text-zinc-600 font-semibold">
               Note {kind === "OFF" ? "(reason, optional)" : "(optional)"}
             </span>
             <input

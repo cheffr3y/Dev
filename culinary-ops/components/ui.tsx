@@ -153,7 +153,7 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block font-mono text-xs uppercase tracking-[0.02em] text-zinc-600">
+      <span className="mb-1 block text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">
         {label}
       </span>
       {children}
@@ -194,7 +194,7 @@ export function Badge({
     <span
       {...props}
       className={cn(
-        "inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium tabular-nums",
+        "inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums",
         badgeStyles[color],
         className,
       )}
@@ -226,7 +226,7 @@ export function StatCard({
 }) {
   const inner = (
     <Card className="p-4 transition-colors hover:border-zinc-300">
-      <p className="font-mono text-xs uppercase tracking-[0.02em] text-zinc-600">{label}</p>
+      <p className="text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">{label}</p>
       <p className="mt-2 text-2xl font-semibold leading-none tracking-tight tabular-nums text-ink">{value}</p>
       {sub && <p className="mt-2 text-xs tabular-nums text-zinc-500">{sub}</p>}
     </Card>

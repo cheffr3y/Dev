@@ -117,7 +117,7 @@ function NavEntry({ group, flyout, activeHref, cleanupCount, children }: {
       {spot && <div className="fixed z-50 pl-2" style={{ left: spot.left, top: spot.top }}>
         <div role="group" aria-label={`${group.label} pages`}
           className="min-w-56 rounded-lg border border-white/10 bg-charcoal p-1.5 shadow-xl shadow-black/30">
-          <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-white/50" aria-hidden>{group.label}</p>
+          <p className="px-3 pb-1 pt-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-white/50" aria-hidden>{group.label}</p>
           <ul>
             {group.pages.map((page) => {
               const here = page.href === activeHref;
@@ -127,7 +127,7 @@ function NavEntry({ group, flyout, activeHref, cleanupCount, children }: {
                   className={cn("flex min-h-10 items-center gap-3 whitespace-nowrap rounded-md px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus",
                     here ? "bg-white/10 font-medium text-white" : "text-white/80 hover:bg-white/10 hover:text-white")}>
                   <span className="flex-1">{page.label}</span>
-                  {count > 0 && <span aria-hidden className="rounded-full bg-paprika/90 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">{count > 999 ? "999+" : count}</span>}
+                  {count > 0 && <span aria-hidden className="rounded-full bg-paprika/90 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">{count > 999 ? "999+" : count}</span>}
                 </Link>
               </li>;
             })}
@@ -162,7 +162,7 @@ function GroupLink({ group, active, collapsed, onNavigate, badge }: {
         {collapsed && badge > 0 && <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-paprika" aria-hidden />}
       </span>
       <span className={collapsed ? "sr-only" : "flex-1 whitespace-nowrap"}>{group.label}</span>
-      {!collapsed && badge > 0 && <span aria-hidden title={label} className="rounded-full bg-paprika/90 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">{badge > 999 ? "999+" : badge}</span>}
+      {!collapsed && badge > 0 && <span aria-hidden title={label} className="rounded-full bg-paprika/90 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">{badge > 999 ? "999+" : badge}</span>}
     </Link>
   );
 }

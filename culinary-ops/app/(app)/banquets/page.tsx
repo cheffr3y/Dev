@@ -99,7 +99,7 @@ export default async function BanquetsPage() {
 
       {upcoming.length === 0 ? (
         <>
-          <h2 className="mb-3 font-mono text-xs uppercase tracking-[0.02em] text-zinc-600">Upcoming</h2>
+          <h2 className="mb-3 text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Upcoming</h2>
           <EmptyState title="No upcoming banquets" hint={canEdit ? "Transcribe a BEO to get started." : undefined} />
         </>
       ) : (
@@ -108,7 +108,7 @@ export default async function BanquetsPage() {
 
       {/* Past banquets fold away (Jeff, 2026-11-29); nothing about them changes. */}
       {past.length > 0 && <details className="mt-10">
-        <summary className="cursor-pointer font-mono text-xs uppercase tracking-[0.02em] text-zinc-600">Past banquets ({past.length})</summary>
+        <summary className="cursor-pointer text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Past banquets ({past.length})</summary>
         <DaySections heading="Past" banquets={[...past].reverse()} className="mt-3" />
       </details>}
     </div>
@@ -135,7 +135,7 @@ function DaySections({ heading, banquets, className }: { heading: string; banque
 
   return (
     <div className={className}>
-      <h2 className="mb-3 font-mono text-xs uppercase tracking-[0.02em] text-zinc-600">{heading}</h2>
+      <h2 className="mb-3 text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">{heading}</h2>
       <div className="space-y-6">
         {[...groups.entries()].map(([key, group]) => {
           const date = group[0].date;
