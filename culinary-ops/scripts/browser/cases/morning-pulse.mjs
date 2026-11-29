@@ -33,7 +33,10 @@ async function open(page, query = "") {
 }
 try {
   const admin = await login("admin");
-  for (const name of ["Costing & price integrity", "This week’s event & banquet load", "Prep & closeout queue", "Menu margin watchlist"]) await admin.getByRole("heading", { name, exact: true }).waitFor();
+  for (const name of ["Costing & price integrity", "This week’s event & banquet load", "Menu margin watchlist"]) await admin.getByRole("heading", { name, exact: true }).waitFor();
+  // Daily Prep is hidden since the commissary closed (2026-11-29): no prep card, closeout links or prep button on Today.
+  assert.equal(await admin.getByRole("heading", { name: "Prep & closeout queue", exact: true }).count(), 0);
+  assert.equal(await admin.locator("main").getByRole("link", { name: /daily prep|closeout/i }).count(), 0);
   await admin.getByText("Pulse Today Banquet", { exact: true }).waitFor();
   await admin.getByText("Pulse Last Day Banquet", { exact: true }).waitFor();
   await admin.getByText("Pulse Shared Festival", { exact: true }).waitFor();
@@ -56,7 +59,7 @@ try {
   await admin.goto(base);
 
   await open(admin);
-  assert.equal(await admin.getByRole("option").filter({ hasText: "Export Prep Accounting XLSX" }).count(), 1);
+  for (const hidden of ["Export Prep Accounting XLSX", "Open Daily Closeout", "Open Daily Prep"]) assert.equal(await admin.getByRole("option").filter({ hasText: hidden }).count(), 0);
   await admin.screenshot({ path: `${output}/action-center.png`, fullPage: true });
   const input = admin.getByRole("combobox", { name: "Search actions, recipes & ingredients", exact: true });
   await input.fill("new recipe");
@@ -72,29 +75,17 @@ try {
   await open(admin, "not-a-real-result-xyz");
   await admin.keyboard.press("ArrowDown");
   await admin.keyboard.press("ArrowUp");
-  await admin.getByRole("combobox", { name: "Search actions, recipes & ingredients", exact: true }).fill("daily closeout");
+  await admin.getByRole("combobox", { name: "Search actions, recipes & ingredients", exact: true }).fill("open cleanup");
   await admin.keyboard.press("ArrowDown");
   await admin.keyboard.press("Enter");
-  await admin.waitForURL(/prep-orders\/closeout\?date=/);
-  await admin.getByRole("heading", { name: "Daily closeout", exact: true }).waitFor();
+  await admin.waitForURL(/\/cleanup$/);
+  await admin.getByRole("heading", { name: "Cleanup", exact: true }).waitFor();
+  console.log("Dashboard, integrity links, keyboard recovery after empty results, new-recipe form and Cleanup action passed; prep entry points are hidden.");
 
-  await open(admin, "export prep accounting");
-  const downloadEvent = admin.waitForEvent("download");
-  await admin.keyboard.press("Enter");
-  const download = await downloadEvent;
-  assert.match(download.suggestedFilename(), /^prep-accounting_.*\.xlsx$/);
-  assert.equal(await download.failure(), null);
-  await download.saveAs(`${output}/${download.suggestedFilename()}`);
-  assert.equal(await admin.getByRole("dialog").count(), 0);
-  console.log("Dashboard, integrity links, keyboard recovery after empty results, new-recipe form, closeout, and XLSX download passed.");
-
-  await admin.route("**/prep-orders/report/export-xlsx?*", route => route.fulfill({ status: 500, body: "Test failure" }));
-  await open(admin, "export prep accounting");
-  await admin.keyboard.press("Enter");
-  await admin.getByRole("alert").filter({ hasText: "could not be created" }).waitFor();
+  // Escape returns focus to the search button.
+  await open(admin, "print this week's");
   await admin.keyboard.press("Escape");
   assert.equal(await admin.getByRole("button", { name: "Search actions, recipes & ingredients", exact: true }).evaluate(el => document.activeElement === el), true);
-  await admin.unroute("**/prep-orders/report/export-xlsx?*");
 
   // Stub the browser dialog, then verify the action actually calls print once.
   await admin.addInitScript(() => { window.__pulsePrints = 0; window.print = () => { window.__pulsePrints++; }; });
@@ -110,7 +101,7 @@ try {
   await admin.emulateMedia({ media: "print" });
   assert.equal(await admin.locator("header.no-print").isVisible(), false);
   await admin.pdf({ path: `${output}/weekly-packet.pdf`, format: "Letter", printBackground: true });
-  console.log("Export error/retry feedback, focus restoration, auto-print, no repeat print on reload, and print styling passed.");
+  console.log("Focus restoration, auto-print, no repeat print on reload, and print styling passed.");
 
   for (const role of ["manager", "staff"]) {
     const page = await login(role);
@@ -132,9 +123,9 @@ try {
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
   await mobile.screenshot({ path: `${output}/dashboard-mobile.png`, fullPage: true });
   await mobile.getByRole("button", { name: "Search actions, recipes & ingredients", exact: true }).click();
-  await mobile.getByRole("combobox", { name: "Search actions, recipes & ingredients", exact: true }).fill("daily prep");
-  await mobile.getByRole("option").filter({ hasText: "Open Daily Prep" }).click();
-  await mobile.waitForURL(/prep-orders\?date=/);
+  await mobile.getByRole("combobox", { name: "Search actions, recipes & ingredients", exact: true }).fill("cleanup");
+  await mobile.getByRole("option").filter({ hasText: "Open Cleanup" }).click();
+  await mobile.waitForURL(/\/cleanup$/);
   assert.deepEqual(errors, []);
   console.log(`Role restrictions, mobile layout and touch action passed. Browser artifacts: ${output}`);
 } finally {

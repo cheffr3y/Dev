@@ -82,7 +82,7 @@ try {
 
   const manager = await context(); await manager.goto(`${base}/login`); await signIn(manager, "manager");
   await manager.goto(staff.url()); assert.equal(await manager.getByRole("button", { name: "Mark reviewed", exact: true }).count(), 0);
-  await manager.goto(`${base}/prep-orders/jobs?date=2026-12-10`); await manager.waitForURL(`${base}/prep-orders`);
+  await manager.goto(`${base}/prep-orders/jobs?date=2026-12-10`); await manager.waitForURL(`${base}/`);
   await admin.goto(`${base}/prep-orders/closeout?date=2026-12-10`);
   await admin.getByRole("heading", { name: "Cook project logs", exact: true }).waitFor();
   assert.equal(await admin.getByRole("button", { name: "Use reviewed cook result", exact: true }).count(), 0);

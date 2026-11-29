@@ -24,7 +24,8 @@ How to use it:
 - **Home venue for the chef: The Station.**
 - **No games in the app** (Jeff, 2026-11-29). Homestead and Trivia were removed; their tables and saves are kept.
 - **Cleanup lives under Ordering, next to Ingredients** (Jeff, 2026-11-29). Ordering carries its count in the sidebar.
-- **Commissary rule for sub-recipes on station cards** (Jeff, 2026-11-29): a sub-recipe made at another station is usually already on hand, so the parent dish's card shows it as one line with the quantity to pull and "if out, see <Station> card". The full method prints only on the station that makes it.
+- **No commissary** (Jeff, 2026-11-29). Daily prep, Closeout and Prep reports are hidden from the sidebar, Today and ⌘K; their data, pages and printed QR links are kept. No new prep features (4.1, 4.2, 4.6 dropped).
+- **Sub-recipes on station cards print in full with the parent dish** (Jeff, 2026-11-29, "I think we should still print it"; replaces the earlier commissary one-line rule). Confirm with Jeff when 5.6 is built.
 - **Keep the brand.** Aubergine, porcelain, paprika, Fraunces / Inter / IBM Plex Mono, and the shallot divider as the house print accent.
 - **The app is angryshallot, at angryshallot.com** (Jeff owns the domain, 2026-11-28). Move off `foxtownhq.thecatmeows.com` once Phases 1–3 are done (D.1).
 
@@ -103,15 +104,15 @@ Goal: plan once, prep once, buy once.
 
 | ID | Status | Item | Done when |
 |---|---|---|---|
-| 4.1 | ⏸ | **Demand ledger and Production board.** Every plan type (banquet, festival, custom menu, event, HMR, daily prep) writes demand lines: recipe, quantity, needed-by date, venue, source. Prep lines record which demand they cover, so Production stops asking you to dedupe by hand. ❓ Jeff: first time a real "banquet that also goes to Daily Prep" end to end. If it isn't painful, move this down. | A banquet plus its linked prep request counts once. An extra pickup still adds. A cancelled event drops out. Every number traces back to its source. |
-| 4.2 | ⬜ | **"Send to prep" from a plan.** Choose the production date per dish (default: the day before). Lines appear in Daily Prep, linked to the plan. | No re-typing a banquet into Daily Prep. |
+| 4.1 | ❌ | **Demand ledger and Production board.** Dropped 2026-11-29: no commissary, so plans no longer feed a Daily Prep that needs de-duplicating. | — |
+| 4.2 | ❌ | **"Send to prep" from a plan.** Dropped 2026-11-29: no commissary. | — |
 | 4.3 | ⬜ | **Custom Menus and Events feed Production.** Today they're left out. | Both show up in the planner. |
 | 4.4 | ⬜ | **Events become calendar entries** (Jeff, 2026-11-29). An Event holds date, headcount, location and notes, and links to the Banquet or Custom Menu where the food lives. Existing event menus move to a linked Custom Menu; nothing is deleted. | Events show no menu of their own; each old event menu is reachable from its event through the linked Custom Menu; counts and costs match before and after. |
 | 4.5 | ⬜ | **Specials can become recipes.** Add a reviewed "Promote to recipe" action. Never overwrite a live recipe silently. | A special that sells doesn't have to be rebuilt by hand. |
-| 4.6 | ⬜ | **"Start from…" for daily prep.** Start from yesterday's order, a standing par for the venue, or linked plans. Enter several lines in a grid. | A morning order takes minutes. |
+| 4.6 | ❌ | **"Start from…" for daily prep.** Dropped 2026-11-29: no commissary. | — |
 | 4.7 | ⬜ | **Plan pages: autosave and phone layout.** Remove the per-row ✓ buttons, and make Banquet, Event and Festival detail pages fit at 390px. | Counts can be edited from a phone. |
 | 4.8 | ⬜ | **Festivals: 9 tabs down to about 4** (Overview, Menu and forecast, Accounting and proposal, Print). Lead with unfinished assumptions, not $0 headline figures. | Fewer tabs, and missing inputs are obvious. |
-| 4.9 | ⬜ | **Today as a work list.** Ranked "needs you now" (menu changed after printing, invoices to review, unfinished closeout, stale prices on this week's recipes), plus the next 72 hours. | The chef can name the next urgent task within 10 seconds. |
+| 4.9 | ⬜ | **Today as a work list.** Ranked "needs you now" (menu changed after printing, invoices to review, stale prices on this week's recipes), plus the next 72 hours. | The chef can name the next urgent task within 10 seconds. |
 | 4.10 | ⏸ | **Recipe Cook view.** Read-only, large quantities, scale to a target yield ("make 18 lb"), allergens and critical control points up top. ❓ Jeff: deferred since Nov 4. Revive it? | — |
 
 ---
@@ -125,7 +126,7 @@ Goal: plan once, prep once, buy once.
 | 5.3 | ⬜ | One page template: title, context line (venue · date · status), one primary action, overflow menu. Smoking, Specials and Events move onto it. Fix the nested `<main>` in Smoking. |
 | 5.4 | ⬜ | Type floor: no text under 12px (156 current uses). Monospace only for numbers and codes. No emoji in the UI. |
 | 5.5 | ⬜ | Loading states. Tried an app-wide loading skeleton (2026-11-28) and backed it out: with it, Next.js streams pages before access checks finish, so "not allowed" redirects happen in the browser a moment later instead of on the server (six browser suites caught it). Revisit per section, keeping access checks ahead of the skeleton. Also: shared Empty / Saving / Saved / Retry components. |
-| 5.6 | 🔧 | **Print redesign.** The branded client menu was paused partway. Then station cards in the approved v3 look and the chef's copy (costing, allergen grid, make-ahead list, order list by vendor). Then carry these to banquet, festival, menu, prep and to-go packets. Sub-recipes from another station: one line on the parent dish's card with "if out, see <Station> card"; full method only on its own station (Jeff, 2026-11-29). |
+| 5.6 | 🔧 | **Print redesign.** The branded client menu was paused partway. Then station cards in the approved v3 look and the chef's copy (costing, allergen grid, make-ahead list, order list by vendor). Then carry these to banquet, festival, menu, prep and to-go packets. Sub-recipes print in full with the parent dish (Jeff, 2026-11-29; replaces the earlier one-line commissary rule). |
 | 5.7 | ⬜ | Move all printouts onto `PrintController`, and remove the doubled print headers. |
 
 ---
@@ -158,6 +159,7 @@ Goal: plan once, prep once, buy once.
 
 ## Change log
 
+- **2026-11-29** — No commissary (Jeff): Daily prep, Closeout and Prep reports hidden (data kept); 4.1, 4.2, 4.6 dropped; sub-recipes print in full with the dish.
 - **2026-11-29** — 1.8 done: every browser suite but smoking repaired and running in CI; invoice grid "vs last price" unit fix.
 - **2026-11-29** — 2.8 invoice supplier correction and in-place OCR refresh; 3.1 printed packets follow the cost rule; 3.3 vegan/vegetarian marks and before-print warning on the client menu.
 - **2026-11-29** — Jeff's decisions: 3.6 export-then-clear built; games removed; Cleanup moved under Ordering; 4.4 Events become calendar entries; 5.6 commissary rule for sub-recipes; 1.7 waits on DigitalOcean readings.

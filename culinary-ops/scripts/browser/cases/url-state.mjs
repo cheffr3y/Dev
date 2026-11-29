@@ -51,7 +51,7 @@ try {
   const kitchen = nav.getByRole("group", { name: "Kitchen pages", exact: true });
   await kitchen.waitFor();
   await page.keyboard.press("Tab");
-  assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Daily prep");
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Production");
   await page.keyboard.press("Escape");
   await kitchen.waitFor({ state: "detached" });
   assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Kitchen");
@@ -206,7 +206,8 @@ try {
     assert.equal(await roleTabs.getByRole("link", { name: "Order Guides", exact: true }).count(), 0);
     assert.equal(await roleTabs.getByRole("link", { name: "Invoices", exact: true }).count(), role === "manager" ? 1 : 0);
     if (role === "staff") await rolePage.goto(`${base}/invoices`);
-    await rolePage.waitForURL(`${base}/${role === "manager" ? "invoices" : "prep-orders"}`);
+    // Staff are sent to Today (Daily Prep is hidden since 2026-11-29).
+    await rolePage.waitForURL(`${base}/${role === "manager" ? "invoices" : ""}`);
     await roleContext.close();
   }
   console.log("URL filters, inspector history, invoice legacy redirects/filter history, desktop/collapsed/mobile navigation, HMR naming, and role restrictions passed.");

@@ -11,13 +11,12 @@ export type NavGroup = { key: string; label: string; icon: NavIcon; pages: NavPa
 export const NAV: NavGroup[] = [
   { key: "today", label: "Today", icon: "today", pages: [{ href: "/", label: "Today" }] },
   {
+    // Daily prep, Closeout and Prep reports are hidden (Jeff, 2026-11-29: no commissary any more).
+    // Their pages, data and printed QR links still work; they're just not offered here.
     key: "kitchen", label: "Kitchen", icon: "kitchen", pages: [
-      { href: "/prep-orders", label: "Daily prep" },
-      { href: "/prep-orders/closeout", label: "Closeout", adminOnly: true },
       { href: "/production", label: "Production" },
       { href: "/smoking", label: "Smoking" },
       { href: "/schedule", label: "Schedule" },
-      { href: "/prep-orders/report", label: "Prep reports", adminOnly: true },
     ],
   },
   {
