@@ -51,12 +51,15 @@ try {
   assert.equal(await page.getByText("Paid price +50.0%", { exact: true }).isVisible(), false);
   await page.emulateMedia({ media: "screen" });
   await page.goto(`${base}/invoices?id=trend-current`);
-  await page.locator("#invoice-accounting > summary").click();
-  await page.getByText("Price +50.0%", { exact: true }).waitFor();
+  // The invoice grid shows the change in its "Computed unit cost" column (roadmap 1.8: was a collapsed summary).
+  const grid = page.getByRole("table", { name: "Editable invoice lines" });
+  await grid.getByText("+50.0% vs last price", { exact: true }).waitFor();
   await page.goto(`${base}/invoices?id=trend-old`);
-  assert.equal(await page.getByText(/^Price \+/).count(), 0, "Future purchases must not become a prior price");
+  await grid.getByRole("row").nth(1).waitFor();
+  assert.equal(await grid.getByText(/^\+(?!0\.0%)[\d.]+% vs last price$/).count(), 0, "Future purchases must not become a prior price");
   await page.goto(`${base}/invoices?id=trend-credit`);
-  assert.equal(await page.getByText(/^Price \+/).count(), 0, "Credits are not price jumps");
+  await grid.getByRole("row").nth(1).waitFor();
+  assert.equal(await grid.getByText(/^\+(?!0\.0%)[\d.]+% vs last price$/).count(), 0, "Credits are not price jumps");
   assert.equal((await db.item.findUniqueOrThrow({ where: { id: item.id } })).unitCost, originalCost);
   assert.deepEqual(errors, []);
   console.log("Same-supplier normalized trends and alerts render in catalog, recipe and invoice review; credits, voids, other suppliers, incompatible units, future baselines and print visibility passed.");

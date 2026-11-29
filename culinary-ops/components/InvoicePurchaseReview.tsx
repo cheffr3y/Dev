@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
-import { measurementVersion, type IngredientMeasure } from "@/lib/ingredients/measurements";
+import { convertIngredientQty, measurementVersion, type IngredientMeasure } from "@/lib/ingredients/measurements";
 import { invoiceLineAmounts, invoiceLineReview } from "@/lib/invoices/invoice-review";
 import { formatInvoicePack, invoiceDetailsFromText, invoicePackDefaults, parseInvoicePack, withBilledUnit, type InvoicePack } from "@/lib/invoices/invoice-workflow";
 import { invoiceGarbage } from "@/lib/invoices/invoice-layout";
@@ -28,6 +28,14 @@ type Row = ReviewRowDraft & { page:number; rawText:string; bbox?:LocalInvoiceLin
 const numeric = (value:string) => value.trim() === "" ? null : Number(value);
 const cellClass = "w-full min-w-0 rounded border border-hairline bg-transparent px-2 py-2 text-base focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus md:border-transparent md:py-1 md:text-sm md:hover:border-hairline";
 const mobileLabel = "mb-1 block text-xs font-medium text-zinc-500 md:hidden";
+// The last paid price is stored in the unit the line was saved in; the grid's new price is in the
+// ingredient's current cost unit. Compare like with like, or show no change at all.
+function previousInCostUnit(saved:InvoicePurchaseData|undefined,item:Item|undefined) {
+  if(saved?.previousUnitCost==null) return item?.unitCost??null;
+  if(!item?.unit||!saved.normalizedUnit||saved.normalizedUnit===item.unit) return saved.previousUnitCost;
+  const per=convertIngredientQty(1,item.unit,saved.normalizedUnit,item);
+  return per==null?null:saved.previousUnitCost*per;
+}
 
 type ReviewProps = {
   invoice:InvoiceChoice; vendorId:string|null; lineRevision:number; lines:InvoicePurchaseData[]; expense:FoodExpenseData|null;
@@ -290,7 +298,7 @@ function InvoicePurchaseGrid({invoice,vendorId,lineRevision,lines,expense,vendor
           <th className="w-8 p-2" aria-label="Include">In</th><th className="w-44 p-2">Vendor SKU / OCR description</th><th className="w-48 p-2">Matched ingredient</th><th className="w-12 p-2">Qty</th><th className="w-28 p-2">Pack / unit size</th><th className="w-24 p-2">Line total ($)</th><th className="w-24 p-2">Computed unit cost</th><th className="w-8" aria-label="Ignore"/>
         </tr></thead><tbody role="rowgroup" className="block md:table-row-group">{visible.map(({ row, result })=>{
           const item=catalog.find(item=>item.id===row.itemId),saved=lines.find(line=>line.id===row.purchaseId);
-          const delta=priceVariance(saved?.previousUnitCost??item?.unitCost??null,result.newPrice);
+          const delta=priceVariance(previousInCostUnit(saved,item),result.newPrice);
           return <tr role="row" key={row.key} data-row-key={row.key} tabIndex={0} onFocus={()=>focusRow(row)} onClick={()=>focusRow(row)} className={`grid grid-cols-6 gap-2 border-t border-hairline p-3 outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-form-focus md:table-row md:border-t-0 md:border-b md:p-0 md:align-top ${selected===row.key?"bg-blue-500/5":""} ${row.ignored?"opacity-50":""}`}>
             <td role="cell" className="col-span-6 md:p-2"><label className="flex items-center gap-2"><input aria-label={`Include ${row.rawDescription||"new line"}`} type="checkbox" checked={!row.ignored} onChange={event=>patch(row.key,{ignored:!event.target.checked})}/><span className="text-xs text-zinc-500 md:hidden">Include in review</span></label></td>
             <td role="cell" className="col-span-6 min-w-0 md:p-1"><span className={mobileLabel}>Description / SKU</span><textarea aria-label="OCR description" data-grid-column="description" rows={2} title={row.rawDescription} className={`${cellClass} resize-none whitespace-normal font-semibold leading-tight`} maxLength={500} value={row.rawDescription} placeholder="Description" onChange={event=>patch(row.key,{rawDescription:event.target.value})}/><div className="flex items-center gap-1 px-2 text-xs text-zinc-500"><input {...gridCell("code","Vendor SKU")} className="w-20 min-w-0 bg-transparent outline-none focus:ring-1 focus:ring-form-focus" maxLength={100} placeholder="SKU" value={row.rawCode??""} onChange={event=>patch(row.key,{rawCode:event.target.value||null})}/><span className="truncate" title={row.rawText}>{row.rawText.match(/\d+(?:\.\d+)?\s*[/x]\s*\d+(?:\.\d+)?\s*(?:OZ|LB|KG|GR|G|EA)\b/i)?.[0]||""}</span></div></td>

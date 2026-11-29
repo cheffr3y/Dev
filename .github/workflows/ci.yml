@@ -63,7 +63,7 @@ jobs:
           BROWSER_SUITES: >-
             morning-pulse specials invoice-workflow recipe-dependencies url-state access-revocation delete-confirmations invoice-quick-create venue-switcher cost-completeness command-search schedule-editor
             workspace purchase-counts dietary-review banquet-setup recipe-costing ingredient-allergens
-            ingredient-cleanup production-jobs operating-calendar inbox-conversions
+            ingredient-cleanup production-jobs operating-calendar inbox-conversions price-trends style-cascade
         run: bash scripts/test-prep-postgres.sh
 
       - name: HMR (to-go) browser tests
