@@ -52,3 +52,21 @@ export function Brand({ compact = false }: { compact?: boolean }) {
     </div>
   );
 }
+
+// The house accent on printouts (print redesign v3.1): hairline · shallot · hairline.
+// Paprika on screen and in color; print.css turns it mid-gray for black-and-white.
+export function ShallotDivider({ label, className }: { label?: string; className?: string }) {
+  return (
+    <div className={cn("shallot-divider flex items-center gap-3 text-paprika", className)} aria-hidden="true">
+      <span className="h-px flex-1 bg-current opacity-60" />
+      <ShallotMark className="h-4 w-4 shrink-0" strokeWidth={3.4} />
+      {label && <span className="font-display text-xs italic">{label}</span>}
+      <span className="h-px flex-1 bg-current opacity-60" />
+    </div>
+  );
+}
+
+// The paprika period that ends titles and section names.
+export function Period() {
+  return <span aria-hidden="true" className="brand-period text-paprika">.</span>;
+}
