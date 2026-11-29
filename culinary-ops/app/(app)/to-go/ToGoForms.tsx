@@ -12,7 +12,7 @@ import { copyHmrRollout, saveToGoItem, saveToGoRollup, type ToGoFormState } from
 
 const initial: ToGoFormState = { error: "", saved: false };
 function Feedback({ state }: { state: ToGoFormState }) {
-  return <>{state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}{state.saved && <p role="status" className="text-xs text-sage">Saved. HMR rollout and print book updated.</p>}</>;
+  return <>{state.error && <p role="alert" className="text-sm text-safety-700">{state.error}</p>}{state.saved && <p role="status" className="text-xs text-sage">Saved. HMR rollout and print book updated.</p>}</>;
 }
 type Header = { venue?: VenueChoice | null; id: string; name: string; venueId: string | null; status: string; notes: string | null; orderCutoff: string | null; pickupNotes: string | null };
 export function ToGoHeaderForm({ rollup, venues }: { rollup?: Header; venues: VenueChoice[] }) {
@@ -88,7 +88,7 @@ export function ToGoItemForm({ rollupId, line, recipes, nextSortOrder = 0 }: {
     </div>
     <Field label="Menu description"><Textarea name="description" rows={2} defaultValue={line?.description ?? ""} placeholder="How you would describe this dish on the proposed menu" /></Field>
     <Field label="Storage & reheating notes"><Textarea name="customerInstructions" rows={2} defaultValue={line?.customerInstructions ?? ""} placeholder="How the customer should store and reheat it — add when ready" /></Field>
-    {line && !originalUnit && <p role="status" className="text-sm text-amber-800">Selling unit changed. Re-enter the proposed price in the new unit before saving.</p>}
+    {line && !originalUnit && <p role="status" className="text-sm text-watch-800">Selling unit changed. Re-enter the proposed price in the new unit before saving.</p>}
     {recipe && unit ? <details key={`${recipeId}-${unit}`} open={mappingNeeded} data-hmr-section="recipe-amount" className="border-t border-hairline pt-3"><summary className="cursor-pointer text-sm text-gold">{mappingNeeded ? "Recipe amount needed to estimate food cost" : "Recipe amount (optional)"}</summary><div className="mt-3 space-y-3">
       <Field label={`${mappingUnit} per ${unit}`} hint={mappingNeeded ? `How much of the recipe goes in one ${unit}? The saved batch yields ${recipe.yieldQty} ${recipe.yieldUnit}.` : "Weight and volume convert automatically. Enter an override only when you need one."}><Input key={`${recipeId}-${unit}-${resetMapping}`} name="recipeQtyPerUnit" type="number" min="0.000001" step="any" defaultValue={originalUnit && originalRecipe && !resetMapping ? line?.recipeQtyPerUnit ?? "" : ""} /></Field>
       {mappingUnit !== recipe.yieldUnit && <button type="button" className="text-xs text-gold underline" onClick={() => setResetMapping(true)}>Use current recipe yield unit ({recipe.yieldUnit}) and clear the custom amount</button>}

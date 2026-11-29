@@ -94,7 +94,7 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
   return (
     <div>
       <div className="no-print mb-4 flex items-center justify-between">
-        <Link href={`/festivals/${festival.id}`} className="text-sm text-blue-600 hover:underline">
+        <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
           ← {festival.name}
         </Link>
         <PrintButton label="Print order guide" />
@@ -112,7 +112,7 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
       </div>
 
       {guide.warnings.length > 0 && (
-        <div className="mb-4 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+        <div className="mb-4 rounded border border-watch-300 bg-watch-50 px-3 py-2 text-xs text-watch-800">
           {guide.warnings.map((w, i) => (
             <p key={i}>⚠ {w}</p>
           ))}
@@ -122,7 +122,7 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
       {guide.groups.length === 0 ? (
         <Card className="p-6 text-center text-sm text-zinc-500">
           Nothing to order yet — link recipes and set portions on the{" "}
-          <Link href={`/festivals/${festival.id}/menu`} className="text-blue-600 hover:underline">
+          <Link href={`/festivals/${festival.id}/menu`} className="text-action hover:underline">
             Menu &amp; Forecast
           </Link>{" "}
           worksheet.
@@ -164,11 +164,11 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
                             </span>
                           )}
                           {r.unconvertible && (
-                            <p className="mt-0.5 text-xs font-medium text-amber-600">⚠ some amounts didn&apos;t convert</p>
+                            <p className="mt-0.5 text-xs font-medium text-watch-600">⚠ some amounts didn&apos;t convert</p>
                           )}
                           {canEdit && r.missingPack && meta && (
                             <details className="mt-1 no-print">
-                              <summary className="cursor-pointer text-xs text-blue-600">
+                              <summary className="cursor-pointer text-xs text-action">
                                 set pack &amp; yield <span className="text-zinc-400">(updates Ingredients)</span>
                               </summary>
                               <form action={updateItemPurchasing} className="mt-1 flex flex-wrap items-center gap-1 text-xs">

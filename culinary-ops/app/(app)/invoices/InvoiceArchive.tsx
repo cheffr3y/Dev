@@ -49,6 +49,6 @@ export function InvoiceArchive({vendors,compact=false}:{vendors:{id:string;name:
    <Button type="submit" aria-label="Store invoice">Scan &amp; review →</Button>
   </fieldset>
   </div></details>
-  <DocumentQueueStatus entries={entries} retry={retry} href={id => patchUrl(typeof window === "undefined" ? "http://localhost/invoices" : window.location.href, { id })} />{error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
+  <DocumentQueueStatus entries={entries} retry={retry} href={id => patchUrl(typeof window === "undefined" ? "http://localhost/invoices" : window.location.href, { id })} />{error&&<p role="alert" className="text-sm text-safety-600">{error}</p>}
  </form></Card>;
 }

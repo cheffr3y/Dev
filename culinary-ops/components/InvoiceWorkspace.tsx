@@ -71,7 +71,7 @@ export function InvoiceWorkspace({ document, children }: { document: Document; c
       <section aria-label="Invoice source document" className={`${mobileSource ? "block" : "hidden"} min-w-0 overflow-hidden rounded-lg border border-hairline bg-canvas lg:sticky lg:top-20 lg:block`}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline p-3">
           <div className="min-w-0"><p className="text-xs font-medium uppercase tracking-wider text-zinc-500">Source document</p><p className="mt-1 break-words text-sm font-medium">{document.filename}</p></div>
-          <div className="flex gap-3 text-sm text-blue-600 underline"><a href={file} target="_blank" rel="noreferrer">Open full invoice</a><a href={`${file}&download=1`}>Download</a></div>
+          <div className="flex gap-3 text-sm text-action underline"><a href={file} target="_blank" rel="noreferrer">Open full invoice</a><a href={`${file}&download=1`}>Download</a></div>
         </div>
         {(document.invoiceNumber || document.notes) && <details className="border-b border-hairline px-3 py-2 text-sm"><summary className="cursor-pointer text-zinc-500">{document.invoiceNumber ? `Invoice ${document.invoiceNumber}` : "Document notes"}</summary>{document.notes && <p className="mt-2 whitespace-pre-wrap break-words">{document.notes}</p>}</details>}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline p-3">
@@ -84,7 +84,7 @@ export function InvoiceWorkspace({ document, children }: { document: Document; c
             /* Authenticated document URL; native image retains original resolution for zoom. */
             // eslint-disable-next-line @next/next/no-img-element
             <img onLoad={scrollRegion} src={file} alt={document.filename} className="block h-auto max-w-none" style={{ width: "100%" }} />}
-          {highlight&&<div ref={region} aria-label="Selected invoice line region" className="pointer-events-none absolute border-2 border-amber-500 bg-amber-300/25" style={{left:`${highlight.x0*100}%`,top:`${highlight.y0*100}%`,width:`${(highlight.x1-highlight.x0)*100}%`,height:`${(highlight.y1-highlight.y0)*100}%`}}/>}
+          {highlight&&<div ref={region} aria-label="Selected invoice line region" className="pointer-events-none absolute border-2 border-watch-500 bg-watch-300/25" style={{left:`${highlight.x0*100}%`,top:`${highlight.y0*100}%`,width:`${(highlight.x1-highlight.x0)*100}%`,height:`${(highlight.y1-highlight.y0)*100}%`}}/>}
           </div>
         </div>
       </section>

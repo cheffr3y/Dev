@@ -100,7 +100,7 @@ export default async function FestivalPrepSheetPage({ params }: { params: Promis
   return (
     <div>
       <div className="no-print mb-4 flex items-center justify-between">
-        <Link href={`/festivals/${festival.id}`} className="text-sm text-blue-600 hover:underline">
+        <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
           ← {festival.name}
         </Link>
         <PrintButton label="Print prep sheet" />
@@ -115,7 +115,7 @@ export default async function FestivalPrepSheetPage({ params }: { params: Promis
           <p className="text-sm font-medium text-zinc-600">Nothing to prep yet.</p>
           <p className="mt-1 text-sm text-zinc-400">
             Link recipes to menu items on the{" "}
-            <Link href={`/festivals/${festival.id}/menu`} className="text-blue-600 hover:underline">
+            <Link href={`/festivals/${festival.id}/menu`} className="text-action hover:underline">
               Menu &amp; Forecast
             </Link>{" "}
             page and they&apos;ll scale into this sheet.
@@ -138,14 +138,14 @@ export default async function FestivalPrepSheetPage({ params }: { params: Promis
           </p>
 
           {list.unscaledRecipes.length > 0 && (
-            <div className="mt-4 border-2 border-amber-600 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900">
+            <div className="mt-4 border-2 border-watch-600 bg-watch-50 px-4 py-2 text-sm font-semibold text-watch-900">
               ⚠ Couldn&apos;t scale {list.unscaledRecipes.join(", ")} — portions don&apos;t convert to the base yield.
               Counted as one base batch each; verify by hand.
             </div>
           )}
           <PriceIntegrityNotice unpriced={unpricedNames} stale={staleNames} unreviewed={unreviewedNames} reviewStale={reviewStaleNames} className="mt-3" />
           {unlinked.length > 0 && (
-            <div className="mt-3 border border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-800">
+            <div className="mt-3 border border-watch-300 bg-watch-50 px-4 py-2 text-xs text-watch-800">
               Forecast-only (no recipe linked, not in this sheet): {unlinked.map((mi) => mi.name).join(", ")}.
             </div>
           )}
@@ -217,7 +217,7 @@ export default async function FestivalPrepSheetPage({ params }: { params: Promis
                         </td>
                         <td className="py-2 pr-4 align-top text-zinc-900">
                           {it.name}
-                          {unpriced.has(it.itemId) && <span className="ml-1 text-xs font-medium text-red-600">(no price)</span>}
+                          {unpriced.has(it.itemId) && <span className="ml-1 text-xs font-medium text-safety-600">(no price)</span>}
                         </td>
                         <td className="py-2 text-right align-top font-semibold tabular-nums text-zinc-900">
                           {it.amounts.map((a, i) => (

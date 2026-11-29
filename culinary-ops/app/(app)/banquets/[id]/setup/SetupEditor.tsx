@@ -27,7 +27,7 @@ function ResourceEditor({ resources, change }: { resources: SetupResource[]; cha
       </select>
       <input aria-label="Pull item name" className={inputClass} list={`setup-${r.category}`} placeholder="Select or type a name" value={r.name} onChange={e => update(index, { name: e.target.value })} />
       <input aria-label="Pull quantity" className={inputClass} type="number" min={1} max={9999} step={1} value={r.qty || ""} onChange={e => update(index, { qty: Number(e.target.value) })} />
-      <button type="button" aria-label={`Remove ${r.name || "pull item"}`} className="text-zinc-500 hover:text-red-700" onClick={() => change(resources.filter((_, i) => i !== index))}>×</button>
+      <button type="button" aria-label={`Remove ${r.name || "pull item"}`} className="text-zinc-500 hover:text-safety-700" onClick={() => change(resources.filter((_, i) => i !== index))}>×</button>
     </div>)}
     <button type="button" className="text-sm font-medium text-[#495641] underline" onClick={() => change([...resources, { id: newId(), category: "vessel", name: "", qty: 1 }])}>+ Add pull item</button>
   </div>;
@@ -94,7 +94,7 @@ export function SetupEditor({ id, initialPlan, initialRevision, menu, event, can
         </div>
       </div>
       <p role="status" aria-live="polite" className="mt-2 text-sm">{message}</p>
-      {dirty && <p className="mt-2 text-xs text-amber-800">Save before packing or printing. Cook packets use the saved setup.</p>}
+      {dirty && <p className="mt-2 text-xs text-watch-800">Save before packing or printing. Cook packets use the saved setup.</p>}
     </div>
     {mode === "edit" && canEdit && <fieldset disabled={pending} className="no-print min-w-0 space-y-5">
       <div className="rounded-xl border border-[#d7dfd0] bg-[#f4f6f2] p-4 text-sm">
@@ -112,7 +112,7 @@ export function SetupEditor({ id, initialPlan, initialRevision, menu, event, can
           <div className="flex items-end gap-2">
             <button className={buttonClass} aria-label="Move station up" disabled={index === 0} onClick={() => change({ ...plan, stations: move(plan.stations, index, -1) })}>↑</button>
             <button className={buttonClass} aria-label="Move station down" disabled={index === plan.stations.length - 1} onClick={() => change({ ...plan, stations: move(plan.stations, index, 1) })}>↓</button>
-            <button className="text-xs text-red-700" onClick={() => { if (window.confirm(`Remove ${station.name} and its setup rows?`)) change({ ...plan, stations: plan.stations.filter(s => s.id !== station.id) }); }}>Remove station</button>
+            <button className="text-xs text-safety-700" onClick={() => { if (window.confirm(`Remove ${station.name} and its setup rows?`)) change({ ...plan, stations: plan.stations.filter(s => s.id !== station.id) }); }}>Remove station</button>
           </div>
         </div>
         <label className="mt-3 block text-xs font-medium">Station notes<textarea className={inputClass} rows={2} value={station.notes} onChange={e => updateStation(index, { notes: e.target.value })} placeholder="Layout, power, refill plan, assigned cook…" /></label>
@@ -135,7 +135,7 @@ export function SetupEditor({ id, initialPlan, initialRevision, menu, event, can
               <div className="mt-3 flex gap-3 text-xs">
                 <button disabled={itemIndex === 0} onClick={() => updateStation(index, { items: move(station.items, itemIndex, -1) })}>↑ Move up</button>
                 <button disabled={itemIndex === station.items.length - 1} onClick={() => updateStation(index, { items: move(station.items, itemIndex, 1) })}>↓ Move down</button>
-                <button className="text-red-700" onClick={() => { if (window.confirm(`Remove ${item.food} from this station?`)) updateStation(index, { items: station.items.filter(i => i.id !== item.id) }); }}>Remove food row</button>
+                <button className="text-safety-700" onClick={() => { if (window.confirm(`Remove ${item.food} from this station?`)) updateStation(index, { items: station.items.filter(i => i.id !== item.id) }); }}>Remove food row</button>
               </div>
             </div>;
           })}

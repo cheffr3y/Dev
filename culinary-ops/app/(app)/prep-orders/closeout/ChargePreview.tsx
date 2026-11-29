@@ -42,7 +42,7 @@ export function ChargePreview({ preview, venues }: { preview: { requestLineId?: 
                   ))}
                 </dl>
                 {p.charge.issues.length > 0 && (
-                  <p className="mt-3 text-sm text-amber-800">
+                  <p className="mt-3 text-sm text-watch-800">
                     Needs cost review:{" "}
                     {p.charge.issues
                       .map((i) => i.split(": ").at(-1))

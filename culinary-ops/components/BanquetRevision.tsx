@@ -7,7 +7,7 @@ export function BanquetRevision({ data }: { data?: BanquetRevisionData | null })
   if (!changes.length) return <p className="beo-revision-unchanged my-3 text-xs">BEO baseline locked {data.createdAt.slice(0, 10)} · No changes from baseline.</p>;
   const delta = data.current.guestCount - baselineSchema.parse(data.snapshot).guestCount;
   const date = new Date(data.updatedAt).toLocaleDateString("en-US", { timeZone: "America/Chicago" });
-  return <section className="beo-revision my-4 border-2 border-amber-500 bg-amber-50 p-3 text-amber-950" aria-label="BEO changes">
+  return <section className="beo-revision my-4 border-2 border-watch-500 bg-watch-50 p-3 text-watch-950" aria-label="BEO changes">
     <strong>REVISED: {date}{delta ? ` — Pax ${delta > 0 ? "+" : ""}${delta}` : ""}</strong>
     <p className="mt-1 text-xs">{changes.length} changed fields since the locked BEO baseline. Review quantities, timing, and instructions before service.</p>
     <table className="setup-table mt-2 w-full text-left text-xs"><thead><tr><th>Changed field</th><th>Baseline</th><th>Current</th></tr></thead>

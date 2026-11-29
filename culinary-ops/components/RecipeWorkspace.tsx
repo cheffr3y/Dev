@@ -149,7 +149,7 @@ export function RecipeWorkspace({ recipe, canEdit, totalCost, ingredientsCost, s
           </div>
           {staleItems.length > 0 && <button type="button" onClick={reviewStale} className="recipe-stale-pill" title={staleItems.map(item => item.name).join(", ")}>{staleItems.length} Stale {staleItems.length === 1 ? "Price" : "Prices"} · 90d+ ↗</button>}
         </div>
-        {canEdit && saveStatus && <p role={saveError ? "alert" : "status"} className={`mt-2 text-xs ${saveError ? "text-red-600" : "text-zinc-500"}`}>{saveStatus}</p>}
+        {canEdit && saveStatus && <p role={saveError ? "alert" : "status"} className={`mt-2 text-xs ${saveError ? "text-safety-600" : "text-zinc-500"}`}>{saveStatus}</p>}
       </header>
 
       <section aria-label="Recipe cost overview" className="recipe-kpis">

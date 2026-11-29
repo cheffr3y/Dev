@@ -47,7 +47,7 @@ export function MenuRecipeCard({ recipe, kind, openingParBatches, context, id, a
         {serving ? "Pickup spec: 1 serving" : `Standard batch: ${num(recipe.yieldQty)} ${yieldUnit}`}
         {kind === "plated" && openingParBatches != null && <span className="recipe-opening-par text-zinc-500"> · Opening Par Target: {num((serving?.servings ?? recipe.yieldQty) * openingParBatches)} {serving ? "servings" : yieldUnit}</span>}
       </p>
-      {kind === "plated" && !serving && <p className="mt-1 font-semibold text-amber-900">Serving yield needs review: the saved yield does not specify a positive serving count. Standard batch shown.</p>}
-      {kind === "foundation" && recipe.yieldQty <= 0 && <p className="mt-1 font-semibold text-amber-900">Verify the saved standard batch yield before production.</p>}
+      {kind === "plated" && !serving && <p className="mt-1 font-semibold text-watch-900">Serving yield needs review: the saved yield does not specify a positive serving count. Standard batch shown.</p>}
+      {kind === "foundation" && recipe.yieldQty <= 0 && <p className="mt-1 font-semibold text-watch-900">Verify the saved standard batch yield before production.</p>}
     </>} />;
 }

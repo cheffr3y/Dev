@@ -116,7 +116,7 @@ export function OnHandCount({ countId, rows, initial }: { countId: string; rows:
                       aria-describedby={`${inputId}-unit ${inputId}-status`}
                       aria-invalid={state === "error"}
                       placeholder="On hand"
-                      className="w-full min-w-0 rounded border border-hairline bg-canvas px-3 py-2 text-right text-lg tabular-nums focus:border-ink focus:outline-none focus:ring-2 focus:ring-form-focus aria-[invalid=true]:border-red-600"
+                      className="w-full min-w-0 rounded border border-hairline bg-canvas px-3 py-2 text-right text-lg tabular-nums focus:border-ink focus:outline-none focus:ring-2 focus:ring-form-focus aria-[invalid=true]:border-safety-600"
                     />
                     <span id={`${inputId}-unit`} className="w-10 shrink-0 text-sm text-zinc-600">{row.unit}</span>
                   </div>
@@ -130,7 +130,7 @@ export function OnHandCount({ countId, rows, initial }: { countId: string; rows:
                   <p id={`${inputId}-status`} className="col-span-full text-xs" role={state === "error" ? "alert" : undefined}>
                     {state === "saving" && <span className="text-zinc-500">Saving…</span>}
                     {state === "saved" && <span className="text-sage">Saved</span>}
-                    {state === "error" && <span className="text-red-700">{errors[key]}</span>}
+                    {state === "error" && <span className="text-safety-700">{errors[key]}</span>}
                   </p>
                 </li>
               );

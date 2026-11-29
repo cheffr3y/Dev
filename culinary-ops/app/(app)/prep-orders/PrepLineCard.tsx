@@ -135,7 +135,7 @@ export function PrepLineCard({
             <form action={removePrepLine}>
               <input type="hidden" name="id" value={line.id} />
               <input type="hidden" name="prepOrderId" value={orderId} />
-              <button className="text-sm text-red-500 hover:underline">remove</button>
+              <button className="text-sm text-safety-500 hover:underline">remove</button>
             </form>
           </>
         )}

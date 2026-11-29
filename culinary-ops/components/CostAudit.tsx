@@ -22,7 +22,7 @@ export function CostIntegrityBanner({ unpriced, stale, unreviewed = [], reviewSt
       {review && <Link href="/cleanup" className="underline">Review allergens →</Link>}
     </div>
   </>;
-  return <aside role="status" className="no-print mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900">
+  return <aside role="status" className="no-print mb-4 rounded-lg border border-watch-300 bg-watch-50 p-3 text-watch-900">
     <div className="flex flex-wrap items-center gap-2">
       <h2 className="text-sm font-semibold">Cost Integrity &amp; Price Audit</h2>
       {unpriced.length > 0 && <Badge color="amber">{unpriced.length} missing price</Badge>}
@@ -35,7 +35,7 @@ export function CostIntegrityBanner({ unpriced, stale, unreviewed = [], reviewSt
 }
 
 export function CostAuditStamp({ unpriced, stale, date = new Date(), className = "" }: { unpriced: number; stale: number; date?: Date; className?: string }) {
-  return <p className={`cost-audit-stamp mt-4 border-t border-hairline pt-2 text-[9px] tabular-nums ${unpriced > 0 || stale > 0 ? "text-amber-700" : "text-emerald-700"} ${className}`}>
+  return <p className={`cost-audit-stamp mt-4 border-t border-hairline pt-2 text-[9px] tabular-nums ${unpriced > 0 || stale > 0 ? "text-watch-700" : "text-good-700"} ${className}`}>
     {unpriced > 0 ? `⚠ Cost Understated (${unpriced} Unpriced Items)` : stale > 0 ? `⌛ Cost Status: Review Required (${stale} Stale Prices)` : <>Cost Status: Verified <LocalTime date={date} mode="date" /></>}
     {unpriced > 0 && stale > 0 && ` · ${stale} stale prices`}
   </p>;

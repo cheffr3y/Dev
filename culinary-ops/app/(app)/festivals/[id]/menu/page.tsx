@@ -60,7 +60,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
   return (
     <div>
       <div className="no-print mb-4">
-        <Link href={`/festivals/${festival.id}`} className="text-sm text-blue-600 hover:underline">
+        <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
           ← {festival.name}
         </Link>
       </div>
@@ -76,7 +76,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <WorksheetLegend />
         {allItems.length > 0 && !mixOk && (
-          <div className="rounded border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">
+          <div className="rounded border border-watch-300 bg-watch-50 px-3 py-1.5 text-xs font-medium text-watch-800">
             ⚠ Mix adds to {num(mixSumWhole)}% — should total 100% across all tents.
           </div>
         )}
@@ -85,7 +85,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
       {festival.tents.length === 0 && (
         <Card className="p-6 text-center text-sm text-zinc-500">
           No tents yet —{" "}
-          <Link href={`/festivals/${festival.id}`} className="text-blue-600 hover:underline">
+          <Link href={`/festivals/${festival.id}`} className="text-action hover:underline">
             add tents on the Overview
           </Link>{" "}
           first.
@@ -136,7 +136,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
                         <td className="px-4 py-2">
                           <span className="font-medium text-zinc-800">{mi.name}</span>
                           {mi.recipe ? (
-                            <Link href={`/recipes/${mi.recipe.id}`} className="ml-2 text-xs text-blue-600 hover:underline no-print">
+                            <Link href={`/recipes/${mi.recipe.id}`} className="ml-2 text-xs text-action hover:underline no-print">
                               {mi.recipe.name}
                             </Link>
                           ) : (
@@ -146,7 +146,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
                           )}
                           {canEdit && !mi.recipe && (
                             <details className="mt-1 no-print">
-                              <summary className="cursor-pointer text-xs text-blue-600">link recipe</summary>
+                              <summary className="cursor-pointer text-xs text-action">link recipe</summary>
                               <form action={linkRecipeToMenuItem} className="mt-1 flex max-w-xs items-center gap-1">
                                 <input type="hidden" name="id" value={mi.id} />
                                 <input type="hidden" name="festivalId" value={festival.id} />
@@ -232,7 +232,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
                         <td className={`px-3 py-2 text-right ${RESULT_CELL}`}>
                           {fc.finalPrepPortions.toLocaleString()}
                           {fc.overridden && (
-                            <span className="ml-1 align-middle text-[10px] font-normal text-amber-600" title="Chef override in effect">
+                            <span className="ml-1 align-middle text-[10px] font-normal text-watch-600" title="Chef override in effect">
                               ●
                             </span>
                           )}
@@ -243,7 +243,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
                             <form action={removeFestivalMenuItem}>
                               <input type="hidden" name="id" value={mi.id} />
                               <input type="hidden" name="festivalId" value={festival.id} />
-                              <button className="text-xs text-red-500 hover:underline">remove</button>
+                              <button className="text-xs text-safety-500 hover:underline">remove</button>
                             </form>
                           </td>
                         )}
@@ -277,7 +277,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
       {allItems.length > 0 && (
         <Card className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-4 p-4 text-sm">
-            <p className={mixOk ? "text-zinc-600" : "font-medium text-amber-700"}>
+            <p className={mixOk ? "text-zinc-600" : "font-medium text-watch-700"}>
               Mix total: {num(mixSumWhole)}%{mixOk ? "" : " (should be 100%)"}
             </p>
             <p className="text-zinc-600">

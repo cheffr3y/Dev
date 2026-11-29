@@ -46,7 +46,7 @@ export default async function FestivalRecipeGuidePage({ params }: { params: Prom
     <div className="recipe-print recipe-packet mx-auto max-w-[8.5in]">
       <RecipePrintSettings />
       <div className="no-print mb-4 flex items-center justify-between">
-        <Link href={`/festivals/${festival.id}`} className="text-sm text-blue-600 hover:underline">
+        <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
           ← {festival.name}
         </Link>
         <PrintButton label="Print recipe guide" />

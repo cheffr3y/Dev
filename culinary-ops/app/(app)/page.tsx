@@ -95,7 +95,7 @@ export default async function DashboardPage() {
             {pulse.activeMenus ? <p className="text-3xl font-semibold tabular-nums text-ink">{margins.rows.length}<span className="ml-2 text-sm font-normal text-zinc-500">{margins.rows.length === 1 ? "dish" : "dishes"} above target</span></p>
               : <p className="text-sm font-medium text-ink">No active menus</p>}
             <p className="mt-2 text-xs text-zinc-500">{pulse.activeMenus} active menus · All venues · Current catalog costs</p>
-            {margins.needsReview > 0 && <p className="mt-3 text-xs text-amber-700">{margins.needsReview} {margins.needsReview === 1 ? "dish needs" : "dishes need"} price, yield, or unit review before a reliable margin can be calculated.</p>}
+            {margins.needsReview > 0 && <p className="mt-3 text-xs text-watch-700">{margins.needsReview} {margins.needsReview === 1 ? "dish needs" : "dishes need"} price, yield, or unit review before a reliable margin can be calculated.</p>}
             {!margins.rows.length && <p className="mt-3 text-sm text-zinc-500">{pulse.activeMenus ? "No fully costed dishes are above target." : "Activate a menu to track its margins here."}</p>}
           </div>
           {margins.rows.length > 0 && <ul className="divide-y divide-hairline">{margins.rows.slice(0, 5).map(row => <li key={row.id}>
@@ -104,7 +104,7 @@ export default async function DashboardPage() {
               <span className="shrink-0 text-right"><Badge color="red">{pct(row.fcp)}</Badge><span className="mt-1 block text-xs tabular-nums text-zinc-500">Target {pct(row.target)}</span></span>
             </Link>
           </li>)}</ul>}
-          <div className="p-4"><Link href="/menus" className="text-sm text-blue-600 hover:underline">{margins.rows.length > 5 ? `Review all menus · ${margins.rows.length - 5} more flagged dishes →` : "Review menus →"}</Link></div>
+          <div className="p-4"><Link href="/menus" className="text-sm text-action hover:underline">{margins.rows.length > 5 ? `Review all menus · ${margins.rows.length - 5} more flagged dishes →` : "Review menus →"}</Link></div>
         </Card>
       </div>
     </div>

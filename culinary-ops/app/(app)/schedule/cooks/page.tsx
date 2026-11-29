@@ -32,7 +32,7 @@ export default async function CooksPage() {
   return (
     <div>
       <div className="mb-4">
-        <Link href="/schedule" className="text-sm text-blue-600 hover:underline">
+        <Link href="/schedule" className="text-sm text-action hover:underline">
           ← Back to schedule
         </Link>
       </div>
@@ -115,7 +115,7 @@ function RosterList({ cooks, canEdit, muted }: { cooks: CookRow[]; canEdit: bool
                 </form>
                 <form action={deleteCook}>
                   <input type="hidden" name="id" value={cook.id} />
-                  <ConfirmSubmitButton message={`Permanently delete ${cook.name}? This also erases all of their past shifts. To keep their schedule history, choose Deactivate instead.`} className="rounded-full border border-red-200 px-3 py-1.5 text-sm text-red-600 transition-colors hover:border-red-600">
+                  <ConfirmSubmitButton message={`Permanently delete ${cook.name}? This also erases all of their past shifts. To keep their schedule history, choose Deactivate instead.`} className="rounded-full border border-safety-200 px-3 py-1.5 text-sm text-safety-600 transition-colors hover:border-safety-600">
                     Delete
                   </ConfirmSubmitButton>
                 </form>
@@ -125,7 +125,7 @@ function RosterList({ cooks, canEdit, muted }: { cooks: CookRow[]; canEdit: bool
 
           {canEdit && (
             <details className="mt-3">
-              <summary className="cursor-pointer text-sm font-medium text-blue-600">Edit details</summary>
+              <summary className="cursor-pointer text-sm font-medium text-action">Edit details</summary>
               <form action={updateCook} className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <input type="hidden" name="id" value={cook.id} />
                 <Field label="Name">

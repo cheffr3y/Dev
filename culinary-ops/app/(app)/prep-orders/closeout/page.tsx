@@ -152,7 +152,7 @@ export default async function CloseoutPage({
         Fill in what was made and sent. Add ingredient deductions where needed,
         Preview charges, save each item, then finish the day.
       </p>
-      {jobLogs.length > 0 && <Card className="mb-5 p-4"><h2 className="mb-2 font-semibold">Cook project logs</h2><p className="mb-3 text-sm text-zinc-500">Review submitted yields and notes before entering item results. Elapsed time includes cooking and waiting; labor still needs your review.</p>{jobLogs.map(job => <p key={job.id} className="border-t border-hairline py-2 text-sm"><Link className="text-blue-600 underline" href={`/prep-orders/closeout/scan?job=${job.id}`}>{job.recipeName} · {job.cookName} · {job.reviewedAt ? "Reviewed" : job.finishedAt ? "Awaiting review" : "In progress"}</Link>{job.finishedAt && <> · {job.actualQty} {job.actualUnit} · {durationLabel(elapsedMinutes(job.startedAt, job.finishedAt))}</>}</p>)}</Card>}
+      {jobLogs.length > 0 && <Card className="mb-5 p-4"><h2 className="mb-2 font-semibold">Cook project logs</h2><p className="mb-3 text-sm text-zinc-500">Review submitted yields and notes before entering item results. Elapsed time includes cooking and waiting; labor still needs your review.</p>{jobLogs.map(job => <p key={job.id} className="border-t border-hairline py-2 text-sm"><Link className="text-action underline" href={`/prep-orders/closeout/scan?job=${job.id}`}>{job.recipeName} · {job.cookName} · {job.reviewedAt ? "Reviewed" : job.finishedAt ? "Awaiting review" : "In progress"}</Link>{job.finishedAt && <> · {job.actualQty} {job.actualUnit} · {durationLabel(elapsedMinutes(job.startedAt, job.finishedAt))}</>}</p>)}</Card>}
       {closed ? (
         <Card className="mb-5 p-5">
           <strong>Day finished</strong>
@@ -228,7 +228,7 @@ export default async function CloseoutPage({
       )}
       <Card className="mb-5 p-5">
         <h2 className="mb-3 text-lg font-semibold">Finish the day</h2>
-        {!closed && (groups.length > 0 || jobLogs.some(job => !job.reviewedAt)) && <p className="mb-4 text-sm text-amber-700">Before finishing: {groups.length > 0 ? `${groups.length} production ${groups.length === 1 ? "item needs" : "items need"} results. ` : ""}{jobLogs.some(job => !job.reviewedAt) ? "Review outstanding project logs." : ""}</p>}
+        {!closed && (groups.length > 0 || jobLogs.some(job => !job.reviewedAt)) && <p className="mb-4 text-sm text-watch-700">Before finishing: {groups.length > 0 ? `${groups.length} production ${groups.length === 1 ? "item needs" : "items need"} results. ` : ""}{jobLogs.some(job => !job.reviewedAt) ? "Review outstanding project logs." : ""}</p>}
         <details className="mb-4">
           <summary>Saved deliveries, deductions & cost review</summary>
           {requests
@@ -259,7 +259,7 @@ export default async function CloseoutPage({
             return (
               <div key={t.id} className="border-t py-3">
                 <Link
-                  className="text-blue-700"
+                  className="text-action-strong"
                   href={`/prep-orders/transfers/${t.id}`}
                 >
                   {t.recipe?.name ?? t.batch?.recipe.name} → {t.venue.name} ·{" "}
@@ -270,7 +270,7 @@ export default async function CloseoutPage({
                       : "Costs captured"}
                 </Link>
                 {s?.charge.issues.map((i) => (
-                  <p key={i} className="text-sm text-amber-800">
+                  <p key={i} className="text-sm text-watch-800">
                     {i}
                   </p>
                 ))}

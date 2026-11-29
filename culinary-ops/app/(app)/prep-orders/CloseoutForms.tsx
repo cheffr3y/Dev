@@ -21,7 +21,7 @@ export function CloseDayForm({
         remains pending.
       </p>
       {error && (
-        <p role="alert" className="mb-3 text-red-700">
+        <p role="alert" className="mb-3 text-safety-700">
           {error}
         </p>
       )}
@@ -75,7 +75,7 @@ export function ReturnForm({
         commissary waste.
       </p>
       {error && (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="text-safety-700">
           {error}
         </p>
       )}
@@ -160,7 +160,7 @@ export function CompletionForm({
         <Input name="reason" required />
       </Field>
       {error && (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="text-safety-700">
           {error}
         </p>
       )}

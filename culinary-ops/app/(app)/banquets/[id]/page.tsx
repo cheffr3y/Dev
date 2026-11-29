@@ -56,7 +56,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
   return (
     <WorkspaceInspector><div>
       <div className="no-print mb-4 flex items-center justify-between">
-        <Link href="/banquets" className="text-sm text-blue-600 hover:underline">
+        <Link href="/banquets" className="text-sm text-action hover:underline">
           ← Banquets
         </Link>
         <div className="flex items-center gap-2">
@@ -157,7 +157,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
                       </InspectorLink>
                       {mi.description && <p className="mt-0.5 text-xs text-zinc-500">{mi.description}</p>}
                       {lc && !lc.converted && (
-                        <p className="mt-0.5 text-xs font-medium text-amber-600">
+                        <p className="mt-0.5 text-xs font-medium text-watch-600">
                           ⚠ {unitLabel(mi.unit)} doesn&apos;t convert to {unitLabel(mi.recipe.yieldUnit)} — scaled ×1
                         </p>
                       )}
@@ -193,7 +193,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
                         <form action={removeBanquetMenuItem}>
                           <input type="hidden" name="id" value={mi.id} />
                           <input type="hidden" name="banquetId" value={banquet.id} />
-                          <button className="text-xs text-red-500 hover:underline">remove</button>
+                          <button className="text-xs text-safety-500 hover:underline">remove</button>
                         </form>
                       </td>
                     )}
@@ -224,7 +224,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
           <CardHeader>
             <div className="flex items-center justify-between">
               <span>Aggregated Prep & Pull List</span>
-              <Link href={`/banquets/${banquet.id}/prep-sheet`} className="text-xs font-normal text-blue-600 hover:underline no-print">
+              <Link href={`/banquets/${banquet.id}/prep-sheet`} className="text-xs font-normal text-action hover:underline no-print">
                 Print
               </Link>
             </div>
@@ -234,7 +234,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
           ) : (
             <div className="p-4">
               {plan.shoppingList.unscaledRecipes.length > 0 && (
-                <div className="mb-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                <div className="mb-3 rounded border border-watch-300 bg-watch-50 px-3 py-2 text-xs text-watch-800">
                   ⚠ Couldn&apos;t scale {plan.shoppingList.unscaledRecipes.join(", ")} — ordered units don&apos;t convert to
                   the recipe yield. Those are counted as one base batch; verify by hand.
                 </div>
@@ -289,8 +289,8 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
             </Card>
           )}
           {banquet.notes && (
-            <Card className="bg-amber-50 p-4">
-              <p className="whitespace-pre-line text-sm text-amber-900">📋 {banquet.notes}</p>
+            <Card className="bg-watch-50 p-4">
+              <p className="whitespace-pre-line text-sm text-watch-900">📋 {banquet.notes}</p>
             </Card>
           )}
         </div>

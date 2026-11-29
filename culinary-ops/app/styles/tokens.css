@@ -97,31 +97,44 @@
   --color-zinc-900: #2b1724;
   --color-zinc-950: #1a0e16;
 
-  /* "Blue" -> mauve, used for links & info badges */
-  --color-blue-100: #f1e7eb;
-  --color-blue-600: #7a5164;
-  --color-blue-700: #5e3d4d;
+  /* Roadmap 5.1: colors named by what they mean, not by a Tailwind hue they used to impersonate.
+     action  = links and interactive accents (mauve)
+     watch   = needs a look, estimates, warnings (ochre)
+     safety  = errors, allergens, destructive actions (brick)
+     good    = complete, confirmed, success (olive) */
+  --color-action: #7a5164;
+  --color-action-strong: #5e3d4d;
+  --color-action-soft: #f1e7eb;
 
-  /* Error -> brick red, kept distinct from paprika */
-  --color-red-50: #f8e9e6;
-  --color-red-100: #f0d2cb;
-  --color-red-200: #e2afa4;
-  --color-red-500: #b0372b;
-  --color-red-600: #962e24;
-  --color-red-700: #74231c;
+  --color-watch-50: #f8f0e2;
+  --color-watch-100: #f0e1c8;
+  --color-watch-200: #e6cfa3;
+  --color-watch-300: #d4b47e;
+  --color-watch-400: #bf9455;
+  --color-watch-500: #ad8240;
+  --color-watch-600: #a0742f;
+  --color-watch-700: #7e5a22;
+  --color-watch-800: #6a4a1b;
+  --color-watch-900: #4e3614;
+  --color-watch-950: #352410;
 
-  /* Warm "watch" accents -> ochre */
-  --color-amber-50: #f8f0e2;
-  --color-amber-100: #f0e1c8;
-  --color-amber-200: #e6cfa3;
-  --color-amber-300: #d4b47e;
-  --color-amber-600: #a0742f;
-  --color-amber-700: #7e5a22;
-  --color-amber-800: #6a4a1b;
-  --color-amber-900: #4e3614;
+  --color-safety-50: #f8e9e6;
+  --color-safety-100: #f0d2cb;
+  --color-safety-200: #e2afa4;
+  --color-safety-300: #cf8a7d;
+  --color-safety-400: #c0604f;
+  --color-safety-500: #b0372b;
+  --color-safety-600: #962e24;
+  --color-safety-700: #74231c;
+  --color-safety-800: #5e1c17;
+  --color-safety-900: #481612;
 
-  /* Success "green" -> olive */
-  --color-emerald-100: #ecebdf;
-  --color-emerald-600: #6b6a4a;
-  --color-emerald-700: #545339;
+  --color-good-50: #f5f4ec;
+  --color-good-100: #ecebdf;
+  --color-good-200: #d9d8c3;
+  --color-good-300: #b3b195;
+  --color-good-500: #807f5c;
+  --color-good-600: #6b6a4a;
+  --color-good-700: #545339;
+  --color-good-800: #403f2b;
 }

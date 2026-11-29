@@ -191,7 +191,7 @@ export function CommandSearch({ role }: { role: "ADMIN" | "MANAGER" | "STAFF" })
           })}
         </div>
         {busy && <p role="status" className="border-t border-hairline px-4 py-2 text-sm text-zinc-500">Preparing accounting export…</p>}
-        {error && <p role="alert" className="border-t border-hairline px-4 py-2 text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="border-t border-hairline px-4 py-2 text-sm text-safety-600">{error}</p>}
         <div className="flex flex-wrap gap-4 border-t border-hairline px-4 py-2.5 text-xs text-zinc-500"><span><kbd>↑ ↓</kbd> Navigate</span><span><kbd>Enter</kbd> Execute</span><span><kbd>Esc</kbd> Close</span></div>
       </div>
     </div>}

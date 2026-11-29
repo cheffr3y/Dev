@@ -36,7 +36,7 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
     </div>
 
     <CostIntegrityBanner unpriced={plan.priceGaps.unpriced} stale={plan.priceGaps.stale} unreviewed={plan.priceGaps.unreviewed} reviewStale={plan.priceGaps.reviewStale} />
-    {plan.issueCount > 0 && <aside role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+    {plan.issueCount > 0 && <aside role="status" className="mb-4 rounded-lg border border-watch-300 bg-watch-50 p-3 text-sm text-watch-900">
       <strong>{plan.issueCount} {plan.issueCount === 1 ? "dish isn't" : "dishes aren't"} costed yet.</strong> They are left out of totals, recipes and the pull list until fixed.
     </aside>}
 
@@ -60,13 +60,13 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
             {row.kind === "item" && <p className="text-xs text-zinc-500">Raw ingredient{row.menuTitle ? `: ${row.recipeName}` : ""}</p>}
             {row.kind === "recipe" && row.menuTitle && <p className="text-xs text-zinc-500">Recipe: {row.recipeName}</p>}
             {row.menuDescription && <p className="text-xs italic text-zinc-600">{row.menuDescription}</p>}
-            {row.issue && <p className="mt-1 text-xs font-medium text-amber-800">⚠ {ISSUE_TEXT[row.issue]}</p>}
+            {row.issue && <p className="mt-1 text-xs font-medium text-watch-800">⚠ {ISSUE_TEXT[row.issue]}</p>}
             {canEdit && <details className="mt-2"><summary className="cursor-pointer text-xs text-gold">Edit dish</summary>
               <div className="mt-3 min-w-80">
                 <CustomMenuItemForm customMenuId={id} line={row} recipes={recipeOptions} ingredients={ingredients} guestCount={menu.guestCount} />
                 <form action={removeCustomMenuItem} className="mt-3">
                   <input type="hidden" name="id" value={row.id} /><input type="hidden" name="customMenuId" value={id} />
-                  <button className="text-xs text-red-700">Remove from menu</button>
+                  <button className="text-xs text-safety-700">Remove from menu</button>
                 </form>
               </div>
             </details>}
@@ -100,7 +100,7 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
       <form action={deleteCustomMenu} className="flex items-center gap-2">
         <input type="hidden" name="id" value={id} />
         <label className="flex items-center gap-1 text-xs text-zinc-600"><input type="checkbox" name="confirm" value="delete" required /> Confirm</label>
-        <button className="text-red-700 underline">Delete menu</button>
+        <button className="text-safety-700 underline">Delete menu</button>
       </form>
     </div>}
   </div></WorkspaceInspector>;

@@ -50,7 +50,7 @@ export default async function FestivalProposalPage({ params }: { params: Promise
     <div className="proposal-print">
       <style>{`@media print { @page { size: letter portrait; margin: 0.45in; } }`}</style>
       <div className="no-print mb-4 flex items-center justify-between gap-3">
-        <Link href={`/festivals/${festival.id}/accounting`} className="text-sm text-blue-600 hover:underline">
+        <Link href={`/festivals/${festival.id}/accounting`} className="text-sm text-action hover:underline">
           ← Accounting
         </Link>
         <PrintButton label="Print / Save PDF" />
@@ -86,7 +86,7 @@ export default async function FestivalProposalPage({ params }: { params: Promise
           <ProposalMetric label="Net margin" value={margin == null ? "—" : `${(margin * 100).toFixed(1)}%`} tone={meetsTarget ? "good" : "warn"} />
         </section>
 
-        <section className={`mt-4 rounded-lg border px-5 py-4 ${approvalReady && meetsTarget ? "border-emerald-600/30 bg-pale-sage" : "border-amber-300 bg-amber-50"}`}>
+        <section className={`mt-4 rounded-lg border px-5 py-4 ${approvalReady && meetsTarget ? "border-good-600/30 bg-pale-sage" : "border-watch-300 bg-watch-50"}`}>
           <p className="font-semibold text-ink">
             {menuItems.length === 0
               ? "Proposal incomplete: add the proposed menu."
@@ -204,7 +204,7 @@ export default async function FestivalProposalPage({ params }: { params: Promise
           </section>
         )}
 
-        <section className={`mt-7 break-inside-avoid rounded border px-4 py-3 text-xs ${hasCostRisk ? "border-amber-300 bg-amber-50 text-amber-900" : "border-zinc-200 bg-zinc-50 text-zinc-600"}`}>
+        <section className={`mt-7 break-inside-avoid rounded border px-4 py-3 text-xs ${hasCostRisk ? "border-watch-300 bg-watch-50 text-watch-900" : "border-zinc-200 bg-zinc-50 text-zinc-600"}`}>
           <p className="font-semibold">Cost confidence</p>
           {hasCostRisk ? (
             <p className="mt-1">
@@ -226,7 +226,7 @@ export default async function FestivalProposalPage({ params }: { params: Promise
 }
 
 function ProposalMetric({ label, value, tone }: { label: string; value: string; tone?: "good" | "warn" | "bad" }) {
-  const color = tone === "good" ? "text-emerald-700" : tone === "bad" ? "text-red-600" : tone === "warn" ? "text-amber-700" : "text-ink";
+  const color = tone === "good" ? "text-good-700" : tone === "bad" ? "text-safety-600" : tone === "warn" ? "text-watch-700" : "text-ink";
   return (
     <div className="rounded-lg bg-stone p-4">
       <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-zinc-600">{label}</p>

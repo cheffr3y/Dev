@@ -122,9 +122,9 @@ Goal: plan once, prep once, buy once.
 
 | ID | Status | Item |
 |---|---|---|
-| 5.1 | ⬜ | Role-based color tokens (`--color-action`, `--color-status-watch`, `--color-safety`…). Remove the remapped Tailwind palettes, where `blue` actually renders mauve. Migrate one module at a time. |
+| 5.1 | ✅ | Role-based colors (2026-11-29): `action` (links, mauve), `watch` (warnings/estimates, ochre), `safety` (errors/allergens, brick) and `good` (complete, olive), each with a full shade scale. Every page and component moved over in one mechanical pass; the remapped Tailwind palettes (`blue` that rendered mauve, partial `amber`/`red`/`emerald`) are gone, so unmapped shades no longer fall back to stock Tailwind colors. Paper previews keep their print-safe values under the new names. |
 | 5.2 | ✅ | Fonts (Jeff approved, 2026-11-29). Printed recipe cards and packets now use the house faces, Fraunces and IBM Plex Mono; Cormorant Garamond and JetBrains Mono are removed from the app. |
-| 5.3 | ⬜ | One page template: title, context line (venue · date · status), one primary action, overflow menu. Smoking, Specials and Events move onto it. Fix the nested `<main>` in Smoking. |
+| 5.3 | ✅ | One page header (2026-11-29): `PageHeader` takes a title, a context line (venue · date · status), one primary action and a "More" menu; older pages keep their subtitle. Smoking (list and run, no more nested `<main>`), Specials and the Event page are on it. |
 | 5.4 | ⬜ | Type floor: no text under 12px (156 current uses). Monospace only for numbers and codes. No emoji in the UI. |
 | 5.5 | ⬜ | Loading states. Tried an app-wide loading skeleton (2026-11-28) and backed it out: with it, Next.js streams pages before access checks finish, so "not allowed" redirects happen in the browser a moment later instead of on the server (six browser suites caught it). Revisit per section, keeping access checks ahead of the skeleton. Also: shared Empty / Saving / Saved / Retry components. |
 | 5.6 | 🔧 | **Print redesign.** The branded client menu was paused partway. Then station cards in the approved v3 look and the chef's copy (costing, allergen grid, make-ahead list, order list by vendor). Then carry these to banquet, festival, menu, prep and to-go packets. Sub-recipes print in full with the parent dish (Jeff, 2026-11-29; replaces the earlier one-line commissary rule). |
@@ -160,6 +160,7 @@ Goal: plan once, prep once, buy once.
 
 ## Change log
 
+- **2026-11-29** — 5.1 role-based colors (action / watch / safety / good); 5.3 one page header with context line and More menu.
 - **2026-11-29** — 1.7 closed from Jeff's DigitalOcean readings: live app has 1 GB, peaks ~55%; no upgrade.
 - **2026-11-29** — Screen fixes (Jeff): Today shows all venues; past banquets/events fold away; banquet edit form trimmed to essentials.
 - **2026-11-29** — 4.8 Festivals: four tabs; Overview leads with what is still missing.

@@ -29,7 +29,7 @@ export function RecipeCosting({ costs, trends = {} }: { costs: RecipeCostSheet; 
           </div>
         ))}
       </dl>
-      {!costs.complete && <p className="mb-3 border-l-2 border-amber-600 bg-amber-50 px-2 py-1 text-[11px] text-amber-950">Incomplete: {costs.blockers.join("; ").toLowerCase()}. Costs here are an estimate.</p>}
+      {!costs.complete && <p className="mb-3 border-l-2 border-watch-600 bg-watch-50 px-2 py-1 text-[11px] text-watch-950">Incomplete: {costs.blockers.join("; ").toLowerCase()}. Costs here are an estimate.</p>}
       <div className="min-w-0 max-w-full overflow-x-auto print:overflow-visible"><table className="w-full text-left text-[11px]">
         <thead className="font-mono text-[9px] uppercase text-zinc-500">
           <tr>
@@ -48,7 +48,7 @@ export function RecipeCosting({ costs, trends = {} }: { costs: RecipeCostSheet; 
                   {line.name}
                   {group.label === "Ingredients" && <span className="block text-[10px] font-normal text-zinc-500">AP: {money(line.unitCost, 5)} / {line.costUnit}{line.yieldPercent != null ? ` · Edible yield ${preciseNum(line.yieldPercent)}%${line.yieldApplied ? " applied" : " (no trim adjustment on this quantity)"}` : " · Yield not reviewed"}{line.edibleUnitCost != null && <> · EP: {money(line.edibleUnitCost, 5)} / {line.costUnit}</>}</span>}
                   {line.purchasedQuantity != null && <span className="block text-[10px] font-normal text-zinc-500">Purchased: {preciseNum(line.purchasedQuantity)} {line.purchasedUnit}</span>}
-                  {!line.converted && <span className="block text-[9px] font-normal text-amber-800">Unit mismatch — verify cost</span>}
+                  {!line.converted && <span className="block text-[9px] font-normal text-watch-800">Unit mismatch — verify cost</span>}
                 </th>
                 <td className="whitespace-nowrap px-2 py-1.5 text-right font-mono tabular-nums">{num(line.quantity)} {unitLabel(line.unit)}</td>
                 <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">{money(line.unitCost, 5)} / {line.costUnit}{group.label === "Ingredients" && <PriceTrend trend={trends[line.id]} />}</td>

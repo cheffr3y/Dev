@@ -139,7 +139,7 @@ export function SupplyEditor({
       ))}
       <button
         type="button"
-        className="text-sm text-blue-700"
+        className="text-sm text-action-strong"
         onClick={() =>
           onChange([
             ...value,

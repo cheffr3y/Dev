@@ -107,7 +107,7 @@ export function AddIngredientForm({ recipeId, items, groupNames = [], nextSortOr
       <div className="w-24"><Field label="Sort order"><Input name="sortOrder" type="number" min="0" step="1" defaultValue={nextSortOrder} /></Field></div>
       </div></details>
       {picked && <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500"><span>{picked.category} · {picked.vendor?.name ?? "No vendor"}</span><AllergenBadges allergens={picked.allergens} /><Link href={`/items/${picked.id}`} target="_blank" rel="noreferrer" className="text-gold hover:underline">Ingredient details ↗</Link></div>}
-      {state.error && <p role="alert" className="w-full text-sm text-red-600">{state.error}</p>}
+      {state.error && <p role="alert" className="w-full text-sm text-safety-600">{state.error}</p>}
     </form>
   );
 }

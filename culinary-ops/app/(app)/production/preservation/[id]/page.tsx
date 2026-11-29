@@ -17,7 +17,7 @@ export default async function PreservationDetail({ params }: { params: Promise<{
   const item = facts.item ? await prisma.item.findUnique({ where: { id: facts.item.id }, select: { id: true, name: true, unit: true, unitCost: true } }) : null;
   const proposal = item ? preservationCatalogCost(facts, item.unit) : null;
   return <div><Link href="/production/preservation" className="text-sm underline">← Preservation batches</Link><PageHeader title={facts.input.name} subtitle={`${facts.input.method} · ${facts.venueName} · ${batch.status}`} action={<LinkButton href={`/production/preservation/${id}/print`} variant="secondary">Print batch label</LinkButton>} />
-    {facts.void && <p className="mb-4 border-2 border-red-500 p-3 font-semibold">VOID · {facts.void.reason} · {facts.void.actorName}</p>}
+    {facts.void && <p className="mb-4 border-2 border-safety-500 p-3 font-semibold">VOID · {facts.void.reason} · {facts.void.actorName}</p>}
     <div className="grid gap-4 lg:grid-cols-2"><Card className="p-4"><h2 className="mb-3 font-semibold">Recorded batch</h2><dl className="space-y-2 text-sm">
       <Record label="Batch ID" value={id} /><Record label="Production date" value={facts.input.productionDate} /><Record label="Source recipe" value={facts.recipe ? `${facts.recipe.name} v${facts.recipe.version}` : "Not linked"} /><Record label="Finished ingredient" value={facts.item?.name ?? "Not linked"} />
       <Record label="Initial gross / tare" value={`${preciseNum(facts.input.wetGross)} / ${preciseNum(facts.input.wetTare)} ${facts.input.unit}`} /><Record label="Initial net weight" value={`${preciseNum(metrics.wet)} ${facts.input.unit}`} />

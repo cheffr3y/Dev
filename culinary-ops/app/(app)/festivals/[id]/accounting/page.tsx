@@ -74,7 +74,7 @@ export default async function FestivalAccountingPage({ params }: { params: Promi
   return (
     <div>
       <div className="no-print mb-4">
-        <Link href={`/festivals/${festival.id}`} className="text-sm text-blue-600 hover:underline">
+        <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
           ← {festival.name}
         </Link>
       </div>
@@ -94,7 +94,7 @@ export default async function FestivalAccountingPage({ params }: { params: Promi
 
       <PriceIntegrityNotice unpriced={priceGaps.unpriced} stale={priceGaps.stale} unreviewed={priceGaps.unreviewed} reviewStale={priceGaps.reviewStale} className="mb-4" />
       {festival.menuItems.some((item) => !item.recipe) && (
-        <div className="mb-4 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <div className="mb-4 rounded border border-watch-300 bg-watch-50 px-3 py-2 text-sm text-watch-800">
           ⚠ Food cost is incomplete: {festival.menuItems.filter((item) => !item.recipe).map((item) => item.name).join(", ")} has no linked recipe.
         </div>
       )}

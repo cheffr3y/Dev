@@ -128,7 +128,7 @@ export function DayNoteEditor({
                       <button
                         type="button"
                         onClick={() => removeAt(i)}
-                        className="text-zinc-400 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                        className="text-zinc-400 hover:text-safety-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         aria-label={`Remove event ${i + 1}`}
                       >
                         Remove

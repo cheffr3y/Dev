@@ -9,7 +9,7 @@ export default function AppError({
 }) {
   return (
     <div className="mx-auto max-w-md py-16 text-center">
-      <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-xl">
+      <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-safety-100 text-xl">
         ⚠️
       </div>
       <h1 className="font-display text-2xl leading-none tracking-tight text-ink">

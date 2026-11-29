@@ -64,12 +64,12 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
       <PageHeader
         title="Recipes & Builds"
         subtitle="Standardized recipes with ingredient costing and margins."
-        action={<Link href="/specials" className="text-blue-600 underline">Cost a special →</Link>}
+        action={<Link href="/specials" className="text-action underline">Cost a special →</Link>}
       />
 
       {canEdit && (
         <details id="new-recipe" className="mb-5 scroll-mt-20" open={params.new === "1"}>
-          <summary className="cursor-pointer text-sm font-medium text-blue-600">+ New recipe</summary>
+          <summary className="cursor-pointer text-sm font-medium text-action">+ New recipe</summary>
           <Card className="mt-2 p-4">
             <form action={createRecipe} className="space-y-3">
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -105,8 +105,8 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
       <RecipesTable rows={rows} />
 
       <p className="mt-3 text-xs text-zinc-400">
-        Food cost % targets: <span className="text-emerald-600">≤30% good</span> ·{" "}
-        <span className="text-amber-600">30–38% watch</span> · <span className="text-red-600">&gt;38% high</span>
+        Food cost % targets: <span className="text-good-600">≤30% good</span> ·{" "}
+        <span className="text-watch-600">30–38% watch</span> · <span className="text-safety-600">&gt;38% high</span>
       </p>
     </div></WorkspaceInspector>
   );
