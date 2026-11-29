@@ -42,7 +42,7 @@ export default async function IngredientPage({ params }: { params: Promise<{ id:
       <Card><CardHeader>Other usage</CardHeader><div className="space-y-3 p-5 text-sm">
         <p>Custom menus: {item.customMenuItems.length} · Purchase counts: {item._count.purchaseCountLines} · Festival counts: {item.festivalOnHand.length}</p>
         {item.customMenuItems.map(line => <Link className="block text-blue-600 hover:underline" href={`/custom-menus/${line.customMenu.id}`} key={line.id}>{line.customMenu.name}</Link>)}
-        {item._count.inventoryItems + item._count.orderGuideLines > 0 && <p className="text-zinc-500">Old records from the retired Inventory and Order Guide pages: {item._count.inventoryItems + item._count.orderGuideLines}. They are kept for history and block deleting or merging this ingredient.</p>}
+        {item._count.inventoryItems + item._count.orderGuideLines > 0 && <p className="text-zinc-500">Old records from the retired Inventory and Order Guide pages: {item._count.inventoryItems + item._count.orderGuideLines}. They block deleting or merging this ingredient. An admin can download and clear them on Cleanup.</p>}
         {item.festivalOnHand.map(line => <p key={line.id}>{line.festival.name}: {num(line.quantity)} {line.unit}</p>)}
       </div></Card>
     </div>

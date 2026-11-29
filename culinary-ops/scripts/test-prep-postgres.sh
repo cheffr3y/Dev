@@ -32,6 +32,7 @@ node --import tsx --test lib/invoices/discard-invoice.integration.test.ts
 node --import tsx --test lib/ingredients/measurements.integration.test.ts
 node --import tsx --test lib/ingredients/ingredient-references.integration.test.ts
 node --import tsx --test lib/smoking/smoking.integration.test.ts
+node --import tsx --test lib/cleanup/retired-records.integration.test.ts
 node scripts/archive/test-annex-repairs.mjs
 if [ "${PREP_BROWSER_SMOKE:-0}" = "1" ]; then
   BROWSER_SELECTED=()

@@ -16,15 +16,12 @@ Application URLs stay the same. This organization changes source locations, not 
 | `dashboard/`, `navigation/`, `workspace/`, `printing/` | Morning Pulse, action palette, workspace editing and print controls |
 | `venues/`, `schedule/`, `purchasing/` | Venue directory, shifts and shopping helpers |
 | `smoking/` | Smoker runs/lots, local OCR parsing, authenticated sources, yields and audited review |
-| `games/` | Homestead saves/rules and trivia engine/content |
 
 Tests live beside the domain they verify. `npm test` discovers unit tests in `lib/`, `app/` and `scripts/archive/`; it excludes `*.integration.test.ts`, which require their disposable database harnesses.
 
-## Game layouts
+## Removed: Break Room games
 
-`app/(app)/layout.tsx` is the culinary operations shell. Authenticated `/homestead` and `/trivia` live under `app/(games)/` with their own layout, account check, small navigation and sign-out form. Games do not load the operations sidebar, command search or its recipe/ingredient catalog queries. Account-save ownership and mutation checks remain in place.
-
-The public trivia player surface remains under `app/play/`, and its room/token API remains under `app/api/trivia/`. Moving the host page must not make joining a room require an account.
+The Homestead and Trivia games were removed on 2026-11-29. Their database tables and saved data are kept; the code is in git history before that date.
 
 ## Browser checks
 
@@ -40,17 +37,16 @@ Build once, then run checks through a fresh database harness:
 
 ```bash
 npm run build
-PREP_BROWSER_SMOKE=1 BROWSER_SUITES="games-shell workspace" npm run test:transactions
+PREP_BROWSER_SMOKE=1 BROWSER_SUITES="workspace" npm run test:transactions
 PREP_BROWSER_SMOKE=1 BROWSER_SUITES="operating-calendar accounting-invoices" npm run test:transactions
 PREP_BROWSER_SMOKE=1 EVENT_PLANNING_BROWSER_SMOKE=1 PRINT_CONTROLLER_BROWSER_SMOKE=1 npm run test:transactions
-HOMESTEAD_BROWSER_SMOKE=1 npm run test:homestead
 npm run test:to-go
 npm run test:venues
 ```
 
 The prep harness selects supporting fixtures from the requested suite names. Existing feature smoke flags still work and can be combined; every requested suite runs instead of the first feature flag exiting early. `PREP_BROWSER_SMOKE=1` without suite names or feature flags retains the manual fixture-server workflow. While that server is running, use `node scripts/browser/run.mjs <suite>` with its exported disposable database settings and local `AUTH_URL`.
 
-Suites that edit shared fixtures should use a fresh harness per documented group. Morning Pulse uses its dedicated fixture set and should run separately from print/workspace fixture groups. Homestead, To-Go and venue-directory suites have their own database harnesses. The runner rejects unknown names, remote database URLs, mismatched fixture databases and non-local web origins before executing cases. These checks are for disposable fixtures, never production.
+Suites that edit shared fixtures should use a fresh harness per documented group. Morning Pulse uses its dedicated fixture set and should run separately from print/workspace fixture groups. To-Go and venue-directory suites have their own database harnesses. The runner rejects unknown names, remote database URLs, mismatched fixture databases and non-local web origins before executing cases. These checks are for disposable fixtures, never production.
 
 ## Archived operations scripts
 

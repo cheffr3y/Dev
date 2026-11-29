@@ -89,7 +89,7 @@ export default async function DashboardPage() {
             </dl>
             <p className="text-xs text-zinc-500">Company-wide · {integrity.inUse} ingredients used in recipes, custom menus or festival counts. Each ingredient counts once in the total.</p>
             <LinkButton href={hasRole(user, "MANAGER") ? "/cleanup#integrity" : "/items?flag=integrity"} variant="secondary">Review ingredient integrity →</LinkButton>
-            {cleanupCount > 0 && <p className="text-xs text-zinc-500">Separately, {cleanupCount} {cleanupCount === 1 ? "ingredient" : "ingredients"} used in recipes {cleanupCount === 1 ? "needs" : "need"} a label check or a price — the number on the <Link href="/cleanup" className="underline">Cleanup</Link> badge.</p>}
+            {cleanupCount > 0 && <p className="text-xs text-zinc-500">Separately, {cleanupCount} {cleanupCount === 1 ? "ingredient" : "ingredients"} used in recipes {cleanupCount === 1 ? "needs" : "need"} a label check or a price — the number beside Ordering in the sidebar. Open <Link href="/cleanup" className="underline">Cleanup</Link>.</p>}
           </div>
         </Card>
 

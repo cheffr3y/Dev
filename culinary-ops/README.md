@@ -28,11 +28,10 @@ Built with Next.js (App Router), TypeScript, Prisma, and PostgreSQL. Role-based 
 | **Smoking** | Multi-product smoker runs, thermometer photos, browser-local OCR/manual summaries, checkpoints, actual yields, audited review, history and printable QR lot sheets. |
 | **Monthly Tracker** | Calendar of daily gross sales, labor dollars and invoice-dated food purchases, with reviewed invoice-to-ingredient matching, supplier price history and monthly CSV. Manager/admin access. |
 | **Vendors / Venues / Users** | Manage suppliers, locations, and team access. |
-| **Break Room · Homestead** | A personal Willowbrook Acre garden with crops, landmark restorations and six animal friends. Available to every signed-in role, with account autosaves and JSON backup/import. |
 
 See the [kitchen and accounting guide](docs/prep-orders-guide.md) and [migration / rollout checklist](docs/prep-orders-rollout.md).
 
-See [ROADMAP.md](ROADMAP.md) for the single active roadmap. Chunks 1–10 of the earlier plan are implemented. Chunk 4 is limited to QR project start/finish logging and admin review. Chunk 5 adds keyboard catalog editing, rapid ingredient entry, and recipe/ingredient side panels; see the [editing guide](docs/workspace-editing.md). Chunk 6 adds configurable accounting codes, expanded exports and compact invoice photo/PDF storage; see the [accounting and invoice guide](docs/accounting-invoices.md). Invoice recognition uses self-hosted local Tesseract, with learned vendor aliases, manual overrides and approved price cascading. Paid AI extraction is disabled. Chunk 7 adds menu margin comparisons, locked BEO change tracking, event-specific production sheets, and selected-event combined purchasing; see the [event and purchasing guide](docs/event-production-planning.md). Chunk 8 organizes domain modules, isolates game layouts, archives one-off scripts and unifies browser checks; see the [repository guide](docs/repository-structure.md). Chunk 9 adds the smoking workspace; see the [smoking guide](docs/smoking-program.md).
+See [ROADMAP.md](ROADMAP.md) for the single active roadmap. Chunks 1–10 of the earlier plan are implemented. Chunk 4 is limited to QR project start/finish logging and admin review. Chunk 5 adds keyboard catalog editing, rapid ingredient entry, and recipe/ingredient side panels; see the [editing guide](docs/workspace-editing.md). Chunk 6 adds configurable accounting codes, expanded exports and compact invoice photo/PDF storage; see the [accounting and invoice guide](docs/accounting-invoices.md). Invoice recognition uses self-hosted local Tesseract, with learned vendor aliases, manual overrides and approved price cascading. Paid AI extraction is disabled. Chunk 7 adds menu margin comparisons, locked BEO change tracking, event-specific production sheets, and selected-event combined purchasing; see the [event and purchasing guide](docs/event-production-planning.md). Chunk 8 organizes domain modules, archives one-off scripts and unifies browser checks; see the [repository guide](docs/repository-structure.md). Chunk 9 adds the smoking workspace; see the [smoking guide](docs/smoking-program.md).
 
 Recipe details include a read-only dependency tree, recursive scaling totals, cost shares/allergen inheritance, and linked parent/menu/banquet uses. See [recipe dependencies](docs/recipe-dependencies.md).
 
@@ -121,8 +120,6 @@ app/
     prep-orders/         Prep orders (entry, cook packet, back-entry, report + CSV)
     vendors/ venues/     Supplier & location management
     admin/users/         User & role management (admin)
-  (games)/               Separate signed-in Homestead and trivia host layout
-  play/                  Public trivia room/player surface
 lib/                     Domain folders; see docs/repository-structure.md
 components/              UI primitives, sidebar, venue switcher
 prisma/                  schema.prisma + seed.ts
@@ -180,7 +177,7 @@ See the [daily prep and closeout guide](docs/prep-orders-guide.md) for the workf
 
 Fonts are bundled in [`app/fonts`](app/fonts/README.md) and loaded with `next/font/local`. Production builds do not fetch Google Fonts, avoiding intermittent upstream font URL parsing failures.
 
-Homestead adds the independent `HomesteadSave` table in `20261019000000_homestead_saves`. The existing `npm start` migration step applies it before serving `/homestead`. Saves are scoped to the authenticated user; optimistic revisions reject stale writes from other sessions. Garden resources never affect operational inventory, recipes, or accounting. See [the Homestead guide](docs/homestead.md) for gameplay, recovery and verification.
+The Break Room games (Homestead and Trivia) were removed on 2026-11-29. Their tables (`HomesteadSave`, `Trivia*`) and saved data are kept in the database.
 
 Ingredient allergen tagging adds the nullable `Item.allergens` column in `20261016000000_ingredient_allergens`. Apply the migration with `prisma migrate deploy` before releasing this application version. Existing ingredients remain untagged until reviewed; existing recipe allergen selections are preserved.
 

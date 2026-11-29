@@ -1,6 +1,5 @@
 const fixtures = {
   "/prep_workflow_test": "PREP_DISPOSABLE_DB",
-  "/homestead_test": "HOMESTEAD_DISPOSABLE_DB",
   "/to_go_test": "TO_GO_DISPOSABLE_DB",
   "/venue_test": "VENUE_DISPOSABLE_DB",
 };
