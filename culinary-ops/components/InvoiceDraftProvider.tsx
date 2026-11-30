@@ -29,7 +29,9 @@ export function InvoiceDraftLink({ href, className, children }: { href: string; 
   );
 }
 
-export function InvoiceDraftProvider({ documentId, sourceRevision, initial, children }: { documentId: string; sourceRevision: number; initial: SavedReviewDraft; children: ReactNode }) {
+// `done`: the invoice is approved, so its review draft has nothing left to save. Saving it anyway raced
+// with the previous page's last save and could leave links stuck behind a draft conflict.
+export function InvoiceDraftProvider({ documentId, sourceRevision, initial, done = false, children }: { documentId: string; sourceRevision: number; initial: SavedReviewDraft; done?: boolean; children: ReactNode }) {
   const [draft, setDraft] = useState(() => initial?.payload.sourceRevision === sourceRevision ? initial.payload : { ...emptyReviewDraft(sourceRevision), supplier: initial?.payload.supplier ?? "", date: initial?.payload.date ?? "", venue: initial?.payload.venue ?? "" });
   const current = useRef(draft);
   const [recovered] = useState(() => !!initial && initial.payload.sourceRevision === sourceRevision && (!!initial.payload.rows.length || !!initial.payload.manual));
@@ -40,7 +42,7 @@ export function InvoiceDraftProvider({ documentId, sourceRevision, initial, chil
     if (response.status === 409) throw new ReviewDraftConflict(result.error);
     if (!response.ok || !result.ok) throw new Error(result.error || "Draft could not be saved. Retry to keep your changes.");
     return result.revision;
-  }, (state, message) => setSave({ state, message })));
+  }, (state, message) => setSave({ state, message }), done));
   const update = useCallback((change: (previous: ReviewDraft) => ReviewDraft) => {
     const next = change(current.current);
     if (serializeReviewDraft(next) === serializeReviewDraft(current.current)) return;
