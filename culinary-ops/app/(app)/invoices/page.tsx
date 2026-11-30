@@ -100,7 +100,7 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
     {!selected && inbox}
     <div id="invoice-upload"><InvoiceArchive vendors={vendors} compact={!!selected} /></div>
     {id && !selected && <p role="alert" className="text-sm">Invoice not found.</p>}
-    {selected && review && <div id="invoice-review" className="scroll-mt-20"><InvoiceDraftProvider key={selected.id} documentId={selected.id} sourceRevision={selected.ocrRevision} initial={initialDraft}>
+    {selected && review && <div id="invoice-review" className="scroll-mt-20"><InvoiceDraftProvider key={selected.id} documentId={selected.id} sourceRevision={selected.ocrRevision} initial={initialDraft} done={selected.reviewState === "COMPLETE"}>
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <InvoiceDraftLink href={href()} className="text-sm text-action underline">← Back to invoice inbox</InvoiceDraftLink>

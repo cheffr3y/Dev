@@ -10,7 +10,11 @@ import { dietLabel } from "@/lib/recipes/diet";
 import { loadCustomMenu } from "@/lib/menus/custom-menu-data";
 import { ALLERGENS, MAJOR_ALLERGENS } from "@/lib/recipes/allergens";
 import { allergenReviewText, money, num, pct } from "@/lib/recipes/costing";
-import { unitLabel } from "@/lib/recipes/units";
+import { unitLabel, displayMeasure } from "@/lib/recipes/units";
+import { prisma } from "@/lib/db/prisma";
+import { buildFestivalOrderGuide, festivalItemMetaSelect, type FestivalItemMeta } from "@/lib/menus/festival";
+import { collectPacketRecipes, formatMinutes, makeAheadList, stationIndex, NO_STATION, type ChefCopyRecipe } from "@/lib/print/chef-copy";
+import { ShallotDivider, Wordmark } from "@/components/Brand";
 import styles from "./packet.module.css";
 
 // Two copies of one packet:
@@ -46,7 +50,8 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
     entry.uses.push(row);
     entries.set(node.id, entry);
   }
-  const builds = [...entries.values()];
+  const stationOf = (b: { node: RecipeTreeNode }) => b.node.station?.trim() || NO_STATION;
+  const builds = [...entries.values()].sort((a, b) => (stationOf(a) === NO_STATION ? 1 : 0) - (stationOf(b) === NO_STATION ? 1 : 0) || stationOf(a).localeCompare(stationOf(b)) || a.node.name.localeCompare(b.node.name));
   const { shared, sharedRefs } = consolidateSharedSubBuilds(builds.map((b) => ({ node: b.node, totalBatches: b.totalBatches })), tree);
 
   const allergenRows = plan.rows.map((row) => ({ row, keys: rowAllergenKeys(row, tree), diet: rowDiet(row, tree).diet }));
@@ -56,6 +61,14 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
   const labelReview = allergenReviewText(plan.priceGaps);
   const purchased = plan.rows.filter((row) => row.kind === "item" && !row.issue);
   const otherAllergens = ALLERGENS.filter((a) => a.group !== "major");
+  // Roadmap 5.6 chef's copy: make-ahead list, station index, order list by vendor.
+  const packetRecipes = collectPacketRecipes(builds, tree);
+  const makeAhead = makeAheadList(packetRecipes);
+  const stations = stationIndex(packetRecipes);
+  const itemIds = plan.shoppingList.categories.flatMap((c) => c.items.map((i) => i.itemId));
+  const orderGuide = !kitchen && itemIds.length > 0 ? buildFestivalOrderGuide(plan.shoppingList,
+    new Map((await prisma.item.findMany({ where: { id: { in: itemIds } }, select: festivalItemMetaSelect })).map((m) => [m.id, m as FestivalItemMeta])), new Map()) : null;
+  const makes = (r: ChefCopyRecipe) => { const m = displayMeasure(r.batches * r.yieldQty, r.yieldUnit, false, true); return `${num(m.qty)} ${m.label}`; };
 
   return (
     <PrintController label="Print / Save as PDF">
@@ -94,7 +107,8 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
         </header>
         <div className="mx-auto mt-6 max-w-xl text-center">
           {plan.sections.length === 0 && <p className="text-sm text-zinc-600">No dishes on this menu yet.</p>}
-          {plan.sections.map((section) => <div key={section.name} className="mb-6 break-inside-avoid">
+          {plan.sections.map((section, index) => <div key={section.name} className="mb-6 break-inside-avoid">
+            {index > 0 && <ShallotDivider className="mx-auto mb-5 max-w-48" />}
             <h2 className="mb-2 font-mono text-xs uppercase tracking-[0.2em] text-zinc-600">{section.name}</h2>
             {section.rows.map((row) => <div key={row.id} className="mb-3">
               <p className="font-display text-xl text-ink">{row.title}</p>
@@ -104,6 +118,7 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
           </div>)}
         </div>
         {menu.serviceNotes && <p className="mt-4 whitespace-pre-line border-t border-zinc-300 pt-3 text-sm"><strong>Service notes:</strong> {menu.serviceNotes}</p>}
+        <p className="mt-8 text-center text-sm text-[#4B1F3B]"><Wordmark /></p>
       </section>
 
       {/* 2 · Costing rollup (full packet only) */}
@@ -174,7 +189,60 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
         </div> : <p className="mt-3 text-sm text-zinc-600">No dishes to review.</p>}
       </section>
 
-      {/* 4 · Scaled recipes */}
+      {/* 4 · Make-ahead list and station index */}
+      {packetRecipes.length > 0 && <section className={`${styles.sheet} ${styles.nextSheet}`} aria-labelledby="custom-packet-plan">
+        <SectionHeader id="custom-packet-plan" title="Make-ahead list" eventLabel={eventLabel} />
+        <p className="text-sm text-zinc-700">Every recipe and sub-recipe on this menu, longest first. Times are the recipe&apos;s prep plus cook time.</p>
+        <div className={styles.tableWrap}>
+          <table className={styles.table} aria-label="Make-ahead list">
+            <thead><tr><th scope="col">Recipe</th><th scope="col">Station</th><th scope="col" className={styles.number}>Makes</th><th scope="col" className={styles.number}>Time</th><th scope="col">Holds</th></tr></thead>
+            <tbody>
+              {makeAhead.timed.map((r) => <tr key={r.id}>
+                <th scope="row">{r.name}{r.subRecipe && <span className="block text-xs font-normal text-zinc-600">Sub-recipe</span>}</th>
+                <td className="text-xs">{r.station ?? "—"}</td><td className={styles.number}>{makes(r)}</td>
+                <td className={styles.number}>{formatMinutes(r.minutes!)}</td><td className="text-xs">{r.holdLife ?? "—"}</td>
+              </tr>)}
+              {makeAhead.missingTime.map((r) => <tr key={r.id}>
+                <th scope="row">{r.name}{r.subRecipe && <span className="block text-xs font-normal text-zinc-600">Sub-recipe</span>}</th>
+                <td className="text-xs">{r.station ?? "—"}</td><td className={styles.number}>{makes(r)}</td>
+                <td className={`${styles.number} font-semibold`}>No time set</td><td className="text-xs">{r.holdLife ?? "—"}</td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
+        {makeAhead.missingTime.length > 0 && <p className="mt-2 text-xs text-zinc-700">{makeAhead.missingTime.length} {makeAhead.missingTime.length === 1 ? "recipe has" : "recipes have"} no prep or cook time. Add {makeAhead.missingTime.length === 1 ? "it" : "them"} on the recipe so this list can order {makeAhead.missingTime.length === 1 ? "it" : "them"}.</p>}
+
+        <h3 className="mt-6 border-b border-zinc-300 pb-1 font-display text-xl text-ink">Station index</h3>
+        <div className="mt-2 grid gap-x-6 gap-y-3 sm:grid-cols-2 print:grid-cols-2" aria-label="Station index">
+          {stations.map((g) => <div key={g.station} className="break-inside-avoid">
+            <p className="text-sm font-semibold text-ink">{g.station}</p>
+            <ul className="text-sm">{g.recipes.map((r) => <li key={r.id} className="flex justify-between gap-3 border-b border-dotted border-zinc-300 py-0.5"><span>{r.name}{r.subRecipe ? " (sub-recipe)" : ""}</span><span className="tabular-nums">{makes(r)}</span></li>)}</ul>
+          </div>)}
+        </div>
+      </section>}
+
+      {/* 5 · Order list by vendor (full packet only) */}
+      {orderGuide && orderGuide.groups.length > 0 && <section className={`${styles.sheet} ${styles.nextSheet}`} aria-labelledby="custom-packet-order">
+        <SectionHeader id="custom-packet-order" title="Order list by vendor" eventLabel={eventLabel} />
+        <p className="text-sm text-zinc-700">What to buy for this menu, rounded up to whole cases or packs. Nothing on hand is taken off: check the walk-in first.</p>
+        {orderGuide.warnings.length > 0 && <ul className="mt-2 list-disc pl-5 text-xs text-zinc-700">{orderGuide.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
+        {orderGuide.groups.map((g) => <div key={g.vendorName} className={styles.tableWrap}>
+          <table className={styles.table} aria-label={`Order from ${g.vendorName === "Unassigned" ? "no vendor set" : g.vendorName}`}>
+            <thead>
+              <tr><th scope="colgroup" colSpan={4} className="bg-zinc-100">{g.vendorName === "Unassigned" ? "No vendor set" : g.vendorName}</th></tr>
+              <tr><th scope="col">Ingredient</th><th scope="col" className={styles.number}>Need</th><th scope="col">Pack</th><th scope="col" className={styles.number}>Order</th></tr>
+            </thead>
+            <tbody>{g.rows.map((r) => <tr key={r.itemId}>
+              <th scope="row" className="font-normal">{r.name}</th>
+              <td className={styles.number}>{num(r.rawNeed)} {unitLabel(r.unit)}</td>
+              <td className="text-xs">{r.packLabel ?? "No pack size set"}</td>
+              <td className={`${styles.number} font-semibold`}>{r.packCount != null ? `${num(r.packCount)} × ${r.packLabel}` : `${num(r.orderQty)} ${unitLabel(r.unit)}`}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>)}
+      </section>}
+
+      {/* 6 · Station cards */}
       <section className={styles.nextSheet} aria-labelledby="custom-packet-recipes">
         <SectionHeader id="custom-packet-recipes" title="Scaled recipes" eventLabel={eventLabel} />
         {purchased.length > 0 && <div className="mb-6 break-inside-avoid border border-zinc-300 p-3">
@@ -199,7 +267,7 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
         </div>
       </section>
 
-      {/* 5 · Pull list */}
+      {/* 7 · Pull list */}
       {plan.shoppingList.itemCount > 0 && <section className={`${styles.sheet} ${styles.nextSheet}`} aria-labelledby="custom-packet-pull">
         <SectionHeader id="custom-packet-pull" title="Ingredient pull list" eventLabel={eventLabel} />
         <p className="text-sm text-zinc-700">Combined raw ingredients for every dish and sub-recipe, before inventory and pack rounding.</p>

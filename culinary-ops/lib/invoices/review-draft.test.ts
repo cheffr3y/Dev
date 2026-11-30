@@ -74,3 +74,12 @@ test("discarding a draft stops queued saves and navigation warnings even with a 
   release(); await pending; await saver.flush();
   assert.equal(requests, 1);
 });
+
+test("a completed invoice's draft never saves, so leaving it can't hit a draft conflict", async () => {
+  let calls = 0;
+  const saver = new ReviewDraftSaver(emptyReviewDraft(1), 3, async () => { calls++; throw new ReviewDraftConflict("changed"); }, () => {}, true);
+  saver.set({ ...emptyReviewDraft(1), date: "2026-11-03" });
+  assert.equal(saver.unsaved, false);
+  await saver.flush();
+  assert.equal(calls, 0);
+});

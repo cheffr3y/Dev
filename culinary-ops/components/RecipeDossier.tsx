@@ -1,3 +1,4 @@
+import { Period, ShallotDivider, ShallotMark, Wordmark } from "./Brand";
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { InspectorLink } from "./InspectorLink";
 import { num } from "@/lib/recipes/costing";
@@ -92,7 +93,7 @@ export function RecipeDossier({
       <div className="recipe-accent h-1 shrink-0 bg-[#4B1F3B]" />
       <div className="recipe-sheet-body flex flex-1 flex-col">
         <div className="recipe-masthead flex justify-between gap-3 border-b border-hairline py-2 font-mono text-[8px] uppercase tracking-wider text-zinc-500">
-          <span>ANGRYSHALLOT // CULINARY ARCHIVE</span>
+          <span className="flex items-center gap-1.5"><ShallotMark className="h-3 w-3" strokeWidth={4} />ANGRYSHALLOT // CULINARY ARCHIVE</span>
           <span>{recipe.station || "Kitchen"} — {recipe.category || "Recipe"}</span>
           <span>CODE {recipe.prodCode} · V{recipe.version}</span>
         </div>
@@ -100,7 +101,7 @@ export function RecipeDossier({
           <div>
           <p className="mb-1 font-display text-sm italic text-gold">{recipe.category || "Recipe"} — {recipe.station || "Kitchen"} Station</p>
           <Title id={titleId} className="recipe-title font-display text-[40px] font-medium leading-[1.12] tracking-tight text-[#4B1F3B]">
-            {recipe.name}
+            {recipe.name}<Period />
           </Title>
           </div>
           {projectCode}
@@ -128,10 +129,13 @@ export function RecipeDossier({
           </div>
         </dl>
 
+        <ShallotDivider className="mt-3" />
         {context && <div className="recipe-context mt-3 text-[11px] leading-snug text-zinc-600">{context}</div>}
         {children ?? <RecipeDossierWorkspace recipe={recipe} lines={lines} scale={scale} weightInGrams={weightInGrams} />}
 
+        <ShallotDivider label="fin" className="recipe-fin mt-6" />
         {footerNote && <div className="recipe-footer mt-4">{footerNote}</div>}
+        <p className="recipe-wordmark mt-3 flex justify-between text-[9px] text-zinc-500"><Wordmark className="text-[11px] text-[#4B1F3B]" /><span className="font-mono uppercase tracking-wider">{recipe.prodCode} · V{recipe.version}</span></p>
       </div>
     </article>
   );
@@ -151,7 +155,7 @@ export function RecipeDossierWorkspace({ recipe, lines, scale, weightInGrams = f
   return (
     <div className="recipe-workspace mt-6 grid grid-cols-[38%_57%] gap-x-[5%]">
       <section className="min-w-0" aria-labelledby={`${sectionId}-mise`}>
-        <h2 id={`${sectionId}-mise`} className="recipe-section-title border-b border-hairline pb-2 font-display text-[23px] italic text-[#4B1F3B]">Mise en Place</h2>
+        <h2 id={`${sectionId}-mise`} className="recipe-section-title border-b border-hairline pb-2 font-display text-[23px] italic text-[#4B1F3B]">Mise en Place<Period /></h2>
         {groups.length === 0 && <p className="mt-3 text-zinc-500">No ingredients recorded.</p>}
         {groups.map((group, index) => (
           <div key={index} className="recipe-stage mt-3">
@@ -188,7 +192,7 @@ export function RecipeDossierWorkspace({ recipe, lines, scale, weightInGrams = f
       </section>
 
       <section className="min-w-0" aria-labelledby={`${sectionId}-method`}>
-        <h2 id={`${sectionId}-method`} className="recipe-section-title border-b border-hairline pb-2 font-display text-[23px] italic text-[#4B1F3B]">Method of Execution</h2>
+        <h2 id={`${sectionId}-method`} className="recipe-section-title border-b border-hairline pb-2 font-display text-[23px] italic text-[#4B1F3B]">Method of Execution<Period /></h2>
         {steps.length === 0 ? <p className="mt-3 text-zinc-500">No method recorded.</p> : (
           <ol className="recipe-method mt-4 grid gap-4">
             {steps.map((step, index) => {

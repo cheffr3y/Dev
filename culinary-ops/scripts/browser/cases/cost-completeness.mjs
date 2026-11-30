@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
 import { PrismaClient } from "@prisma/client";
 import { launchBrowser, browserBaseUrl } from "../harness.mjs";
 
@@ -34,7 +35,7 @@ try {
 
   const stamp = Date.now();
   vegan = await db.item.create({ data: { name: `Packet chickpeas ${stamp}`, unit: "lb", unitCost: 2, priceUpdatedAt: new Date(), allergenReviewedAt: new Date(), diet: "vegan", category: "Dry goods" } });
-  hummus = await db.recipe.create({ data: { name: `Packet hummus ${stamp}`, prodCode: `H${String(stamp).slice(-6)}`, yieldQty: 4, yieldUnit: "each", menuPrice: 8, items: { create: { itemId: vegan.id, quantity: 1, unit: "lb" } } } });
+  hummus = await db.recipe.create({ data: { name: `Packet hummus ${stamp}`, prodCode: `H${String(stamp).slice(-6)}`, yieldQty: 4, yieldUnit: "each", menuPrice: 8, prepMinutes: 15, items: { create: { itemId: vegan.id, quantity: 1, unit: "lb" } } } });
   rollout = await db.menuRollout.create({ data: { name: `Packet rollout ${stamp}`, items: { create: [{ recipeId: id, sortOrder: 1 }, { recipeId: hummus.id, sortOrder: 2 }] } } });
   await page.goto(`${base}/menus/${rollout.id}/packet`);
   const dossier = page.locator("#costing");
@@ -55,6 +56,16 @@ try {
   await page.getByText("1 of 2 dishes fully costed", { exact: true }).waitFor();
   await page.getByText("Shown once every dish is fully costed", { exact: true }).waitFor();
   await page.getByRole("table", { name: "Dish costs" }).getByText("Total (estimate)", { exact: true }).waitFor();
+  // Roadmap 5.6 chef's copy: make-ahead list (longest first, missing times flagged last), station index, order list by vendor.
+  const makeAhead = page.getByRole("table", { name: "Make-ahead list" });
+  const aheadRows = makeAhead.locator("tbody tr");
+  assert.match(await aheadRows.nth(0).innerText(), new RegExp(`${hummus.name}[\\s\\S]*15 min`), "the timed recipe leads");
+  assert.match(await aheadRows.nth(1).innerText(), new RegExp(`${name}[\\s\\S]*No time set`), "a recipe with no time is flagged last");
+  await page.getByLabel("Station index").getByText("No station set", { exact: true }).waitFor();
+  const order = page.getByRole("table", { name: "Order from no vendor set" });
+  assert.match(await order.getByRole("row").filter({ hasText: vegan.name }).innerText(), /No pack size set/);
+  await fs.mkdir("/tmp/cost-completeness-review", { recursive: true });
+  await page.screenshot({ path: "/tmp/cost-completeness-review/custom-packet.png", fullPage: true });
   // Roadmap 3.3 (D6): vegan / vegetarian marks only from recorded tags, with a warning before printing.
   const warning = page.getByRole("status", { name: "Before you print" });
   await warning.getByText(new RegExp(`^Vegan / vegetarian not recorded for ${name}\\.`)).waitFor();
@@ -64,6 +75,8 @@ try {
   await menuSheet.getByText("Vegan ·", { exact: true }).waitFor();
   assert.equal(await menuSheet.getByText("Vegan ·", { exact: true }).count(), 1, "the untagged dish prints no diet mark");
   assert.equal(await page.getByText("Food cost estimate", { exact: true }).count(), 0, "the client copy has no costs");
+  assert.equal(await page.getByRole("heading", { name: "Order list by vendor" }).count(), 0, "the client copy has no order list");
+  await page.getByRole("table", { name: "Make-ahead list" }).waitFor();
   await page.getByRole("status", { name: "Before you print" }).waitFor();
   console.log("Printed recipe, menu and custom menu packets mark estimates and hold back FC %; client menu marks vegan only from tags and warns before printing.");
 } finally {

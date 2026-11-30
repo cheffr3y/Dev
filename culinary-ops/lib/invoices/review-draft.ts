@@ -54,7 +54,8 @@ export class ReviewDraftSaver {
   private retry: ReviewDraft | null = null;
   constructor(payload: ReviewDraft, private revision: number,
     private request: (payload: ReviewDraft, revision: number) => Promise<number>,
-    private changed: (state: DraftSaveState, message?: string) => void) {
+    private changed: (state: DraftSaveState, message?: string) => void, done = false) {
+    this.abandoned = done;
     this.latest = payload;
     this.saved = serializeReviewDraft(payload);
   }
