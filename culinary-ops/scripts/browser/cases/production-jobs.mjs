@@ -112,6 +112,12 @@ try {
   // Scope to this banquet's packet: date-relative seeds (morning-pulse) can add other events to the same week.
   await admin.goto(`${base}/banquets/week/2026-12-07/packet`); const weekUrl = await decode(admin.locator('[data-event-id="clipboard-banquet"] .production-job-qr svg[data-qr-url*="banquet="]').first());
   assert.equal(new URL(weekUrl).searchParams.get("banquet"), banquetLine.id);
+  // Combined prep: totals table, sub-recipe rollup, and the dish's recipe at the week total.
+  await admin.goto(`${base}/banquets/week/2026-12-07/combined-prep`);
+  await admin.locator('[aria-label="Menu items"]').getByText("Clipboard Nested Dish", { exact: true }).waitFor();
+  await admin.locator('[aria-label^="Sub-recipes"]').getByText("Clipboard Sauce", { exact: true }).waitFor();
+  assert.ok(await admin.locator('[aria-label="Combined recipes"] .recipe-packet-card').count() > 0, "Combined prep must print scaled recipe cards");
+  await admin.locator('[aria-label="Combined recipes"]').getByText("Clipboard Dinner (Thu, Dec 10)", { exact: false }).first().waitFor();
   await staff.goto(weekUrl); assert.equal(await staff.locator('a[href*="scan?prep="]').count(), 0);
   await staff.goto(banquetUrl); await staff.getByRole("button", { name: "Start project", exact: true }).click(); await staff.waitForURL(/scan\?job=/);
   await staff.getByLabel("Actual yield produced", { exact: true }).fill("0"); await staff.getByLabel("Shift / quality notes", { exact: true }).fill("Menu changed; no product was made."); await staff.getByRole("checkbox").check(); await staff.getByRole("button", { name: "Finish & submit for review", exact: true }).click();

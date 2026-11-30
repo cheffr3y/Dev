@@ -5,7 +5,9 @@ import { requirePrepUser } from "@/lib/auth/prep-session";
 import { num } from "@/lib/recipes/costing";
 import { dateFromParam, startOfUtcWeek, addDays, isoDate, fmtWeekRange, fmtShortDate } from "@/lib/banquets/banquet-week";
 import { buildCombinedPrep, eventCount, type CombinedPrepRow } from "@/lib/banquets/combined-prep";
-import { buildRecipeTree, recipeTreeSelect } from "@/components/RecipeBuild";
+import { RecipeBuildCard, buildRecipeTree, recipeTreeSelect } from "@/components/RecipeBuild";
+import { RecipeReferences } from "@/components/RecipeReferences";
+import { buildRecipeReferences } from "@/lib/recipes/recipe-references";
 import { PrintController } from "@/components/PrintController";
 import { PrintSpecHeader } from "@/components/PrintSpecHeader";
 
@@ -30,8 +32,13 @@ export default async function WeekCombinedPrepPage({ params }: { params: Promise
     lines: b.menuItems.map(l => ({ id: l.id, recipeId: l.recipeId, orderedQty: l.orderedQty, unit: l.unit, description: l.description })),
   })), byId);
   const week = isoDate(start);
+  // Recipes print once per dish at the week's menu demand. Uses inside another
+  // dish are built inline under that dish, so only direct menu uses count here.
+  const builds = menuItems.map(row => ({ row, batches: row.uses.filter(u => u.via == null).reduce((sum, u) => sum + u.batches, 0) }));
+  const references = buildRecipeReferences(builds.map(b => ({ node: b.row.node, totalBatches: b.batches })), byId);
+  const contextLabel = `Week of ${fmtWeekRange(start)} · combined`;
 
-  return <PrintController className="mx-auto max-w-[8.5in]" label="Print combined prep">
+  return <PrintController className="recipe-print recipe-packet mx-auto max-w-[8.5in]" label="Print combined prep">
     <div className="no-print mb-5 flex flex-wrap justify-between gap-3">
       <Link className="text-gold underline" href={`/banquets/week/${week}`}>← Week overview</Link>
       <span className="flex flex-wrap gap-4"><Link className="text-gold underline" href={`/banquets/week/${week}/packet`}>Event cook packets</Link><Link className="text-gold underline" href={`/banquets/week/${week}/shopping-list`}>Combined shopping list</Link></span>
@@ -43,6 +50,15 @@ export default async function WeekCombinedPrepPage({ params }: { params: Promise
     {banquets.length > 0 && !menuItems.length && <p>No dishes entered for this week&apos;s events.</p>}
     {!!menuItems.length && <PrepTable title="Menu items" rows={menuItems} />}
     {!!subRecipes.length && <PrepTable title="Sub-recipes (build first, deepest listed first)" rows={subRecipes} />}
+    {!!builds.length && <section className="recipe-packet-content" aria-label="Combined recipes">
+      <h2 className="mt-8 text-2xl font-semibold">Recipes at week totals</h2>
+      <p className="my-2 text-sm">Each dish is scaled to its combined total. First-level sub-recipes print under their dish; deeper builds are combined at the back.</p>
+      <div className="recipe-packet-builds mt-6 space-y-8">{builds.map(({ row, batches }) => <RecipeBuildCard key={row.node.id} node={row.node} byId={byId} totalBatches={batches}
+        compact={false} depth={0} stack={new Set()} references={references} referencePrefix="week-" contextLabel={contextLabel}
+        context={<>{row.uses.filter(u => u.via == null).map((u, i) => <p key={i}>{u.eventLabel}: <strong className="tabular-nums">{num(u.qty)} {u.unit}</strong>{u.note && <span className="block whitespace-pre-wrap">{u.note}</span>}</p>)}
+          {row.unconverted > 0 && <p className="recipe-scaling-warning font-semibold">Some units don&apos;t convert to the recipe yield. Verify the batch size by hand.</p>}</>} />)}</div>
+      <RecipeReferences references={references} byId={byId} referencePrefix="week-" contextLabel={contextLabel} />
+    </section>}
   </PrintController>;
 }
 
