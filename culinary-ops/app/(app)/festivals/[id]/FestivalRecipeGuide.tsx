@@ -47,7 +47,7 @@ function fmtDate(d: Date): string {
   return d.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 }
 
-function buildEntryBatch(node: RecipeTreeNode, prepPortions: number): { batches: number; unscaled: boolean } {
+export function buildEntryBatch(node: RecipeTreeNode, prepPortions: number): { batches: number; unscaled: boolean } {
   if (node.yieldQty <= 0) return { batches: prepPortions > 0 ? 1 : 0, unscaled: prepPortions > 0 };
   const { batches, converted } = componentBatchFactor(prepPortions, node.yieldUnit, node.yieldQty, node.yieldUnit);
   return { batches, unscaled: !converted };

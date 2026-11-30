@@ -14,6 +14,7 @@ import { PrintPageRules } from "@/components/PrintSpecHeader";
 import { printOptionHref, type PrintQuery } from "@/lib/printing/print-options";
 import { MenuRecipeCard } from "@/components/MenuRecipeCard";
 import { LocalTime } from "@/components/LocalTime";
+import { ChefCopySheets } from "@/components/ChefCopy";
 
 export default async function MenuPacket({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<PrintQuery & { mode?: string | string[] }>;
@@ -74,6 +75,9 @@ export default async function MenuPacket({ params, searchParams }: {
       <p className="mt-3 text-[9px] text-zinc-500">● = recorded in the dish, an ingredient, or a nested sub-recipe. — = not recorded. Confirm substitutions and cross-contact with the chef before service.</p>
       <div className="mt-6 grid grid-cols-2 gap-5">{plan.rows.map(row => <article key={row.id} className="break-inside-avoid border-b border-[#E2DDD5] pb-3"><p className="font-mono text-[9px] uppercase text-gold">{row.section} · {row.recipe.station || "Kitchen"}</p><h2 className="font-display text-xl text-[#4B1F3B]">{row.title}</h2><p className="mt-1 text-xs leading-relaxed">{row.menuDescription || "Service description to be confirmed with the chef."}</p></article>)}</div>
     </section>}
+
+    {show("recipes") && <ChefCopySheets idPrefix="menu-packet" standardBatch eventLabel={`${rollout.name} · ${rollout.venue?.name ?? "Company-wide"}`}
+      roots={plan.rows.flatMap(row => { const node = byId.get(row.recipeId); return node ? [{ node, totalBatches: 1 }] : []; })} byId={byId} />}
 
     {show("recipes") && <div id="recipes" className="launch-recipe-book">
       {plan.sections.flatMap(section => section.rows.map(row => renderRecipe(byId.get(row.recipeId)!, "plated", `Part A · ${section.name} · Plated Menu Builds`, `dish-${row.id}`, row.parBatches)))}

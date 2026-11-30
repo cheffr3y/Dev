@@ -94,6 +94,10 @@ try {
   await manager.goto(`${base}/banquets/banquet-setup-smoke/packet`);
   await manager.locator(".banquet-setup-sheet").getByText("Consolidated pull checklist").waitFor();
   assert.ok((await manager.locator(".recipe-packet").innerText()).includes("Tuesday, December 1, 2026"));
+  // Roadmap 5.6: the cook packet carries the chef's copy (make-ahead list, station index, order list by vendor).
+  assert.ok(await manager.getByRole("table", { name: "Make-ahead list" }).locator("tbody tr").count() > 0);
+  await manager.getByLabel("Station index", { exact: true }).waitFor();
+  await manager.getByRole("heading", { name: "Order list by vendor", exact: true }).waitFor();
   await manager.emulateMedia({ media: "print" });
   await manager.pdf({ path: `${output}/cook-packet.pdf`, format: "Letter", printBackground: true });
   await manager.goto(`${base}/banquets/week/2026-11-30/packet`);

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrintController } from "@/components/PrintController";
 import { buildRecipeTree, recipeTreeSelect } from "@/components/RecipeBuild";
+import { ChefCopySheets } from "@/components/ChefCopy";
 import { RecipePrintSettings } from "@/components/RecipeDossier";
 import { requireUser } from "@/lib/auth/session";
 import { banquetRecipeSelect } from "@/lib/banquets/banquet";
@@ -9,7 +10,7 @@ import { prisma } from "@/lib/db/prisma";
 import { buildFestivalProposal } from "@/lib/menus/festival-proposal";
 import { allergenLabels, effectiveAllergens } from "@/lib/recipes/allergens";
 import { money, num, pct } from "@/lib/recipes/costing";
-import { FestivalRecipeGuide } from "../FestivalRecipeGuide";
+import { FestivalRecipeGuide, buildEntryBatch } from "../FestivalRecipeGuide";
 import { FestivalTabs } from "../FestivalTabs";
 import styles from "./packet.module.css";
 
@@ -56,6 +57,11 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
     weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC",
   });
   const eventLabel = `${festival.name} · ${date}`;
+  // Roadmap 5.6 chef's copy: the same batches the recipe guide prints.
+  const chefRoots = items.flatMap((item) => {
+    const node = item.recipeId ? byId.get(item.recipeId) : undefined;
+    return node ? [{ node, totalBatches: buildEntryBatch(node, forecastById.get(item.id)?.finalPrepPortions ?? 0).batches }] : [];
+  });
   const costIssues = [
     unlinkedCount > 0 && `${unlinkedCount} menu item${unlinkedCount === 1 ? "" : "s"} without a recipe`,
     priceGaps.unpriced.length > 0 && `${priceGaps.unpriced.length} missing ingredient price${priceGaps.unpriced.length === 1 ? "" : "s"}`,
@@ -164,6 +170,8 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
           </div>
         ) : <p className="mt-3 text-sm text-zinc-600">No food items to review.</p>}
       </section>
+
+      <ChefCopySheets idPrefix="festival-packet" roots={chefRoots} byId={byId} eventLabel={eventLabel} orderGuideHref={`/festivals/${festival.id}/order-guide`} />
 
       <section className={styles.nextSheet} aria-labelledby="festival-packet-recipes">
         <SectionHeader id="festival-packet-recipes" title="Scaled recipes" eventLabel={eventLabel} />
