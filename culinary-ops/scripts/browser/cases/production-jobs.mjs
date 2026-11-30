@@ -109,7 +109,8 @@ try {
   assert.equal(new URL(banquetUrl).searchParams.get("banquet"), banquetLine.id);
   await admin.emulateMedia({ media: "print" }); await admin.pdf({ path: `${output}/banquet-with-project-qr.pdf`, preferCSSPageSize: true, printBackground: true }); await admin.emulateMedia({ media: "screen" });
   await admin.goto(`${base}/banquets/clipboard-banquet/prep-sheet`); await decode(admin.locator('.production-job-qr svg[data-qr-url*="banquet="]').first());
-  await admin.goto(`${base}/banquets/week/2026-12-07/packet`); const weekUrl = await decode(admin.locator('.production-job-qr svg[data-qr-url*="banquet="]').first());
+  // Scope to this banquet's packet: date-relative seeds (morning-pulse) can add other events to the same week.
+  await admin.goto(`${base}/banquets/week/2026-12-07/packet`); const weekUrl = await decode(admin.locator('[data-event-id="clipboard-banquet"] .production-job-qr svg[data-qr-url*="banquet="]').first());
   assert.equal(new URL(weekUrl).searchParams.get("banquet"), banquetLine.id);
   await staff.goto(weekUrl); assert.equal(await staff.locator('a[href*="scan?prep="]').count(), 0);
   await staff.goto(banquetUrl); await staff.getByRole("button", { name: "Start project", exact: true }).click(); await staff.waitForURL(/scan\?job=/);
