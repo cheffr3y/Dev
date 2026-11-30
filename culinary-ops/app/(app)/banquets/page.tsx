@@ -58,6 +58,7 @@ export default async function BanquetsPage() {
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <LinkButton href={`/banquets/week/${isoDate(printWeekStart)}/shopping-list`}>Shopping list</LinkButton>
+              <LinkButton href={`/banquets/week/${isoDate(printWeekStart)}/combined-prep`}>Combined prep</LinkButton>
               <LinkButton href={`/banquets/week/${isoDate(printWeekStart)}/packet`}>Cook packet</LinkButton>
               <Link href={`/banquets/week/${isoDate(printWeekStart)}`} className="text-sm text-action hover:underline">
                 Full week prep
