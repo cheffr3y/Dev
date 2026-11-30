@@ -12,6 +12,8 @@ import { PrintPageRules } from "@/components/PrintSpecHeader";
 import { ProductionJobQr } from "@/components/ProductionJobQr";
 import { jobScanHref } from "@/lib/production/production-job-options";
 import { LocalTime } from "@/components/LocalTime";
+import { ChefCopySheets } from "@/components/ChefCopy";
+import { buildBanquetPlan, banquetRecipeSelect } from "@/lib/banquets/banquet";
 import { RecipeReferences } from "@/components/RecipeReferences";
 import { buildRecipeReferences, type RecipeReferencePlan } from "@/lib/recipes/recipe-references";
 import {
@@ -33,7 +35,7 @@ export default async function BanquetCookPacketPage({ params }: { params: Promis
   const { id } = await params;
   await requireUser();
 
-  const [banquet, recipeRows] = await Promise.all([
+  const [banquet, recipeRows, planRows] = await Promise.all([
     prisma.banquet.findUnique({
       where: { id },
       include: {
@@ -47,6 +49,7 @@ export default async function BanquetCookPacketPage({ params }: { params: Promis
     // Full catalog so sub-recipes can be nested to any depth, independent of the
     // menu-item include depth.
     prisma.recipe.findMany({ select: recipeTreeSelect }),
+    prisma.recipe.findMany({ select: banquetRecipeSelect }),
   ]);
   if (!banquet) notFound();
 
@@ -60,6 +63,9 @@ export default async function BanquetCookPacketPage({ params }: { params: Promis
     const { batches, converted } = componentBatchFactor(mi.orderedQty, mi.unit, node.yieldQty, node.yieldUnit);
     return [{ menuItem: mi, node, batches, converted }];
   });
+  // Roadmap 5.6 chef's copy: the order list uses the same planner as the prep sheet.
+  const { shoppingList } = buildBanquetPlan(banquet.menuItems.map((mi) => ({ recipeId: mi.recipeId, recipeName: mi.recipe.name, orderedQty: mi.orderedQty, unit: mi.unit })), planRows);
+  const eventLabel = `${banquet.name} · ${fmtDate(banquet.date)} · ${banquet.venue.name}${banquet.timeLabel ? ` · ${banquet.timeLabel}` : ""}${banquet.guestCount > 0 ? ` · ${banquet.guestCount} guests` : ""}`;
   const references = buildRecipeReferences(
     dishes.map((d) => ({ node: d.node, totalBatches: d.batches })),
     byId,
@@ -92,7 +98,9 @@ export default async function BanquetCookPacketPage({ params }: { params: Promis
         <div className="recipe-packet-content">
           <div className="atelier-paper print-sheet"><AtelierHeader printedAt={new Date()} title={banquet.name} venue={banquet.venue.name} date={banquet.date} dateLabel={fmtDate(banquet.date)} guests={banquet.guestCount} runTime={banquet.timeLabel} kicker="Banquet Cook Packet" /><p className="text-sm text-zinc-500">{banquet.menuItems.length} dishes · {references.size} deeper recipe references · Scaled to ordered counts.</p></div>
 
-          <div className="recipe-packet-builds mt-8 space-y-8">
+          <ChefCopySheets idPrefix="banquet-packet" roots={dishes.map((d) => ({ node: d.node, totalBatches: d.batches }))} byId={byId} eventLabel={eventLabel} shoppingList={shoppingList} />
+
+          <div className="recipe-packet-builds mt-8 space-y-8 print:break-before-page">
             {dishes.map((d) => (
               <DishEntry
                 key={d.menuItem.id}
@@ -105,7 +113,7 @@ export default async function BanquetCookPacketPage({ params }: { params: Promis
                 unit={d.menuItem.unit}
                 byId={byId}
                 references={references}
-                eventLabel={`${banquet.name} · ${fmtDate(banquet.date)} · ${banquet.venue.name}${banquet.timeLabel ? ` · ${banquet.timeLabel}` : ""}${banquet.guestCount > 0 ? ` · ${banquet.guestCount} guests` : ""}`}
+                eventLabel={eventLabel}
               />
             ))}
           </div>

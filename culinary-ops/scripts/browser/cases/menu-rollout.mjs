@@ -137,6 +137,8 @@ try {
     assert.equal(await page.locator("#costing").count(), ["all", "costing"].includes(mode) ? 1 : 0);
     assert.equal(await page.locator("#order-guide").count(), ["all", "order-guide"].includes(mode) ? 1 : 0);
     assert.equal(await page.locator("#allergens").count(), ["all", "allergens"].includes(mode) ? 1 : 0);
+    // Roadmap 5.6: make-ahead list and station index ride with the recipe book, at one standard batch.
+    assert.equal(await page.getByRole("table", { name: "Make-ahead list" }).count(), ["all", "recipes"].includes(mode) ? 1 : 0);
     if (["all", "recipes"].includes(mode)) {
       const plated = page.locator(`#dish-${saved.id}`);
       assert.match(await plated.locator(".recipe-hero").innerText(), /1× Single-Serving/);

@@ -12,6 +12,7 @@ import { PrintSpecHeader } from "@/components/PrintSpecHeader";
 import { printOptionHref, type PrintQuery } from "@/lib/printing/print-options";
 import { MenuRecipeCard } from "@/components/MenuRecipeCard";
 import { LocalTime } from "@/components/LocalTime";
+import { ChefCopySheets } from "@/components/ChefCopy";
 import { HmrAllergens, HmrPricing, HmrProposal } from "@/components/HmrProposal";
 import { ToGoForecast, ToGoPacking } from "@/components/ToGoSheets";
 
@@ -52,6 +53,8 @@ export default async function ToGoPacket({ params, searchParams }: {
     {mode === "packing" && <section id="packing"><ToGoPacking plan={plan} /></section>}
     {show("recipes") && <>
       <section id="recipe-index" className={mode === "all" ? "to-go-print-section mb-8" : "mb-8"}><h2 className="mb-4 font-display text-2xl">Recipe & sub-recipe book</h2><p className="mb-4 text-sm">Every recipe uses its saved standard batch yield.</p>{unlinked.length > 0 && <p className="mb-4 text-sm text-watch-900">Recipes still to link: {unlinked.map(row => row.name).join(", ")}.</p>}<ol className="list-decimal space-y-2 pl-5 text-sm">{book.map(recipe => <li key={recipe.id}><a href={`#recipe-${recipe.id}`} className="text-gold underline">{recipe.name}</a> · {num(recipe.yieldQty)} {recipe.yieldUnit} · {rootIds.has(recipe.id) ? "Menu recipe" : "Sub-recipe"}</li>)}</ol></section>
+      <ChefCopySheets idPrefix="to-go-packet" standardBatch eventLabel={`${rollup.name} · ${rollup.venue?.name ?? "Company-wide"}`}
+        roots={[...rootIds].flatMap(id => { const node = byId.get(id); return node ? [{ node, totalBatches: 1 }] : []; })} byId={byId} />
       {book.map(recipe => <MenuRecipeCard key={recipe.id} recipe={recipe} kind="foundation" context={rootIds.has(recipe.id) ? `HMR menu · ${plan.rows.filter(row => row.recipeId === recipe.id).map(row => row.name).join(", ")}` : `Used in: ${plan.menuPlan.dependencies.find(row => row.recipe.id === recipe.id)?.usedIn.join(", ") ?? "HMR builds"}`} id={`recipe-${recipe.id}`} allergenKeys={effectiveAllergens(recipe.id, byId)} printedAt={printedAt} />)}
     </>}
   </PrintController>;
