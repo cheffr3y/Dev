@@ -18,7 +18,7 @@ export default async function BanquetWeek({ params }: { params: Promise<{ date: 
   return <PrintController>
     <div className="no-print mb-5"><PageHeader title="Weekly banquet prep" subtitle={fmtWeekRange(start)} /><div className="flex flex-wrap gap-3">
       <LinkButton href="/banquets" variant="secondary">Banquets</LinkButton><LinkButton href={`/banquets/week/${isoDate(addDays(start, -7))}`} variant="secondary">Previous week</LinkButton><LinkButton href={`/banquets/week/${isoDate(addDays(start, 7))}`} variant="secondary">Next week</LinkButton>
-      <LinkButton href={`/banquets/week/${isoDate(start)}/shopping-list`} variant="secondary">Combined shopping list</LinkButton><LinkButton href={`/banquets/week/${isoDate(start)}/packet`}>Event cook packets</LinkButton>
+      <LinkButton href={`/banquets/week/${isoDate(start)}/shopping-list`} variant="secondary">Combined shopping list</LinkButton><LinkButton href={`/banquets/week/${isoDate(start)}/combined-prep`} variant="secondary">Combined prep</LinkButton><LinkButton href={`/banquets/week/${isoDate(start)}/packet`}>Event cook packets</LinkButton>
     </div></div>
     <PrintSpecHeader venue="Banquets" title="Weekly event prep" targetLabel={fmtWeekRange(start)} printedAt={new Date()} />
     <p className="my-4 text-sm">{banquets.length} active events · Each event keeps its own prep and cook packet. Use the combined shopping list for purchasing.</p>

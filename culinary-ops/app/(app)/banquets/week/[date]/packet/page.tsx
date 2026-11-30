@@ -30,7 +30,7 @@ export default async function WeekCookPacketPage({ params }: { params: Promise<{
   const byId = buildRecipeTree(rows);
   const revisions = new Map(await Promise.all(banquets.map(async b => [b.id, await loadBanquetRevision(b.id)] as const)));
   return <PrintController allowRevisions className="recipe-print recipe-packet mx-auto max-w-[8.5in]" label="Print event cook packets">
-    <div className="no-print mb-5 flex flex-wrap justify-between gap-3"><Link className="text-gold underline" href={`/banquets/week/${isoDate(start)}`}>← Week overview</Link><Link className="text-gold underline" href={`/banquets/week/${isoDate(start)}/shopping-list`}>Combined shopping list</Link></div>
+    <div className="no-print mb-5 flex flex-wrap justify-between gap-3"><Link className="text-gold underline" href={`/banquets/week/${isoDate(start)}`}>← Week overview</Link><span className="flex flex-wrap gap-4"><Link className="text-gold underline" href={`/banquets/week/${isoDate(start)}/combined-prep`}>Combined prep</Link><Link className="text-gold underline" href={`/banquets/week/${isoDate(start)}/shopping-list`}>Combined shopping list</Link></span></div>
     <PrintSpecHeader venue={[...new Set(banquets.map(b => b.venue.name))].join(" / ") || "Banquets"} title="Weekly event cook packets" targetLabel={fmtWeekRange(start)} printedAt={new Date()} />
     <p className="my-3 text-sm">Separate quantities, instructions, and recipe references for every event. Shopping totals are combined only on the purchasing list.</p>
     {!banquets.length && <p>No active banquets this week.</p>}
