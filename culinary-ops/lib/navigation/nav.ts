@@ -32,6 +32,7 @@ export const NAV: NavGroup[] = [
       { href: "/custom-menus", label: "Custom Menus" },
       { href: "/banquets", label: "Banquets" },
       { href: "/events", label: "Events" },
+      { href: "/proposals", label: "Proposals" },
       { href: "/festivals", label: "Festivals" },
     ],
   },

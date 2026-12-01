@@ -142,6 +142,7 @@ model Venue {
   inventory          InventoryItem[]
   orderGuides        OrderGuide[]
   events             Event[]
+  eventProposals     EventProposal[]
   banquets           Banquet[]
   festivals          Festival[] // festivals hinting at this venue's inventory
   menuRollouts       MenuRollout[]
@@ -393,6 +394,7 @@ model CustomMenu {
   serviceNotes  String? // prints on both copies
   items         CustomMenuItem[]
   events        Event[]
+  proposals     EventProposal[]
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
 }
@@ -526,6 +528,7 @@ model Event {
   customMenuId String?
   customMenu   CustomMenu? @relation(fields: [customMenuId], references: [id], onDelete: SetNull)
 
+  proposals EventProposal[]
   menuItems EventMenuItem[]
   @@index([date])
   @@index([venueId])
@@ -1683,4 +1686,31 @@ model PurchaseCountLine {
 
   @@unique([countId, itemId, unit])
   @@index([itemId])
+}
+
+// An event proposal: the leadership decision pack (Foxtown's 12-section event template) for one
+// proposed event. Narrative, run of show, revenue and expense lines, staffing, milestones, risks,
+// sign-offs and the post-event audit live in `plan` (versioned JSON, lib/proposals/proposal.ts);
+// money totals are always calculated, never stored. Food cost can come from a linked Custom Menu.
+// Once approved it can put an Event on the calendar (eventId).
+model EventProposal {
+  id           String      @id @default(cuid())
+  title        String
+  date         DateTime?
+  venueId      String?
+  venue        Venue?      @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  stage        String      @default("draft") // lib/proposals/proposal.ts PROPOSAL_STAGES
+  customMenuId String?
+  customMenu   CustomMenu? @relation(fields: [customMenuId], references: [id], onDelete: SetNull)
+  eventId      String?
+  event        Event?      @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  plan         Json
+  revision     Int         @default(0)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([date])
+  @@index([venueId])
+  @@index([customMenuId])
+  @@index([eventId])
 }

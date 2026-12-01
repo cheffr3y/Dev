@@ -63,7 +63,7 @@ jobs:
             morning-pulse specials invoice-workflow recipe-dependencies url-state access-revocation delete-confirmations invoice-quick-create venue-switcher cost-completeness command-search schedule-editor
             workspace purchase-counts dietary-review banquet-setup recipe-costing ingredient-allergens
             ingredient-cleanup production-jobs operating-calendar inbox-conversions price-trends style-cascade
-            print-controller menu-rollout local-invoices accounting-invoices event-planning event-calendar
+            print-controller menu-rollout local-invoices accounting-invoices event-planning event-calendar event-proposals
         run: bash scripts/test-prep-postgres.sh
 
       - name: HMR (to-go) browser tests
