@@ -40,7 +40,7 @@ try {
   await nav.getByRole("link", { name: "Events", exact: true }).hover();
   const flyout = nav.getByRole("group", { name: "Events pages", exact: true });
   await flyout.waitFor();
-  assert.deepEqual(await flyout.getByRole("link").allTextContents(), ["Custom Menus", "Banquets", "Events", "Festivals"]);
+  assert.deepEqual(await flyout.getByRole("link").allTextContents(), ["Custom Menus", "Banquets", "Events", "Proposals", "Festivals"]);
   await page.screenshot({ path: `${output}/desktop-flyout.png`, caret: "initial" });
   await flyout.getByRole("link", { name: "Banquets", exact: true }).click();
   await page.waitForURL(`${base}/banquets`);
