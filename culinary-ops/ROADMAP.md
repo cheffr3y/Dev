@@ -97,7 +97,7 @@ Jeff, 2026-11-28: fix the app up first, then move it to its own domain.
 | ID | Status | Item | Start from | Done when |
 |---|---|---|---|---|
 | D.0 | ⬜ | **Check printed QR codes now.** The repo's deploy file sets `APP_BASE_URL=https://angryshallot.com`, which isn't hosted yet. If the live app uses it, QR codes printed since ~Nov 25 point nowhere. Scan one recent packet; if it fails, set `APP_BASE_URL` in DigitalOcean to the current address until the move. | `.do/app.yaml`, `components/ProductionJobQr.tsx` | A freshly printed QR code opens the right page on a phone. |
-| D.1 | ⏸ | **Move the app to angryshallot.com.** Add the domain in DigitalOcean (Settings → Domains) and the DNS records at the registrar; set `AUTH_URL` and `APP_BASE_URL` to `https://angryshallot.com`; keep `foxtownhq.thecatmeows.com` forwarding to the new address for months, because already-printed QR codes use it. Everyone signs in once more after the switch. | `.do/app.yaml`, DigitalOcean dashboard, domain registrar | Both addresses open the app; old QR codes still work; login works on the new address. Waiting on Phases 1–3. |
+| D.1 | 🔧 | **Move the app to angryshallot.com.** Jeff bought the domain at GoDaddy (2026-12-07); bare domain, no subdomain. DNS goes to DigitalOcean's nameservers because GoDaddy can't point the bare domain at the app with a CNAME. Built on branch, not merged: `proxy.ts` sends any request on the old host to the same page on `APP_BASE_URL` (307 for now), and `.do/app.yaml` keeps the old host attached and sets `AUTH_URL`. **Merge only after https://angryshallot.com opens the app**, or the redirect sends everyone to a dead address. Add the domain in DigitalOcean (Settings → Domains) and the DNS records at the registrar; set `AUTH_URL` and `APP_BASE_URL` to `https://angryshallot.com`; keep `foxtownhq.thecatmeows.com` forwarding to the new address for months, because already-printed QR codes use it. Everyone signs in once more after the switch. | `.do/app.yaml`, DigitalOcean dashboard, domain registrar | Both addresses open the app; old QR codes still work; login works on the new address. Waiting on Phases 1–3. |
 
 ## Phase 4 — Connect the planning modules (next release, 1–3 months)
 
@@ -160,6 +160,7 @@ Goal: plan once, prep once, buy once.
 
 ## Change log
 
+- **2026-12-07** — D.1 started: domain bought; old-address redirect built (not merged until the new domain resolves).
 - **2026-11-29** — 5.7 every printout on the shared print controls; no doubled packet headers.
 - **2026-11-29** — 5.4 12px text floor on screens, mono for numbers only, no emoji; 5.5 shared SaveStatus in (per-section loading screens backed out: pages showed stale values after a save).
 - **2026-11-29** — 5.1 role-based colors (action / watch / safety / good); 5.3 one page header with context line and More menu.

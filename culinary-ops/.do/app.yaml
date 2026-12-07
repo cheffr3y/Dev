@@ -21,6 +21,11 @@ domains:
     type: PRIMARY
   - domain: www.angryshallot.com
     type: ALIAS
+  # Old address. Kept attached so printed QR codes and bookmarks still reach the
+  # app, which sends them on to the same page at angryshallot.com (proxy.ts).
+  # Its DNS record at the thecatmeows.com registrar stays exactly as it is.
+  - domain: foxtownhq.thecatmeows.com
+    type: ALIAS
 services:
   - name: web
     github:
@@ -48,7 +53,12 @@ services:
         scope: RUN_AND_BUILD_TIME
         type: SECRET
         value: REPLACE_WITH_A_LONG_RANDOM_STRING
+      # Sign-in address. Must match the address people use, or login loops.
+      - key: AUTH_URL
+        scope: RUN_AND_BUILD_TIME
+        value: https://angryshallot.com
       # Public origin used in printed QR codes so phones open the real site.
+      # Also where the old foxtownhq address forwards to.
       - key: APP_BASE_URL
         scope: RUN_TIME
         value: https://angryshallot.com
