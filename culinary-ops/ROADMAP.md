@@ -28,7 +28,8 @@ How to use it:
 - **No commissary** (Jeff, 2026-11-29). Daily prep, Closeout and Prep reports are hidden from the sidebar, Today and ⌘K; their data, pages and printed QR links are kept. No new prep features (4.1, 4.2, 4.6 dropped).
 - **Sub-recipes on station cards print in full with the parent dish** (Jeff, 2026-11-29, "I think we should still print it"; replaces the earlier commissary one-line rule). Confirm with Jeff when 5.6 is built.
 - **Keep the brand.** Aubergine, porcelain, paprika, Fraunces / Inter / IBM Plex Mono, and the shallot divider as the house print accent.
-- **The app is angryshallot, at angryshallot.com** (Jeff owns the domain, 2026-11-28). Move off `foxtownhq.thecatmeows.com` once Phases 1–3 are done (D.1).
+- **The app is angryshallot, at angryshallot.com** (Jeff owns the domain, 2026-11-28). **Live on angryshallot.com since 2026-12-07** (D.1); `foxtownhq.thecatmeows.com` should keep forwarding for printed QR codes.
+- **Foxtown's POS is Toast** (Jeff, 2026-12-07). Any POS sales import (Phase 6) targets Toast.
 
 ---
 
@@ -90,14 +91,16 @@ Goal: the same recipe, ingredient and event tell the same story on every screen.
 
 ---
 
-## Domain move — angryshallot.com (after Phases 1–3)
+## Domain move — angryshallot.com (live 2026-12-07)
 
-Jeff, 2026-11-28: fix the app up first, then move it to its own domain.
+Jeff, 2026-11-28: fix the app up first, then move it to its own domain. Jeff, 2026-12-07: angryshallot.com is live.
 
 | ID | Status | Item | Start from | Done when |
 |---|---|---|---|---|
-| D.0 | ⬜ | **Check printed QR codes now.** The repo's deploy file sets `APP_BASE_URL=https://angryshallot.com`, which isn't hosted yet. If the live app uses it, QR codes printed since ~Nov 25 point nowhere. Scan one recent packet; if it fails, set `APP_BASE_URL` in DigitalOcean to the current address until the move. | `.do/app.yaml`, `components/ProductionJobQr.tsx` | A freshly printed QR code opens the right page on a phone. |
-| D.1 | ⏸ | **Move the app to angryshallot.com.** Add the domain in DigitalOcean (Settings → Domains) and the DNS records at the registrar; set `AUTH_URL` and `APP_BASE_URL` to `https://angryshallot.com`; keep `foxtownhq.thecatmeows.com` forwarding to the new address for months, because already-printed QR codes use it. Everyone signs in once more after the switch. | `.do/app.yaml`, DigitalOcean dashboard, domain registrar | Both addresses open the app; old QR codes still work; login works on the new address. Waiting on Phases 1–3. |
+| D.0 | 🔧 | **Check printed QR codes.** The repo's deploy file sets `APP_BASE_URL=https://angryshallot.com`, which isn't hosted yet. If the live app uses it, QR codes printed since ~Nov 25 point nowhere. Scan one recent packet; if it fails, set `APP_BASE_URL` in DigitalOcean to the current address until the move. | `.do/app.yaml`, `components/ProductionJobQr.tsx` | A freshly printed QR code opens the right page on a phone. Now that the domain is live, new codes point at angryshallot.com; what remains is the old-address check in D.2. |
+| D.1 | 🔧 | **Move the app to angryshallot.com.** Add the domain in DigitalOcean (Settings → Domains) and the DNS records at the registrar; set `AUTH_URL` and `APP_BASE_URL` to `https://angryshallot.com`; keep `foxtownhq.thecatmeows.com` forwarding to the new address for months, because already-printed QR codes use it. Everyone signs in once more after the switch. | `.do/app.yaml`, DigitalOcean dashboard, domain registrar | Both addresses open the app; old QR codes still work; login works on the new address. **Live 2026-12-07** (Jeff): `angryshallot.com` and `www.angryshallot.com` both answer with the login page. Close after D.2 and D.3. |
+| D.2 | ⬜ | **Old address still forwards.** On 2026-12-07 `foxtownhq.thecatmeows.com` gave no response from a Claude cloud session (that network is restricted, so this may be a false alarm). | DigitalOcean → Domains, registrar DNS | Scanning a QR code printed before the move opens the right page on a phone. |
+| D.3 | ⬜ | **Sign-in returns to the public address.** On 2026-12-07 the login redirect carried `callbackUrl=https://localhost:8080/` — the app's internal address — on both hostnames. Likely `AUTH_URL` / `APP_BASE_URL` not set to `https://angryshallot.com` in DigitalOcean, or the auth library not trusting the proxy's host header (unconfirmed). | DigitalOcean env vars, `lib/auth/`, `middleware` / `proxy` | Signing in on angryshallot.com from a phone lands on Today, not localhost. |
 
 ## Phase 4 — Connect the planning modules (next release, 1–3 months)
 
@@ -115,6 +118,8 @@ Goal: plan once, prep once, buy once.
 | 4.8 | ✅ | **Festivals: 9 tabs down to 4** (2026-11-29): Overview, Menu & forecast (with Builds), Accounting & proposal, Print (packet, prep sheet, order guide, recipe guide); the open tab's pages show as small links underneath. Overview now leads with "Still to fill in": attendance, capture rate, tents, items and prices, menu mix, unlinked recipes, incomplete costs, labor and expenses, each linking to where it's fixed; food cost reads "estimate" until everything is in. | Fewer tabs, and missing inputs are obvious. Unit and browser tested. |
 | 4.9 | ✅ | **Today as a work list** (2026-11-29). A "Needs you now" card at the top of Today ranks: **Now**: in the next 72 hours, a BEO changed after it was locked (fields, pax change, reprint link), an event with no menu linked, missing guest counts, a plan with no dishes, and invoices needing attention; **This week**: the same plan problems later in the week and ingredients with no price on this week's dishes; **Review**: invoices to review, stale prices and unchecked allergen labels on this week's dishes. Beside it, the next 72 hours. Staff see no invoice items. | The chef can name the next urgent task within 10 seconds. Unit and browser tested. |
 | 4.10 | ⏸ | **Recipe Cook view.** Read-only, large quantities, scale to a target yield ("make 18 lb"), allergens and critical control points up top. ❓ Jeff: deferred since Nov 4. Revive it? | — |
+| 4.11 | ✅ | **Weekly combined prep for banquets** (2026-11-30). This week's prints gain a combined prep sheet: each menu item and every level of sub-recipe totalled once across the week's active events, with each event's share listed under the total; **Combined prep** prints each dish once at its week total (first-level sub-recipes under the dish, deeper builds combined at the back). Event cook packets stay separate. | One sheet answers "how much of each thing this week". Browser tested (production-jobs). |
+| 4.12 | ✅ | **Event proposals: the leadership decision pack** (2026-11-30). Events → Proposals, modelled on Foxtown's 12-section event template: narrative, run of show, pre-sold vs day-of revenue, costs, staffing (RACI), presale checkpoints, risks, two approval gates with sign-offs, post-event reconciliation. Totals are calculated, never stored (food cost per guest from a linked Custom Menu, loaded labor, break-even guests, downside/target/upside capped at capacity); "Still to fill in" lists what blocks the gate review. Prints a Letter pack; an approved proposal can go on the calendar as an Event. | Unit tests for the math; browser suite `event-proposals` in CI. |
 
 ---
 
@@ -139,7 +144,7 @@ Goal: plan once, prep once, buy once.
 - Guest dietary counts on plans, checked against each dish's allergens.
 - Link Cook ↔ User and add a wage band, so scheduled labor can appear in Monthly Tracker.
 - Show banquet and festival load in the Schedule header.
-- POS sales import. ❓ Jeff: which POS does Foxtown use?
+- POS sales import from **Toast** (Jeff, 2026-12-07). Check what Toast offers for exports or API access before planning; don't assume an API is available to us.
 - Move invoice and smoking files out of the database into object storage.
 - Store money as integer cents in new columns. Migrate old columns only with reconciliation tests.
 
@@ -155,11 +160,13 @@ Goal: plan once, prep once, buy once.
 4. ~~Do the Break Room games stay in this app?~~ Removed (Nov 29).
 5. ~~Does Cleanup stay in the top-level sidebar?~~ Moved under Ordering, next to Ingredients (Nov 29).
 6. ~~Upgrade the server size? (1.7)~~ No: the live app already has 1 GB and peaks ~55% (Nov 29).
-7. Which POS system, if any?
-8. When to move to angryshallot.com (D.1) — planned for after Phases 1–3.
+7. ~~Which POS system, if any?~~ Toast (Dec 7).
+8. ~~When to move to angryshallot.com (D.1)?~~ Live Dec 7; D.2 and D.3 checks open.
+9. Phase 3 is not fully closed (3.11 data fixes, 3.2 waiting on a real case). Next after the domain checks: 3.11 together, or something from Phase 6?
 
 ## Change log
 
+- **2026-12-07** — angryshallot.com live (D.1). Added D.2 (old address forwarding) and D.3 (sign-in redirect showed localhost). POS is Toast. Logged Nov 30 work as 4.11 (weekly combined prep) and 4.12 (Event proposals).
 - **2026-11-29** — 5.7 every printout on the shared print controls; no doubled packet headers.
 - **2026-11-29** — 5.4 12px text floor on screens, mono for numbers only, no emoji; 5.5 shared SaveStatus in (per-section loading screens backed out: pages showed stale values after a save).
 - **2026-11-29** — 5.1 role-based colors (action / watch / safety / good); 5.3 one page header with context line and More menu.
