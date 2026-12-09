@@ -76,6 +76,7 @@ const hasCleanup = (group: NavGroup) => group.pages.some((page) => page.badge ==
 const cleanupLabel = (label: string, count: number) => `${label}: ${count} ingredients used in recipes need a label check or a price`;
 
 // A sidebar row plus its hover/focus flyout. The flyout is position: fixed so
+// (its z-index only counts inside the sticky <aside>, which DesktopSidebar lifts to z-40)
 // the sidebar's scroll area doesn't clip it, and it stays a DOM child of the
 // row so moving the mouse onto it (or tabbing into it) keeps it open.
 function NavEntry({ group, flyout, activeHref, cleanupCount, children }: {

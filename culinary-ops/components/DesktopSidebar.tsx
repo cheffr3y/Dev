@@ -39,7 +39,7 @@ export function DesktopSidebar({ role, cleanupCount = 0 }: { role: string; clean
 
   return (
     <aside className={cn(
-      "no-print sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-white/10 bg-charcoal transition-[width] duration-200 motion-reduce:transition-none md:flex",
+      "no-print sticky top-0 z-40 hidden h-dvh shrink-0 flex-col border-r border-white/10 bg-charcoal transition-[width] duration-200 motion-reduce:transition-none md:flex",
       collapsed ? "w-16" : "w-64",
     )}>
       <div className={cn("flex h-20 shrink-0 items-center border-b border-white/10", collapsed ? "justify-center" : "px-5")}>
