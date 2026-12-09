@@ -77,3 +77,14 @@ test("a dated custom menu feeds purchasing: per-guest and fixed recipe amounts, 
   assert.equal(plan.rows.find(r => r.itemId === "buns")!.quantity, 60);
   assert.deepEqual(plan.warnings, ["Staff BBQ / Sauce: No amount set on the custom menu; excluded from purchasing totals."]);
 });
+
+test("an à la carte custom menu feeds purchasing from expected orders × portion; dishes with no forecast are reported", () => {
+  const line = (id: string, patch: Partial<PlanningCustomMenu["items"][number]>): PlanningCustomMenu["items"][number] => ({ id, recipeId: "sauce", menuTitle: null, menuDescription: null, portionQty: null, portionUnit: null, totalQty: null, totalUnit: null, recipe: { name: "Sauce", yieldUnit: "quart" }, item: null, ...patch });
+  const menu: PlanningCustomMenu = { id: "nye", name: "NYE", style: "A_LA_CARTE", date: new Date("2026-12-31T00:00:00Z"), serviceTime: null, serviceNotes: null, guestCount: 0, venueId: "v", venue: null, items: [
+    line("forecast", { portionQty: 0.25, portionUnit: "quart", expectedOrders: 32, totalQty: 99, totalUnit: "quart" }), // 8 qt; a leftover fixed total is ignored
+    line("none", { portionQty: 0.25, portionUnit: "quart" }),
+  ] };
+  const source = customMenuPlanningSource(menu, [sauce]);
+  assert.deepEqual(source.lines.map(l => [l.quantity, l.unit]), [[8, "quart"], [0, "quart"]]);
+  assert.equal(source.lines[1].warning, "No amount set on the custom menu; excluded from purchasing totals.");
+});

@@ -386,6 +386,9 @@ model CustomMenu {
   serviceTime   String? // free text, e.g. "5:30 pm buffet"
   venueId       String?
   venue         Venue?           @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  // A_LA_CARTE: each dish is priced and costed per plate; PER_GUEST: banquet
+  // or prix fixe, costed as guests x portion and priced per guest.
+  style         String           @default("PER_GUEST")
   guestCount    Int              @default(0)
   pricePerGuest Float? // optional charge per guest; null = cost-only menu
   targetFcp     Float            @default(30) // food cost % target
@@ -416,6 +419,8 @@ model CustomMenuItem {
   portionUnit     String?
   totalQty        Float? // fixed total; when set it replaces guests x portion
   totalUnit       String?
+  menuPrice       Float? // a la carte: sell price for one portion; null = not priced yet
+  expectedOrders  Float? // a la carte: forecast plates sold; sets prep and pull-list amounts
   sortOrder       Int        @default(0)
   createdAt       DateTime   @default(now())
 

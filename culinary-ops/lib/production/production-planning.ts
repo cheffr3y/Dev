@@ -101,15 +101,17 @@ export function buildPurchasingList(sources: PlanningSource[], recipes: Shopping
 // recipe for this source only, so it lands on the order list in its own unit. A line with no amount is
 // reported, never counted as zero.
 export type PlanningCustomMenu = {
-  id: string; name: string; date: Date; serviceTime: string | null; serviceNotes: string | null; guestCount: number;
+  id: string; name: string; date: Date; serviceTime: string | null; serviceNotes: string | null; guestCount: number; style?: string | null;
   venueId: string | null; venue: { name: string } | null;
   items: Array<{ id: string; recipeId: string | null; menuTitle: string | null; menuDescription: string | null;
-    portionQty: number | null; portionUnit: string | null; totalQty: number | null; totalUnit: string | null;
+    portionQty: number | null; portionUnit: string | null; totalQty: number | null; totalUnit: string | null; expectedOrders?: number | null;
     recipe: { name: string; yieldUnit: string } | null; item: { id: string; name: string; category: string; unit: string } | null }>;
 };
 export function customMenuPlanningSource(menu: PlanningCustomMenu, recipes: ShoppingRecipeNode[]): PlanningSource {
   const stand: ShoppingRecipeNode[] = [];
+  // À la carte: expected orders × portion; with no forecast there is nothing to make yet.
   const amount = (line: PlanningCustomMenu["items"][number], fallbackUnit: string) => {
+    if (menu.style === "A_LA_CARTE") return { qty: Math.max(0, line.expectedOrders ?? 0) * Math.max(0, line.portionQty ?? 0), unit: line.portionUnit || fallbackUnit };
     if (line.totalQty != null && line.totalQty > 0) return { qty: line.totalQty, unit: line.totalUnit || fallbackUnit };
     return { qty: Math.max(0, menu.guestCount) * (line.portionQty ?? 0), unit: line.portionUnit || fallbackUnit };
   };

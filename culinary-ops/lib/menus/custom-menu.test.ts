@@ -143,3 +143,77 @@ test("a dish missing an ingredient price counts as costed only as an estimate; n
   const done = buildCustomMenuPlan({ guestCount: 10, pricePerGuest: 25, targetFcp: 30 }, [line("sauce", f.sauce.id, { totalQty: 1, totalUnit: "gallon" })], f.recipes, now);
   assert.equal(done.costComplete, true); close(done.fcp, 8 / 250 * 100);
 });
+
+test("à la carte: every dish costs per plate with no guest count, and a price gives food cost %, margin and price at target", () => {
+  const f = fixture();
+  const plan = buildCustomMenuPlan({ style: "A_LA_CARTE", guestCount: 0, pricePerGuest: null, targetFcp: 25 }, [
+    line("brisket", f.brisket.id, { portionQty: 8, portionUnit: "oz", menuPrice: 20 }),
+    line("sauce", f.sauce.id, { portionQty: 2, portionUnit: "fl oz", sortOrder: 1 }),
+  ], f.recipes, now);
+  const [brisket, sauce] = plan.rows;
+  assert.equal(plan.aLaCarte, true);
+  assert.deepEqual(plan.rows.map((r) => r.issue), [null, null], "no guest count needed");
+  close(brisket.portionCost, (8 / 160) * 80.5); // $4.025 a plate
+  assert.equal(brisket.priceSource, "menu");
+  close(brisket.fcp, (4.025 / 20) * 100);
+  close(brisket.margin, 20 - 4.025);
+  close(brisket.priceAtTarget, 4.025 / 0.25);
+  assert.equal(brisket.costComplete, true, "a plate cost is complete without a forecast");
+  close(sauce.portionCost, (2 / 128) * 8);
+  assert.equal(sauce.price, null);
+  assert.equal(sauce.fcp, null);
+  close(sauce.priceAtTarget, ((2 / 128) * 8) / 0.25);
+  assert.equal(plan.pricedDishes, 1);
+  close(plan.averageFcp, (4.025 / 20) * 100);
+  assert.equal(plan.overTargetDishes, 0);
+  // No forecast: nothing to prep yet, so nothing in the totals or pull list.
+  assert.equal(plan.totalCost, 0);
+  assert.equal(brisket.batches, 0);
+  assert.equal(plan.shoppingList.itemCount, 0);
+  assert.equal(plan.costPerGuest, null);
+  assert.equal(describeQuantity(brisket, 0, String), "8 oz per plate · no order forecast");
+});
+
+test("à la carte: a forecast of plates sets prep, totals and projected food cost; a missing portion is flagged", () => {
+  const f = fixture();
+  const plan = buildCustomMenuPlan({ style: "A_LA_CARTE", guestCount: 0, pricePerGuest: null, targetFcp: 15 }, [
+    line("brisket", f.brisket.id, { portionQty: 8, portionUnit: "oz", menuPrice: 20, expectedOrders: 40 }),
+    line("empty", f.sauce.id, { sortOrder: 1, menuPrice: 5 }),
+  ], f.recipes, now);
+  const [brisket, empty] = plan.rows;
+  close(brisket.qty, 320);
+  close(brisket.batches, 2);
+  close(brisket.cost, 161);
+  assert.equal(describeQuantity(brisket, 0, String), "8 oz per plate × 40 orders = 320 oz");
+  assert.equal(empty.issue, "no-portion");
+  assert.equal(empty.portionCost, null);
+  close(plan.totalCost, 161);
+  close(plan.revenue, 800);
+  assert.equal(plan.fcp, null, "no menu food cost % while a dish can't be costed");
+  assert.equal(plan.overTargetDishes, 1, "20% food cost is over a 15% target");
+  const done = buildCustomMenuPlan({ style: "A_LA_CARTE", guestCount: 0, pricePerGuest: null, targetFcp: 30 }, [line("brisket", f.brisket.id, { portionQty: 8, portionUnit: "oz", menuPrice: 20, expectedOrders: 40 })], f.recipes, now);
+  close(done.fcp, (161 / 800) * 100);
+});
+
+test("à la carte: the recipe's own menu price is used for a portion that converts, and a line price overrides it", () => {
+  const f = fixture();
+  const plated = { ...f.brisket, id: "Plate", name: "Plate", yieldQty: 4, yieldUnit: "servings", menuPrice: 30 };
+  const plan = buildCustomMenuPlan({ style: "A_LA_CARTE", guestCount: 0, pricePerGuest: null, targetFcp: 30 }, [
+    line("a", plated.id, { portionQty: 1, portionUnit: "servings" }),
+    line("b", plated.id, { portionQty: 1, portionUnit: "servings", menuPrice: 40, sortOrder: 1 }),
+  ], [...f.recipes, plated], now);
+  assert.equal(plan.rows[0].priceSource, "recipe");
+  close(plan.rows[0].price, 30);
+  close(plan.rows[0].portionCost, 80.5 / 4);
+  assert.equal(plan.rows[1].priceSource, "menu");
+  close(plan.rows[1].price, 40);
+});
+
+test("per-guest menus also show the cost of one plate", () => {
+  const f = fixture();
+  const plan = buildCustomMenuPlan({ guestCount: 0, pricePerGuest: 20, targetFcp: 30 }, [
+    line("brisket", f.brisket.id, { portionQty: 8, portionUnit: "oz" }),
+  ], f.recipes, now);
+  assert.equal(plan.rows[0].issue, "no-guests");
+  close(plan.rows[0].portionCost, 4.025);
+});

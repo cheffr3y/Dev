@@ -18,7 +18,7 @@ export default async function CustomMenusPage() {
   const recipes = menus.some((menu) => menu.items.length) ? await prisma.recipe.findMany({ select: customMenuRecipeSelect }) : [];
 
   return <div>
-    <PageHeader title="Custom Menus" subtitle="One-off menus for a single occasion: cost them, then print a packet with recipes, allergens and descriptions." />
+    <PageHeader title="Custom Menus" subtitle="One-off menus: an à la carte limited menu, a pop-up, a banquet or a tasting. Cost every plate, set prices, then print a packet with recipes, allergens and descriptions." />
     {canEdit && <details className="mb-8" open={menus.length === 0}>
       <summary className="cursor-pointer font-medium text-gold">+ New custom menu</summary>
       <Card className="mt-3 p-5"><CustomMenuForm venues={venues} defaultVenueId={user.homeVenueId} /></Card>
@@ -39,10 +39,11 @@ export default async function CustomMenusPage() {
             </div>
             <p className="mt-1 text-sm text-zinc-500">{when}</p>
             <p className="mt-3 font-mono text-xs text-zinc-600">
-              {menu.guestCount} guests · Food cost {money(plan.totalCost)}{plan.costPerGuest != null && ` · ${money(plan.costPerGuest)} per guest`}
-              {plan.fcp != null && ` · ${pct(plan.fcp)} of price`}
+              {plan.aLaCarte
+                ? <>À la carte · {plan.pricedDishes} of {plan.rows.length} priced{plan.averageFcp != null && ` · avg food cost ${pct(plan.averageFcp)}`}{plan.overTargetDishes > 0 && ` · ${plan.overTargetDishes} over target`}</>
+                : <>{menu.guestCount} guests · Food cost {money(plan.totalCost)}{plan.costPerGuest != null && ` · ${money(plan.costPerGuest)} per guest`}{plan.fcp != null && ` · ${pct(plan.fcp)} of price`}</>}
             </p>
-            {plan.issueCount > 0 && <p className="mt-2 text-xs text-watch-800">{plan.issueCount} {plan.issueCount === 1 ? "dish needs" : "dishes need"} a quantity check</p>}
+            {plan.issueCount > 0 && <p className="mt-2 text-xs text-watch-800">{plan.issueCount} {plan.issueCount === 1 ? "dish needs" : "dishes need"} attention</p>}
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-gold">
               <Link href={`/custom-menus/${menu.id}/packet`} className="underline">Full packet (with costing)</Link>
               <Link href={`/custom-menus/${menu.id}/packet?copy=kitchen`} className="underline">Kitchen / client copy</Link>

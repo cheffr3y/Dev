@@ -4,7 +4,26 @@
 menus built for a single occasion: an internal BBQ, a pop-up, a tasting. Each
 menu lives on its own page and prints one packet to send.
 
-## Build a menu
+## Two ways to cost a menu
+
+Pick one when you create the menu; switch any time with the **À la carte /
+Per guest** toggle at the top of the menu page. Switching keeps every amount
+and price as entered.
+
+- **À la carte** (new menus start here): a limited or pop-up menu where each
+  dish has its own price. Every dish shows its **plate cost** (one portion) as
+  soon as it is added; no guest count needed. Type a **menu price** in the row
+  and food cost %, margin and the **price at target** (plate cost ÷ target food
+  cost) update as you type; **Save** stores the row. A dish with no price of its
+  own uses the recipe's saved menu price when the portion converts to the
+  recipe's yield unit. **Expected orders** are optional: they set the scaled
+  recipes, pull list, Production purchasing and the forecast food cost and
+  sales. A dish without them is costed per plate but left out of prep.
+- **Per guest** (banquet or prix fixe): the original model below. Each dish is
+  guests × portion, or a fixed total; the menu has one price per guest. Dishes
+  also show their plate cost.
+
+## Build a per-guest menu
 
 1. **New custom menu**: name, optional subtitle, date, service time and venue,
    guest count, optional price per guest, target food cost %, and notes.
@@ -62,6 +81,10 @@ The kitchen / client copy contains no dollar amounts.
   sub-recipes, from **current** ingredient prices. Reprint after price changes.
 - Food cost % = total food cost ÷ (price per guest × guests), shown only when a
   price per guest is entered.
+- À la carte: plate cost = one portion's cost; food cost % = plate cost ÷ menu
+  price; the menu's average food cost is the plain average of priced dishes.
+  Forecast food cost = Σ expected orders × plate cost, with sales from the same
+  dishes' prices.
 - Allergens are inherited from recipe tags, ingredient tags and sub-recipes.
   Verify labels and cross-contact before sharing with guests.
 
@@ -71,7 +94,9 @@ Everyone signed in can view and print. Managers and admins create, edit,
 duplicate and delete; these writes check the account's current role in the
 database.
 
-Apply migrations `20261125000000_custom_menus` (two new tables) and
+Apply migration `20261209000000_custom_menu_a_la_carte` (menu style, plus
+menu price and expected orders on dishes; additive, existing menus stay per
+guest). Earlier: migrations `20261125000000_custom_menus` (two new tables) and
 `20261126000000_custom_menu_raw_items` (optional ingredient link on menu lines;
 existing lines are unchanged). Both are additive. The
 standard `npm start` runs `prisma migrate deploy` before serving.

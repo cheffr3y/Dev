@@ -8,6 +8,7 @@ import { recipeTreeSelect } from "@/components/RecipeBuild";
 // the full scaled-recipe cards, so a packet never mixes two catalog snapshots.
 export const customMenuRecipeSelect = {
   ...recipeTreeSelect,
+  menuPrice: true,
   items: {
     ...recipeTreeSelect.items,
     select: {

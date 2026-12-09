@@ -43,7 +43,8 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
   const entries = new Map<string, { node: RecipeTreeNode; totalBatches: number; uses: CustomMenuRow[] }>();
   for (const row of plan.rows) {
     const node = row.recipeId ? tree.get(row.recipeId) : undefined;
-    if (row.issue || !node) continue;
+    // À la carte dishes with no order forecast have nothing to make yet.
+    if (row.issue || !node || row.batches <= 0) continue;
     const entry = entries.get(node.id) ?? { node, totalBatches: 0, uses: [] };
     entry.totalBatches += row.batches;
     entry.uses.push(row);
@@ -58,7 +59,7 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
   const dietMark = (diet: ReturnType<typeof rowDiet>["diet"]) => diet === "vegan" || diet === "vegetarian" ? dietLabel(diet) : null;
   const dietUnknown = allergenRows.filter(({ diet }) => diet == null).map(({ row }) => row.title);
   const labelReview = allergenReviewText(plan.priceGaps);
-  const purchased = plan.rows.filter((row) => row.kind === "item" && !row.issue);
+  const purchased = plan.rows.filter((row) => row.kind === "item" && !row.issue && row.qty > 0);
   const otherAllergens = ALLERGENS.filter((a) => a.group !== "major");
 
   return (
@@ -71,6 +72,12 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
           <Link href={otherCopy.href} className="text-sm text-action hover:underline">{otherCopy.label}</Link>
         </div>
       </div>
+      {(() => {
+        const unforecast = plan.aLaCarte ? plan.rows.filter((row) => !row.issue && !(row.orders && row.orders > 0)) : [];
+        return unforecast.length > 0 && <p className="no-print mb-4 border-l-2 border-watch-600 bg-watch-50 px-3 py-2 text-sm text-watch-950">
+          No expected orders for {unforecast.map((row) => row.title).join(", ")}, so {unforecast.length === 1 ? "it is" : "they are"} costed per plate but left out of the scaled recipes and pull list. Add expected orders on the menu to include {unforecast.length === 1 ? "it" : "them"}.
+        </p>;
+      })()}
       {plan.issueCount > 0 && <p className="no-print mb-4 border-l-2 border-watch-600 bg-watch-50 px-3 py-2 text-sm text-watch-950">
         {plan.issueCount} {plan.issueCount === 1 ? "dish has" : "dishes have"} no usable quantity and {plan.issueCount === 1 ? "is" : "are"} left out of the recipes and pull list. Fix {plan.issueCount === 1 ? "it" : "them"} on the menu before sending.
       </p>}
@@ -94,7 +101,7 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
           <p className="font-mono text-xs uppercase tracking-wider text-zinc-600">{copyLabel}</p>
           <h1 id="custom-packet-title" className="mt-1 font-display text-4xl leading-tight text-ink">{menu.name}</h1>
           {menu.subtitle && <p className="mt-1 text-base italic text-zinc-700">{menu.subtitle}</p>}
-          <p className="mt-1 text-sm text-zinc-700">{[date ?? "Date to be set", menu.serviceTime, menu.venue?.name, `${num(menu.guestCount)} guests`].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1 text-sm text-zinc-700">{[date ?? "Date to be set", menu.serviceTime, menu.venue?.name, plan.aLaCarte ? null : `${num(menu.guestCount)} guests`].filter(Boolean).join(" · ")}</p>
         </header>
         <div className="mx-auto mt-6 max-w-xl text-center">
           {plan.sections.length === 0 && <p className="text-sm text-zinc-600">No dishes on this menu yet.</p>}
@@ -112,8 +119,45 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
         <p className="mt-8 text-center text-sm text-[#4B1F3B]"><Wordmark /></p>
       </section>
 
-      {/* 2 · Costing rollup (full packet only) */}
-      {!kitchen && <section className={`${styles.sheet} ${styles.nextSheet}`} aria-labelledby="custom-packet-costing">
+      {/* 2 · Costing (full packet only): per plate for à la carte, per guest otherwise */}
+      {!kitchen && plan.aLaCarte && <section className={`${styles.sheet} ${styles.nextSheet}`} aria-labelledby="custom-packet-costing">
+        <SectionHeader id="custom-packet-costing" title="Dish costing" eventLabel={eventLabel} />
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 print:grid-cols-4">
+          <Metric label="Dishes priced" value={`${plan.pricedDishes} of ${plan.rows.length}`} />
+          <Metric label="Average food cost" value={pct(plan.averageFcp)} detail={`${pct(menu.targetFcp)} target`} />
+          <Metric label="Over target" value={String(plan.overTargetDishes)} detail={`Above ${pct(menu.targetFcp)}`} />
+          <Metric label="Forecast food cost" value={plan.totalCost > 0 ? money(plan.totalCost) : "—"} detail={plan.revenue != null ? `${money(plan.revenue)} sales${plan.fcp != null ? ` · ${pct(plan.fcp)}` : ""}` : "From expected orders"} />
+        </dl>
+        {(plan.priceGaps.unpriced.length > 0 || plan.priceGaps.stale.length > 0) && <p className="mt-3 border-l-2 border-watch-600 bg-watch-50 px-2 py-1.5 text-xs text-watch-950">
+          <strong>Cost review needed:</strong>{" "}
+          {[plan.priceGaps.unpriced.length > 0 && `no price for ${plan.priceGaps.unpriced.join(", ")}`, plan.priceGaps.stale.length > 0 && `stale price for ${plan.priceGaps.stale.join(", ")}`].filter(Boolean).join("; ")}. Food cost may be understated.
+        </p>}
+        <div className={styles.tableWrap}>
+          <table className={styles.table} aria-label="Dish costs">
+            <thead><tr>
+              <th scope="col">Dish</th><th scope="col">Portion</th><th scope="col" className={styles.number}>Plate cost</th><th scope="col" className={styles.number}>Menu price</th>
+              <th scope="col" className={styles.number}>Food cost</th><th scope="col" className={styles.number}>Margin</th><th scope="col" className={styles.number}>Price at {pct(menu.targetFcp)}</th><th scope="col" className={styles.number}>Orders</th>
+            </tr></thead>
+            {plan.sections.map((section) => <tbody key={section.name}>
+              <tr><th scope="rowgroup" colSpan={8} className="bg-zinc-100">{section.name}</th></tr>
+              {section.rows.map((row) => <tr key={row.id}>
+                <th scope="row">{row.title}{(row.menuTitle || row.kind === "item") && <span className="block text-xs font-normal text-zinc-600">{row.kind === "item" ? `Raw ingredient${row.menuTitle ? ` · ${row.recipeName}` : ""}` : row.recipeName}</span>}
+                  {row.issue && <span className="block text-xs font-normal text-watch-800">{ISSUE_TEXT[row.issue]}</span>}</th>
+                <td className="text-xs">{row.portionQty ? `${num(row.portionQty)} ${unitLabel(row.unit)}` : "—"}</td>
+                <td className={styles.number}>{money(row.portionCost)}{row.portionCost != null && !row.portionCostComplete && <span className="block text-xs text-watch-800">Estimate</span>}</td>
+                <td className={styles.number}>{money(row.price)}</td>
+                <td className={styles.number}>{pct(row.fcp)}{row.fcp != null && row.fcp > menu.targetFcp && <span className="block text-xs text-watch-800">Over</span>}</td>
+                <td className={styles.number}>{money(row.margin)}</td>
+                <td className={styles.number}>{money(row.priceAtTarget)}</td>
+                <td className={styles.number}>{row.orders && row.orders > 0 ? num(row.orders) : "—"}</td>
+              </tr>)}
+            </tbody>)}
+          </table>
+        </div>
+        <p className="mt-3 text-xs text-zinc-700">Plate cost is one portion at current ingredient prices, including nested sub-recipes. Food cost % = plate cost ÷ menu price; price at target = plate cost ÷ target food cost. Excludes labor, disposables and service. Prices change as invoices are approved, so reprint before sending.</p>
+        {menu.notes && <p className="mt-3 whitespace-pre-line text-sm"><strong>Internal notes:</strong> {menu.notes}</p>}
+      </section>}
+      {!kitchen && !plan.aLaCarte && <section className={`${styles.sheet} ${styles.nextSheet}`} aria-labelledby="custom-packet-costing">
         <SectionHeader id="custom-packet-costing" title="Costing rollup" eventLabel={eventLabel} />
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 print:grid-cols-4">
           <Metric label={plan.costComplete ? "Total food cost" : "Food cost estimate"} value={money(plan.totalCost)} detail={`${plan.completeDishes} of ${plan.rows.length} dishes fully costed`} />

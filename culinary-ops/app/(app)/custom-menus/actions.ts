@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { requireActiveUser } from "@/lib/auth/session";
-import { CUSTOM_MENU_STATUSES } from "@/lib/menus/custom-menu";
+import { CUSTOM_MENU_STATUSES, CUSTOM_MENU_STYLES } from "@/lib/menus/custom-menu";
 
 // Writes check the account's current database role (requireActiveUser), not
 // only the role captured at sign-in.
@@ -17,6 +17,7 @@ const optionalUnit = z.preprocess(blankToNull, z.string().trim().max(40).nullabl
 
 const headerSchema = z.object({
   name: z.string().trim().min(1, "Name the menu").max(200),
+  style: z.enum(CUSTOM_MENU_STYLES),
   subtitle: optionalText(200),
   date: z.preprocess(blankToNull, z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date").nullable())
     .transform((value) => (value ? new Date(`${value}T00:00:00.000Z`) : null)),
@@ -42,6 +43,8 @@ const lineSchema = z.object({
   portionUnit: optionalUnit,
   totalQty: optionalNumber,
   totalUnit: optionalUnit,
+  menuPrice: optionalNumber,
+  expectedOrders: optionalNumber,
   sortOrder: z.coerce.number().int().min(0).max(100_000),
 });
 
@@ -71,7 +74,7 @@ export async function saveCustomMenu(_previous: CustomMenuFormState, form: FormD
   let savedId: string;
   try {
     const data = headerSchema.parse({
-      name: field(form, "name"), subtitle: field(form, "subtitle"), date: field(form, "date"),
+      name: field(form, "name"), style: form.get("style") || "PER_GUEST", subtitle: field(form, "subtitle"), date: field(form, "date"),
       serviceTime: field(form, "serviceTime"), venueId: field(form, "venueId"),
       guestCount: field(form, "guestCount") || 0, pricePerGuest: field(form, "pricePerGuest"),
       targetFcp: field(form, "targetFcp") || 30, status: form.get("status") || "DRAFT",
@@ -102,10 +105,15 @@ export async function saveCustomMenuItem(_previous: CustomMenuFormState, form: F
       menuTitle: field(form, "menuTitle"), menuDescription: field(form, "menuDescription"),
       portionQty: field(form, "portionQty"), portionUnit: field(form, "portionUnit"),
       totalQty: field(form, "totalQty"), totalUnit: field(form, "totalUnit"),
+      menuPrice: field(form, "menuPrice"), expectedOrders: field(form, "expectedOrders"),
       sortOrder: field(form, "sortOrder") || 0,
     });
     if (!data.recipeId && !data.itemId) return { error: kind === "item" ? "Choose an ingredient." : "Choose a recipe.", saved: false };
-    if (!(data.portionQty && data.portionQty > 0) && !(data.totalQty && data.totalQty > 0)) {
+    const menu = await prisma.customMenu.findUnique({ where: { id: customMenuId }, select: { style: true } });
+    if (!menu) return { error: "This menu no longer exists. Refresh the page.", saved: false };
+    if (menu.style === "A_LA_CARTE") {
+      if (!(data.portionQty && data.portionQty > 0)) return { error: "Enter a portion size for one plate.", saved: false };
+    } else if (!(data.portionQty && data.portionQty > 0) && !(data.totalQty && data.totalQty > 0)) {
       return { error: "Enter a portion per guest or a fixed total.", saved: false };
     }
     await prisma.$transaction(async (tx) => {
@@ -140,6 +148,43 @@ export async function removeCustomMenuItem(form: FormData) {
   refresh(customMenuId);
 }
 
+// Switch between à la carte and per-guest costing. Dish amounts and prices
+// stay as entered, so switching back loses nothing.
+export async function setCustomMenuStyle(form: FormData) {
+  await requireActiveUser("MANAGER");
+  const id = z.string().min(1).parse(form.get("id"));
+  const style = z.enum(CUSTOM_MENU_STYLES).parse(form.get("style"));
+  await prisma.customMenu.update({ where: { id }, data: { style } });
+  refresh(id);
+}
+
+// À la carte row edit from the costing table: portion, price and forecast only.
+const dishCostingSchema = z.object({
+  portionQty: z.preprocess(blankToNull, z.coerce.number().positive("Enter a portion size above zero").max(1_000_000)),
+  portionUnit: z.string().trim().min(1, "Choose a portion unit").max(40),
+  menuPrice: optionalNumber,
+  expectedOrders: optionalNumber,
+});
+
+export async function saveCustomMenuDishCosting(_previous: CustomMenuFormState, form: FormData): Promise<CustomMenuFormState> {
+  await requireActiveUser("MANAGER");
+  try {
+    const customMenuId = z.string().min(1).parse(form.get("customMenuId"));
+    const id = z.string().min(1).parse(form.get("id"));
+    const data = dishCostingSchema.parse({
+      portionQty: field(form, "portionQty"), portionUnit: field(form, "portionUnit"),
+      menuPrice: field(form, "menuPrice"), expectedOrders: field(form, "expectedOrders"),
+    });
+    const { count } = await prisma.customMenuItem.updateMany({ where: { id, customMenuId }, data });
+    if (!count) return { error: "This dish is no longer on the menu. Refresh the page.", saved: false };
+    await prisma.customMenu.update({ where: { id: customMenuId }, data: { updatedAt: new Date() } });
+    refresh(customMenuId);
+    return { error: "", saved: true };
+  } catch (error) {
+    return { error: message(error), saved: false };
+  }
+}
+
 // Start next year's version of a recurring one-off from this one.
 export async function duplicateCustomMenu(form: FormData) {
   await requireActiveUser("MANAGER");
@@ -148,13 +193,14 @@ export async function duplicateCustomMenu(form: FormData) {
   if (!source) redirect("/custom-menus");
   const copy = await prisma.customMenu.create({
     data: {
-      name: `${source.name} (copy)`.slice(0, 200), subtitle: source.subtitle, date: null, serviceTime: source.serviceTime,
+      name: `${source.name} (copy)`.slice(0, 200), style: source.style, subtitle: source.subtitle, date: null, serviceTime: source.serviceTime,
       venueId: source.venueId, guestCount: source.guestCount, pricePerGuest: source.pricePerGuest, targetFcp: source.targetFcp,
       status: "DRAFT", notes: source.notes, serviceNotes: source.serviceNotes,
       items: {
         create: source.items.map((item) => ({
           recipeId: item.recipeId, itemId: item.itemId, section: item.section, menuTitle: item.menuTitle, menuDescription: item.menuDescription,
-          portionQty: item.portionQty, portionUnit: item.portionUnit, totalQty: item.totalQty, totalUnit: item.totalUnit, sortOrder: item.sortOrder,
+          portionQty: item.portionQty, portionUnit: item.portionUnit, totalQty: item.totalQty, totalUnit: item.totalUnit,
+          menuPrice: item.menuPrice, expectedOrders: item.expectedOrders, sortOrder: item.sortOrder,
         })),
       },
     },
