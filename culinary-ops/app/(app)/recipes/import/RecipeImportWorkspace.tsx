@@ -13,7 +13,7 @@ import { money } from "@/lib/recipes/costing";
 import { splitStep } from "@/lib/recipes/method";
 import { RECIPE_IMPORT_INSTRUCTIONS } from "@/lib/recipes/recipe-import-prompt";
 import {
-  lineUnitWorks, matchIngredient, matchSubRecipe, methodText, parseRecipeImport,
+  lineUnitWorks, matchIngredient, matchSubRecipe, methodText, parseRecipeImport, recipeNotes,
   type CatalogItem, type ImportedRecipe, type LineDecision, type MatchKind,
 } from "@/lib/recipes/recipe-import";
 import { canonicalUnit, UNIT_OPTIONS, unitFamily, unitLabel } from "@/lib/recipes/units";
@@ -133,16 +133,23 @@ export function RecipeImportWorkspace({ items, recipes }: { items: Item[]; recip
   return (
     <div className="space-y-5">
       <details className="text-sm">
-        <summary className="cursor-pointer font-medium text-action">Instructions for your recipe agent</summary>
-        <Card className="mt-2 space-y-2 p-4">
-          <p className="text-zinc-600">Give this to the agent that writes your recipes once (or save it in its instructions). Then ask it for a recipe &ldquo;for import&rdquo; and paste its answer below.</p>
-          <Button type="button" variant="secondary" onClick={copyInstructions}>{copied ? "Copied" : "Copy instructions"}</Button>
+        <summary className="cursor-pointer font-medium text-action">Set up the import GPT</summary>
+        <Card className="mt-2 space-y-3 p-4">
+          <ol className="list-decimal space-y-1 pl-5 text-zinc-700">
+            <li>In ChatGPT, create a custom GPT (for example &ldquo;Recipe → Import JSON&rdquo;) and paste the instructions below into its Instructions box.</li>
+            <li>Download the catalog list and upload it under Knowledge, so it uses your exact ingredient and house-recipe names. Re-download it now and then as the catalog grows.</li>
+            <li>After you approve a recipe from your recipe agent, paste it into the GPT. Copy its JSON answer and paste it here.</li>
+          </ol>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="secondary" onClick={copyInstructions}>{copied ? "Copied" : "Copy GPT instructions"}</Button>
+            <a href="/recipes/import/catalog" download className="inline-flex items-center rounded-md border border-hairline bg-canvas px-3 py-1.5 text-sm font-medium text-ink hover:border-zinc-400">Download catalog list</a>
+          </div>
           <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-sm border border-hairline bg-zinc-50 p-3 text-xs">{RECIPE_IMPORT_INSTRUCTIONS}</pre>
         </Card>
       </details>
 
       <Card className="space-y-3 p-4">
-        <Field label="Recipe JSON" hint="Paste the agent's whole answer; a ```json block or surrounding text is fine.">
+        <Field label="Recipe JSON" hint="Paste the GPT's whole answer; the ```json block and any Check: line after it are fine.">
           <Textarea aria-label="Recipe JSON" value={pasted} onChange={(event) => setPasted(event.target.value)} rows={review ? 4 : 14} className="font-mono text-xs" placeholder='{ "format": "culinary-ops.recipe.v1", "name": "…", … }' />
         </Field>
         <Button type="button" onClick={startReview}>{review ? "Re-read paste" : "Review import"}</Button>
@@ -173,7 +180,8 @@ export function RecipeImportWorkspace({ items, recipes }: { items: Item[]; recip
               <dl className="text-sm sm:col-span-2 grid grid-cols-2 gap-x-4 gap-y-1 text-zinc-700">
                 <dt className="text-zinc-500">Prep / cook</dt><dd>{review.recipe.prepMinutes ?? "—"} / {review.recipe.cookMinutes ?? "—"} min</dd>
                 <dt className="text-zinc-500">Labor (person-min)</dt><dd>{review.recipe.productionPersonMinutes ?? "—"}</dd>
-                <dt className="text-zinc-500">Hold life</dt><dd>{review.recipe.holdLifeDays != null ? `${review.recipe.holdLifeDays} days` : "—"}{review.recipe.shelfLife ? ` · ${review.recipe.shelfLife}` : ""}</dd>
+                <dt className="text-zinc-500">Hold life</dt><dd>{review.recipe.holdLifeDays != null ? `${review.recipe.holdLifeDays} days` : "—"}</dd>
+                <dt className="text-zinc-500">Shelf life</dt><dd>{review.recipe.shelfLife ?? "—"}</dd>
                 <dt className="text-zinc-500">Allergens (recipe)</dt><dd>{allergenLabels(review.recipe.allergens) || "From ingredients only"}</dd>
                 <dt className="text-zinc-500">Menu price</dt><dd>{review.recipe.menuPrice != null ? money(review.recipe.menuPrice) : "—"}</dd>
               </dl>
@@ -285,10 +293,16 @@ export function RecipeImportWorkspace({ items, recipes }: { items: Item[]; recip
                 })}
               </ol>
             ) : <p className="text-sm text-zinc-500">No method steps.</p>}
+            {recipeNotes(review.recipe).length > 0 && (
+              <div className="mt-3 text-sm">
+                <h4 className="font-medium text-ink">Notes <span className="font-normal text-zinc-500">(saved after the method; cards print them as notes)</span></h4>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-zinc-700">{recipeNotes(review.recipe).map((note, i) => <li key={i}>{note}</li>)}</ul>
+              </div>
+            )}
             {(review.recipe.storage || review.recipe.criticalNotes) && (
               <dl className="mt-3 space-y-1 text-sm">
-                {review.recipe.criticalNotes && <><dt className="font-medium text-ink">Critical notes</dt><dd className="text-zinc-700">{review.recipe.criticalNotes}</dd></>}
-                {review.recipe.storage && <><dt className="font-medium text-ink">Storage</dt><dd className="text-zinc-700">{review.recipe.storage}</dd></>}
+                {review.recipe.criticalNotes && <><dt className="font-medium text-ink">Critical notes</dt><dd className="whitespace-pre-line text-zinc-700">{review.recipe.criticalNotes}</dd></>}
+                {review.recipe.storage && <><dt className="font-medium text-ink">Storage</dt><dd className="whitespace-pre-line text-zinc-700">{review.recipe.storage}</dd></>}
               </dl>
             )}
           </Card>

@@ -9,7 +9,7 @@ import { ingredientNameKey } from "../ingredients/ingredient-cleanup";
 import { recipePurchaseQuantity, type IngredientMeasure } from "../ingredients/measurements";
 import { RECIPE_CATEGORIES } from "../ingredients/categories";
 import { parseAllergens } from "./allergens";
-import { joinStep, splitStep } from "./method";
+import { joinStep, NOTES_MARKER, splitStep } from "./method";
 import { canonicalUnit, convertQty } from "./units";
 
 export const RECIPE_IMPORT_FORMAT = "culinary-ops.recipe.v1";
@@ -57,6 +57,14 @@ export const importedRecipeSchema = z.object({
   ingredients: z.array(ingredientSchema).min(1, "The recipe needs at least one ingredient"),
   subRecipes: z.array(subRecipeSchema).optional().default([]),
   method: z.array(stepSchema).optional().default([]),
+  // Recipe-card fields the app has no column for. Saved after the method
+  // under a Notes marker (see recipeNotes); recipe cards print them as notes.
+  description: optionalText,
+  application: optionalText,
+  equipment: optionalText,
+  batchSize: optionalText,
+  totalTime: optionalText,
+  notes: z.array(text).optional().default([]).transform((lines) => lines.filter(Boolean)),
 });
 
 export type ImportedRecipe = z.infer<typeof importedRecipeSchema>;
@@ -66,7 +74,7 @@ export type ImportedIngredient = z.infer<typeof ingredientSchema>;
 // the common spellings so a near-miss doesn't fail the whole paste.
 const KEY_ALIASES: Record<string, string> = {
   quantity: "qty", amount: "qty", uom: "unit", units: "unit",
-  preparation: "prep", prepnote: "prep", note: "prep", notes: "prep", section: "group", groupname: "group",
+  preparation: "prep", prepnote: "prep", section: "group", groupname: "group",
   steps: "method", instructions: "method", directions: "method",
   subrecipes: "subRecipes", components: "subRecipes",
   menuprice: "menuPrice", price: "menuPrice",
@@ -74,6 +82,7 @@ const KEY_ALIASES: Record<string, string> = {
   productionpersonminutes: "productionPersonMinutes", laborminutes: "productionPersonMinutes",
   holdlifedays: "holdLifeDays", shelflife: "shelfLife", criticalnotes: "criticalNotes", haccp: "criticalNotes",
   yieldqty: "yieldQty", yieldunit: "yieldUnit", title: "name", recipename: "name",
+  batchsize: "batchSize", totaltime: "totalTime", venue: "application",
 };
 
 // "1 1/2", "3/4", "½" and "2.5" all read as numbers; anything else is left
@@ -89,17 +98,23 @@ export function parseQty(value: unknown): unknown {
   return s;
 }
 
-function normalizeKeys(value: unknown, inSubRecipe = false): unknown {
-  if (Array.isArray(value)) return value.map((v) => normalizeKeys(v, inSubRecipe));
+type Context = "recipe" | "ingredients" | "subRecipes" | "other";
+
+function normalizeKeys(value: unknown, context: Context = "recipe"): unknown {
+  if (Array.isArray(value)) return value.map((v) => normalizeKeys(v, context));
   if (!value || typeof value !== "object") return value;
   const out: Record<string, unknown> = {};
   for (const [rawKey, v] of Object.entries(value)) {
     const squashed = rawKey.replace(/[\s_-]/g, "").toLowerCase();
     let key = KEY_ALIASES[squashed] ?? rawKey;
-    // A sub-recipe's "note" is its own note, not an ingredient prep note.
-    if (inSubRecipe && key === "prep") key = "note";
-    out[key] = key === "qty" ? parseQty(v) : normalizeKeys(v, key === "subRecipes");
+    // "note(s)" on an ingredient is its prep note; on a sub-recipe, its note;
+    // on the recipe itself, the recipe's notes.
+    if (squashed === "note" || squashed === "notes") key = context === "ingredients" ? "prep" : context === "subRecipes" ? "note" : "notes";
+    if (context === "subRecipes" && key === "prep") key = "note";
+    const child: Context = key === "ingredients" || key === "subRecipes" ? key : "other";
+    out[key] = key === "qty" ? parseQty(v) : normalizeKeys(v, child);
   }
+  if (context !== "recipe") return out;
   // "yield": "2 quarts" → { qty: 2, unit: "quarts" }.
   if (typeof out.yield === "string") {
     const m = out.yield.trim().match(/^([\d./\s½¼¾⅓⅔⅛]+?)\s*([a-zA-Z].*)?$/);
@@ -112,6 +127,7 @@ function normalizeKeys(value: unknown, inSubRecipe = false): unknown {
   }
   if (typeof out.allergens === "string") out.allergens = out.allergens.split(",");
   if (typeof out.method === "string") out.method = out.method.split(/\r?\n/);
+  if (typeof out.notes === "string") out.notes = out.notes.split(/\r?\n/);
   return out;
 }
 
@@ -132,15 +148,15 @@ export type ParseResult = { ok: true; recipe: ImportedRecipe; warnings: string[]
 export function parseRecipeImport(pasted: string): ParseResult {
   if (!pasted.trim()) return { ok: false, errors: ["Paste the recipe JSON first."] };
   let raw: unknown;
+  const warnings: string[] = [];
   try { raw = JSON.parse(extractJson(pasted)); }
-  catch (error) { return { ok: false, errors: [`That isn't valid JSON: ${error instanceof Error ? error.message : "parse error"}. Ask the agent to output only the JSON block.`] }; }
+  catch (error) { return { ok: false, errors: [`That isn't valid JSON: ${error instanceof Error ? error.message : "parse error"}. Paste the whole JSON block from the import GPT.`] }; }
   if (Array.isArray(raw)) return { ok: false, errors: ["That's a list of recipes. Import one recipe at a time."] };
   const parsed = importedRecipeSchema.safeParse(normalizeKeys(raw));
   if (!parsed.success) {
     return { ok: false, errors: parsed.error.issues.map((issue) => `${issue.path.length ? `${issue.path.join(" › ")}: ` : ""}${issue.message}`) };
   }
   const recipe = parsed.data;
-  const warnings: string[] = [];
   if (recipe.format && recipe.format !== RECIPE_IMPORT_FORMAT) warnings.push(`Format says "${recipe.format}"; this page reads ${RECIPE_IMPORT_FORMAT}. Check the review closely.`);
   if (recipe.category && !RECIPE_CATEGORIES.includes(recipe.category)) warnings.push(`Category "${recipe.category}" isn't one of the app's categories; it will be saved as "Other" unless you pick one.`);
   const known = new Set(parseAllergens(recipe.allergens.join(",")));
@@ -153,7 +169,7 @@ export function parseRecipeImport(pasted: string): ParseResult {
 
 // --- Method ----------------------------------------------------------------
 
-export function methodText(steps: ImportedRecipe["method"]): string | null {
+export function methodText(steps: ImportedRecipe["method"], notes: string[] = []): string | null {
   const lines = steps.map((step) => {
     if (typeof step === "string") {
       const cleaned = step.trim().replace(/^(?:step\s*)?\d+[.):]\s*/i, "");
@@ -162,7 +178,20 @@ export function methodText(steps: ImportedRecipe["method"]): string | null {
     }
     return joinStep(step.action, step.detail);
   }).filter(Boolean);
+  if (notes.length) lines.push(NOTES_MARKER, ...notes);
   return lines.length ? lines.join("\n") : null;
+}
+
+// Labeled note lines, in recipe-card order, from the fields without a column.
+export function recipeNotes(recipe: Pick<ImportedRecipe, "description" | "application" | "equipment" | "batchSize" | "totalTime" | "notes">): string[] {
+  return [
+    recipe.description,
+    recipe.application && `Application: ${recipe.application}`,
+    recipe.equipment && `Equipment: ${recipe.equipment}`,
+    recipe.batchSize && `Batch size: ${recipe.batchSize}`,
+    recipe.totalTime && `Total time: ${recipe.totalTime}`,
+    ...recipe.notes,
+  ].filter((line): line is string => !!line);
 }
 
 // --- Catalog matching ------------------------------------------------------
@@ -172,7 +201,9 @@ export type MatchKind = "exact" | "likely" | "none";
 export type IngredientMatch = { kind: MatchKind; itemId: string | null; suggestions: string[] };
 
 const lower = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
-const tokens = (s: string) => new Set(ingredientNameKey(s).split(" ").filter((w) => w.length > 1));
+// Words that describe condition, not product, so "Lemon Juice, fresh" isn't steered to "Fresh Basil".
+const GENERIC = new Set(["fresh", "fine", "large", "small", "medium", "whole", "raw", "organic", "house", "ground", "dried", "frozen", "chopped"]);
+const tokens = (s: string) => new Set(ingredientNameKey(s).split(" ").filter((w) => w.length > 1 && !GENERIC.has(w)));
 
 // Exact name (ignoring case/accents) wins; then the duplicate-finder's name key
 // ("Tomato, Roma" = "Roma Tomatoes"). Anything looser is only a suggestion —

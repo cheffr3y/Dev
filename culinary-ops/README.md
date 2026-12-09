@@ -34,6 +34,8 @@ See the [kitchen and accounting guide](docs/prep-orders-guide.md) and [migration
 
 See [ROADMAP.md](ROADMAP.md) for the single active roadmap. Chunks 1–10 of the earlier plan are implemented. Chunk 4 is limited to QR project start/finish logging and admin review. Chunk 5 adds keyboard catalog editing, rapid ingredient entry, and recipe/ingredient side panels; see the [editing guide](docs/workspace-editing.md). Chunk 6 adds configurable accounting codes, expanded exports and compact invoice photo/PDF storage; see the [accounting and invoice guide](docs/accounting-invoices.md). Invoice recognition uses self-hosted local Tesseract, with learned vendor aliases, manual overrides and approved price cascading. Paid AI extraction is disabled. Chunk 7 adds menu margin comparisons, locked BEO change tracking, event-specific production sheets, and selected-event combined purchasing; see the [event and purchasing guide](docs/event-production-planning.md). Chunk 8 organizes domain modules, archives one-off scripts and unifies browser checks; see the [repository guide](docs/repository-structure.md). Chunk 9 adds the smoking workspace; see the [smoking guide](docs/smoking-program.md).
 
+Admins can import recipes written with an outside agent: paste the JSON from the import GPT, review the catalog matches, and import. See [recipe import](docs/recipe-import.md).
+
 Recipe details include a read-only dependency tree, recursive scaling totals, cost shares/allergen inheritance, and linked parent/menu/banquet uses. See [recipe dependencies](docs/recipe-dependencies.md).
 
 The monthly operating tracker and manual invoice line matching are implemented as Chunk 10; see the [calendar and invoice-price guide](docs/operating-calendar.md).

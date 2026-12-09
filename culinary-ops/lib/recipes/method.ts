@@ -32,7 +32,9 @@ export function joinStep(action: string, detail: string): string {
 // to the method (equipment, critical steps, storage, shelf life …). On paper
 // those are notes, not numbered steps. Bookkeeping lines (recipe type, source
 // venue, menu descriptor, prep time) mean nothing to a cook and are dropped.
-const MIGRATED_MARKER = /^[—–-]*\s*Migrated notes\s*[—–-]*$/i;
+// Imported recipes (Recipes → Import) use the same idea with "— Notes —".
+export const NOTES_MARKER = "— Notes —";
+const MIGRATED_MARKER = /^(?:[—–-]*\s*Migrated notes\s*[—–-]*|[—–-]+\s*Notes\s*[—–-]+)$/i;
 const BOOKKEEPING = /^(?:Recipe type|Source venue|Menu descriptor|Prep time \(min\))\s*:/i;
 
 export function splitMethodAndNotes(instructions: string | null | undefined): { steps: string[]; notes: string[] } {

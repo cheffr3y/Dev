@@ -11,7 +11,7 @@ import { RECIPE_CATEGORIES } from "@/lib/ingredients/categories";
 import { serializeAllergens } from "@/lib/recipes/allergens";
 import { canonicalUnit, unitLabel } from "@/lib/recipes/units";
 import {
-  lineDecisionSchema, lineUnitWorks, mergeLines, methodText, parseRecipeImport,
+  lineDecisionSchema, lineUnitWorks, mergeLines, methodText, parseRecipeImport, recipeNotes,
   type LineDecision,
 } from "@/lib/recipes/recipe-import";
 
@@ -107,7 +107,7 @@ export async function importRecipe(input: RecipeImportPayload): Promise<RecipeIm
         yieldQty: recipe.yield.qty,
         yieldUnit: canonicalUnit(recipe.yield.unit),
         menuPrice: recipe.menuPrice,
-        instructions: methodText(recipe.method),
+        instructions: methodText(recipe.method, recipeNotes(recipe)),
         prepMinutes: recipe.prepMinutes,
         cookMinutes: recipe.cookMinutes,
         productionPersonMinutes: recipe.productionPersonMinutes,

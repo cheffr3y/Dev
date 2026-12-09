@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extractJson, matchIngredient, matchSubRecipe, mergeLines, methodText, parseQty, parseRecipeImport, lineUnitWorks, type CatalogItem } from "./recipe-import";
+import { RECIPE_IMPORT_EXAMPLE, RECIPE_IMPORT_INSTRUCTIONS } from "./recipe-import-prompt";
+import { extractJson, matchIngredient, matchSubRecipe, mergeLines, methodText, recipeNotes, parseQty, parseRecipeImport, lineUnitWorks, type CatalogItem } from "./recipe-import";
 
 const sample = {
   format: "culinary-ops.recipe.v1",
@@ -85,6 +86,7 @@ test("ingredients match exactly, by reordered name, or only suggest", () => {
   assert.equal(loose.itemId, null);
   assert.deepEqual(loose.suggestions.sort(), ["onion", "red"]);
   assert.deepEqual(matchIngredient("Saffron", catalog), { kind: "none", itemId: null, suggestions: [] });
+  assert.deepEqual(matchIngredient("Lemon Juice, fresh", [...catalog, { id: "basil", name: "Fresh Basil", unit: "lb" }]).suggestions, []);
 });
 
 test("sub-recipes match by name only when unambiguous", () => {
@@ -123,4 +125,30 @@ test("lines landing on one ingredient merge when units convert", () => {
   const clash = mergeLines(ingredients.slice(0, 2), [{ action: "match", itemId: "butter", qty: 1, unit: "lb" }, { action: "match", itemId: "butter", qty: 1, unit: "cup" }], key as never);
   assert.equal(clash.lines.length, 1);
   assert.equal(clash.errors.length, 1);
+});
+
+test("the GPT's worked example (Garlic Aioli) imports cleanly, notes after the method", () => {
+  const answer = "```json\n" + JSON.stringify(RECIPE_IMPORT_EXAMPLE, null, 2) + "\n```\nCheck: confirm the vinegar's sulfite label.";
+  const result = parseRecipeImport(answer);
+  assert.ok(result.ok);
+  assert.deepEqual(result.warnings, []);
+  assert.deepEqual(result.recipe.yield, { qty: 1, unit: "gallon" });
+  assert.equal(result.recipe.ingredients.length, 9);
+  assert.deepEqual(result.recipe.allergens, ["eggs", "allium", "mustard"]);
+  const method = methodText(result.recipe.method, recipeNotes(result.recipe))!.split("\n");
+  assert.equal(method[7], "— Notes —");
+  assert.equal(method[8], "Fresh garlic, lemon and Dijon in a thick egg-yolk emulsion.");
+  assert.ok(method.includes("Batch size: Four runs of about 1 quart each"));
+});
+
+test("GPT instructions stay inside a custom GPT's instruction limit", () => {
+  // ChatGPT custom GPT instructions are capped near 8,000 characters; keep headroom for local edits.
+  assert.ok(RECIPE_IMPORT_INSTRUCTIONS.length < 7600, `${RECIPE_IMPORT_INSTRUCTIONS.length} characters`);
+});
+
+test("a recipe-level notes field stays notes; an ingredient note is its prep", () => {
+  const result = parseRecipeImport(JSON.stringify({ name: "X", yield: { qty: 1, unit: "each" }, notes: "Plate warm", ingredients: [{ name: "Salt", qty: 1, unit: "oz", note: "fine" }] }));
+  assert.ok(result.ok);
+  assert.deepEqual(result.recipe.notes, ["Plate warm"]);
+  assert.equal(result.recipe.ingredients[0].prep, "fine");
 });

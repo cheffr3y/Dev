@@ -24,3 +24,8 @@ test("numbered migrated marker and stray recipe-type steps are handled", () => {
   assert.deepEqual(splitMethodAndNotes("1. Fry\n7. — Migrated notes —\n8. Recipe type: batch"), { steps: ["Fry"], notes: [] });
   assert.deepEqual(splitMethodAndNotes(null), { steps: [], notes: [] });
 });
+
+test("imported recipes' Notes block prints as notes, not steps", async () => {
+  const { splitMethodAndNotes, NOTES_MARKER } = await import("./method");
+  assert.deepEqual(splitMethodAndNotes(`Blend — until smooth\n${NOTES_MARKER}\nEquipment: Robot Coupe R2`), { steps: ["Blend — until smooth"], notes: ["Equipment: Robot Coupe R2"] });
+});
