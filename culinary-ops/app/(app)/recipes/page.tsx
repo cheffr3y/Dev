@@ -12,6 +12,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
   const params = await searchParams;
   const user = await requireUser();
   const canEdit = hasRole(user, "MANAGER");
+  const canImport = hasRole(user, "ADMIN");
 
   const recipes = await prisma.recipe.findMany({
     include: {
@@ -64,7 +65,10 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
       <PageHeader
         title="Recipes & Builds"
         subtitle="Standardized recipes with ingredient costing and margins."
-        action={<Link href="/specials" className="text-action underline">Cost a special →</Link>}
+        action={<span className="flex flex-wrap gap-4">
+          {canImport && <Link href="/recipes/import" className="text-action underline">Import recipe</Link>}
+          <Link href="/specials" className="text-action underline">Cost a special →</Link>
+        </span>}
       />
 
       {canEdit && (

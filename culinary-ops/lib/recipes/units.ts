@@ -83,6 +83,18 @@ function resolve(raw: string): UnitDef | null {
   return null;
 }
 
+// The stored spelling for a unit ("tablespoons" → "tbsp", "lbs" → "lb",
+// "qt" → "quart"), matching UNIT_OPTIONS. Unrecognized units (e.g. "bunch",
+// "case") come back trimmed and lowercased.
+export function canonicalUnit(raw: string): string {
+  const def = resolve(raw);
+  if (def) {
+    const key = Object.keys(UNITS).find((k) => UNITS[k] === def);
+    if (key) return key;
+  }
+  return raw.trim().toLowerCase();
+}
+
 // Pretty label for a unit string, falling back to the raw value.
 export function unitLabel(raw: string): string {
   return resolve(raw)?.label ?? raw;

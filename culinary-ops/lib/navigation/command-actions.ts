@@ -22,6 +22,10 @@ export function commandActions(role: "ADMIN" | "MANAGER" | "STAFF", now = new Da
     kind: "action", id: "new-custom-menu", name: "New Custom Menu", meta: "Create",
     href: "/custom-menus", keywords: "one-off event banquet pop-up costing packet bbq",
   });
+  if (role === "ADMIN") actions.push({
+    kind: "action", id: "import-recipe", name: "Import Recipe", meta: "Paste agent JSON",
+    href: "/recipes/import", keywords: "paste json agent ai recipe add new",
+  });
   actions.push({
     kind: "action", id: "cleanup", name: "Open Cleanup", meta: "Allergens · prices · duplicates · units",
     href: "/cleanup", keywords: "needs attention review allergen label stale price duplicate category units method data fix",

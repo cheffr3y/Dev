@@ -90,7 +90,8 @@ test("action permissions match existing admin and manager workflows", () => {
   assert.deepEqual(ids("STAFF"), ["print-banquet-week", "cleanup"]);
   assert.deepEqual(ids("MANAGER"), ["print-banquet-week", "merge-items", "new-recipe", "new-custom-menu", "cleanup"]);
   // Daily Prep is hidden since the commissary closed (2026-11-29): no prep, closeout or prep-accounting actions.
-  assert.deepEqual(ids("ADMIN"), ids("MANAGER"));
+  // Recipe import is admin-only for now.
+  assert.deepEqual(ids("ADMIN"), ["print-banquet-week", "merge-items", "new-recipe", "new-custom-menu", "import-recipe", "cleanup"]);
 });
 
 test("action destinations open real workflows with Chicago business dates", () => {
