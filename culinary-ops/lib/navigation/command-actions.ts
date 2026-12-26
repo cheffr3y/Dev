@@ -19,6 +19,9 @@ export function commandActions(role: "ADMIN" | "MANAGER" | "STAFF", now = new Da
     kind: "action", id: "new-recipe", name: "New Recipe", meta: "Create",
     href: "/recipes?new=1#new-recipe", keywords: "add build dish",
   }, {
+    kind: "action", id: "paste-recipe", name: "Paste a Recipe", meta: "From ChatGPT",
+    href: "/recipes/import", keywords: "import copy chatgpt new recipe",
+  }, {
     kind: "action", id: "new-custom-menu", name: "New Custom Menu", meta: "Create",
     href: "/custom-menus", keywords: "one-off event banquet pop-up costing packet bbq",
   });
