@@ -1,3 +1,4 @@
+import { ticketLine, type MenuBrief, type MenuExtras } from "./menu-brief";
 import type { ExpenseLine, ProposalPlan, RevenueLine, StaffLine } from "./proposal";
 
 // The decision-pack numbers (sections 1, 4, 5, 7, 10–12). Pure, so the editor shows the same
@@ -9,7 +10,7 @@ import type { ExpenseLine, ProposalPlan, RevenueLine, StaffLine } from "./propos
 //   • % of revenue expenses (card / ticketing fees) follow gross revenue
 //   • fixed expenses and staffing labor stay put (the crew is booked either way)
 
-export type MenuFood = { costPerGuest: number | null; complete: boolean; name: string };
+export type MenuFood = { costPerGuest: number | null; complete: boolean; name: string; extras?: MenuExtras | null; brief?: MenuBrief };
 
 const v = (n: number | null | undefined) => (n != null && Number.isFinite(n) ? n : 0);
 
@@ -22,13 +23,16 @@ export function staffCost(line: StaffLine, fringePct: number | null) {
   return v(line.hours) * line.rate * (1 + v(fringePct) / 100);
 }
 
-export type CostRow = { key: string; label: string; basis: string; amount: number; kind: ExpenseLine["kind"] | "menu" | "labor" };
+export type CostRow = { key: string; label: string; basis: string; amount: number; kind: ExpenseLine["kind"] | "menu" | "labor"; pending?: boolean };
 
 export function buildProposalNumbers(plan: ProposalPlan, menu: MenuFood | null, factor = 1) {
   const headcount = v(plan.headcount);
   const guests = headcount * factor;
 
-  const revenueRows = plan.revenue.map(line => ({ line, total: revenueTotal(line, factor) }));
+  // Prepaid extras counted on the linked menu bring both their sales and their food cost.
+  const extras = plan.useMenuFoodCost ? menu?.extras ?? null : null;
+  const lines: RevenueLine[] = extras ? [...plan.revenue, { id: "menu-extras", label: "Prepaid extras", basis: `From ${menu!.name}`, units: 1, rate: extras.sales, guaranteed: true, scales: true }] : plan.revenue;
+  const revenueRows = lines.map(line => ({ line, total: revenueTotal(line, factor) }));
   const guaranteed = revenueRows.filter(r => r.line.guaranteed).reduce((s, r) => s + r.total, 0);
   const speculative = revenueRows.filter(r => !r.line.guaranteed).reduce((s, r) => s + r.total, 0);
   const gross = guaranteed + speculative;
@@ -38,9 +42,10 @@ export function buildProposalNumbers(plan: ProposalPlan, menu: MenuFood | null, 
   if (menuFoodUsed) {
     costRows.push({ key: "menu", label: `Food cost (${menu!.name})`, basis: `${fmtGuests(guests)} guests × ${fmtMoney(menu!.costPerGuest!)} per guest${menu!.complete ? "" : " (estimate)"}`, amount: guests * menu!.costPerGuest!, kind: "menu" });
   }
+  if (extras) costRows.push({ key: "menu-extras", label: "Food cost of prepaid extras", basis: `From ${menu!.name}${extras.complete ? "" : " (estimate)"}`, amount: extras.cost * factor, kind: "menu" });
   for (const e of plan.expenses) {
     const amount = e.kind === "fixed" ? v(e.amount) : e.kind === "per-guest" ? v(e.amount) * guests : (v(e.amount) / 100) * gross;
-    costRows.push({ key: e.id, label: e.label || "Expense", basis: e.basis, amount, kind: e.kind });
+    costRows.push({ key: e.id, label: e.label || "Expense", basis: e.basis, amount, kind: e.kind, pending: e.amount == null });
   }
   const labor = plan.staff.reduce((s, line) => s + staffCost(line, plan.fringePct), 0);
   if (labor > 0) {
@@ -59,11 +64,51 @@ export function buildProposalNumbers(plan: ProposalPlan, menu: MenuFood | null, 
     // against ALL direct costs (the stricter reading).
     guaranteedCoversCost: gross > 0 || totalCost > 0 ? guaranteed >= totalCost : null,
     menuFoodUsed,
-    foodEstimate: menuFoodUsed && !menu!.complete,
+    foodEstimate: (menuFoodUsed && !menu!.complete) || (extras != null && !extras.complete),
   };
 }
 
 export type ProposalNumbers = ReturnType<typeof buildProposalNumbers>;
+
+// What the numbers leave out. A blank amount means nobody has given it yet, which is not the same
+// as $0: the totals can't include it, so every page that shows a net lists these beside it.
+export function openItems(plan: ProposalPlan, menu: MenuFood | null) {
+  const costs = plan.expenses.filter(e => e.amount == null && e.label.trim()).map(e => ({ label: e.label, owner: e.owner }));
+  if (!plan.staff.some(s => v(s.hours) > 0)) costs.push({ label: "Labor", owner: "" });
+  if (plan.useMenuFoodCost ? menu?.costPerGuest == null : !plan.expenses.some(e => /food/i.test(e.label) && e.amount != null)) costs.unshift({ label: "Food", owner: "" });
+  const revenue = plan.revenue.filter(r => r.label.trim() && (r.units == null || r.rate == null)).map(r => r.label);
+  return { costs, revenue };
+}
+
+// The chef's own numbers: ticket and extras against food, nothing that belongs to anyone else.
+export function foodMargin(plan: ProposalPlan, menu: MenuFood | null) {
+  const price = ticketLine(plan)?.rate ?? null, guests = v(plan.headcount);
+  const cost = menu?.costPerGuest ?? null;
+  const perGuest = price != null && price > 0 && cost != null ? price - cost : null;
+  const extras = menu?.extras ? menu.extras.sales - menu.extras.cost : 0;
+  return {
+    price, cost, perGuest,
+    fcp: price != null && price > 0 && cost != null && menu!.complete ? (cost / price) * 100 : null,
+    total: perGuest != null && guests > 0 ? perGuest * guests + extras : null,
+    extras,
+  };
+}
+
+// What still keeps the short proposal from being sent: only things the chef can answer.
+export function missingForBrief(plan: ProposalPlan, header: { date: Date | null; venueId: string | null; title: string }, menu: MenuFood | null) {
+  const out: { section: string; text: string }[] = [];
+  const need = (cond: unknown, section: string, t: string) => { if (!cond) out.push({ section, text: t }); };
+  need(header.title.trim(), "brief-event", "Name the event.");
+  need(header.date, "brief-event", "Set the event date.");
+  need(header.venueId, "brief-event", "Choose the property.");
+  need(plan.summary.trim(), "brief-event", "Say what the event is.");
+  need(menu, "brief-menu", "Attach the menu.");
+  need(v(plan.headcount) > 0, "brief-menu", "Set the number of guests.");
+  need(v(ticketLine(plan)?.rate) > 0, "brief-menu", "Set the ticket price.");
+  need(!menu || (menu.costPerGuest != null && menu.complete), "brief-menu", "Finish costing the menu, so food cost isn't an estimate.");
+  need(plan.kitchenPlan.trim(), "brief-night", "Say how the kitchen will run it.");
+  return out;
+}
 
 // Paid guests needed for net contribution to reach zero. Profit is linear in the factor:
 // profit(f) = f·(S·(1−p) − V) + (F·(1−p) − C), where S = scaling revenue, F = fixed revenue,

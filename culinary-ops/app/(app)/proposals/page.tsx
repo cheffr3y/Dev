@@ -13,24 +13,25 @@ import { createProposal } from "./actions";
 export default async function ProposalsPage() {
   const user = await requireUser();
   const canEdit = hasRole(user, "MANAGER");
-  const [venues, { active }, proposals] = await Promise.all([
+  const [venues, { active }, proposals, menus] = await Promise.all([
     getVenues(),
     getActiveVenue(user.homeVenueId),
     prisma.eventProposal.findMany({ include: { venue: { select: { name: true } } }, orderBy: [{ date: "asc" }, { createdAt: "desc" }] }),
+    prisma.customMenu.findMany({ where: { status: { not: "ARCHIVED" } }, select: { id: true, name: true }, orderBy: [{ updatedAt: "desc" }], take: 200 }),
   ]);
   const open = proposals.filter(p => !p.date || isUpcomingPlan(p.date));
   const past = proposals.filter(p => p.date && !isUpcomingPlan(p.date));
 
   return (
     <div>
-      <PageHeader title="Event Proposals" subtitle="The decision pack for leadership: what the event is, the run of show, the money, the risks and the two approval gates." />
+      <PageHeader title="Event Proposals" subtitle="One page for leadership: what the event is, the menu and what it makes. Cooks work from the Custom Menu; the full 12-section decision pack is there when a gate review needs it." />
 
       {canEdit && (
         <details className="mb-5">
           <summary className="cursor-pointer text-sm font-medium text-action">+ New proposal</summary>
           <Card className="mt-2 p-4">
             <form action={createProposal} className="space-y-3">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <Field label="Event name"><Input name="title" required maxLength={200} placeholder="Sweethearts Supper Club" /></Field>
                 <Field label="Date"><Input name="date" type="date" /></Field>
                 <Field label="Property">
@@ -39,8 +40,14 @@ export default async function ProposalsPage() {
                     <VenueOptions venues={venues} />
                   </Select>
                 </Field>
+                <Field label="Menu">
+                  <Select name="customMenuId" defaultValue="">
+                    <option value="">Attach later</option>
+                    {menus.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </Select>
+                </Field>
               </div>
-              <p className="text-xs text-zinc-500">It starts with the template&apos;s sections and rows named for you. No dollar amounts are filled in.</p>
+              <p className="text-xs text-zinc-500">Attach a Custom Menu and its guests, ticket price and food cost come with it. Costs you don&apos;t have print as still to come, never as $0.</p>
               <Button type="submit">Start proposal →</Button>
             </form>
           </Card>

@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
 import { requireActiveUser } from "@/lib/auth/session";
+import { applyMenu } from "@/lib/proposals/menu-brief";
+import { menuFoodFor } from "@/lib/proposals/proposal-data";
 import { PROPOSAL_STAGES, proposalPlanSchema, readPlan, starterPlan } from "@/lib/proposals/proposal";
 
 const idSchema = z.string().min(1).max(150);
@@ -15,6 +17,7 @@ function refresh(id?: string) {
   if (id) {
     revalidatePath(`/proposals/${id}`);
     revalidatePath(`/proposals/${id}/packet`);
+    revalidatePath(`/proposals/${id}/brief`);
   }
 }
 
@@ -24,9 +27,26 @@ export async function createProposal(formData: FormData) {
     title: z.string().trim().min(1, "Name the event.").max(200),
     date: z.string().max(20).optional(),
     venueId: z.string().max(150).optional(),
-  }).parse({ title: formData.get("title"), date: formData.get("date") || undefined, venueId: formData.get("venueId") || undefined });
+    customMenuId: z.string().max(150).optional(),
+  }).parse({ title: formData.get("title"), date: formData.get("date") || undefined, venueId: formData.get("venueId") || undefined, customMenuId: formData.get("customMenuId") || undefined });
+  const menu = await menuFoodFor(d.customMenuId ?? null);
   const created = await prisma.eventProposal.create({
-    data: { title: d.title, date: d.date ? new Date(d.date) : null, venueId: d.venueId || null, plan: starterPlan() },
+    data: { title: d.title, date: d.date ? new Date(d.date) : null, venueId: d.venueId || null, customMenuId: menu?.id ?? null, plan: menu?.brief ? applyMenu(starterPlan(), menu.brief) : starterPlan() },
+  });
+  refresh();
+  redirect(`/proposals/${created.id}`);
+}
+
+// "Propose this event" on a Custom Menu: open its proposal, or start one with the menu's name, date,
+// venue, guests and price already in it.
+export async function proposeMenu(formData: FormData) {
+  await requireActiveUser("MANAGER");
+  const id = idSchema.parse(formData.get("id"));
+  const existing = await prisma.eventProposal.findFirst({ where: { customMenuId: id }, orderBy: { updatedAt: "desc" }, select: { id: true } });
+  if (existing) redirect(`/proposals/${existing.id}`);
+  const [source, menu] = await Promise.all([prisma.customMenu.findUniqueOrThrow({ where: { id }, include: { venue: { select: { id: true, parentId: true } } } }), menuFoodFor(id)]);
+  const created = await prisma.eventProposal.create({
+    data: { title: source.name, date: source.date, venueId: source.venue ? source.venue.parentId ?? source.venue.id : null, customMenuId: id, plan: menu?.brief ? applyMenu(starterPlan(), menu.brief) : starterPlan() },
   });
   refresh();
   redirect(`/proposals/${created.id}`);

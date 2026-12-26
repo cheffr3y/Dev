@@ -8,13 +8,14 @@ import { buildRecipeTree } from "@/components/RecipeBuild";
 import { allergenLabels } from "@/lib/recipes/allergens";
 import { money, num, pct } from "@/lib/recipes/costing";
 import { allowedUnitsFor, unitLabel, UNIT_OPTIONS } from "@/lib/recipes/units";
-import { Card, CardHeader, LinkButton, PageHeader, StatCard } from "@/components/ui";
+import { Button, Card, CardHeader, LinkButton, PageHeader, StatCard } from "@/components/ui";
 import { CostIntegrityBanner } from "@/components/CostAudit";
 import { InspectorLink } from "@/components/InspectorLink";
 import { WorkspaceInspector } from "@/components/WorkspaceInspector";
 import { CustomMenuForm, CustomMenuItemForm } from "../CustomMenuForms";
 import { DishCostingRow } from "../DishCostingRow";
 import { TicketTables, ticketMetrics } from "../TicketTables";
+import { proposeMenu } from "../../proposals/actions";
 import { deleteCustomMenu, duplicateCustomMenu, removeCustomMenuItem, setCustomMenuStyle } from "../actions";
 
 const ALL_UNITS = UNIT_OPTIONS.flatMap((group) => group.units);
@@ -66,6 +67,7 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
       <div className="flex flex-wrap gap-2">
         <LinkButton href={`/custom-menus/${id}/packet`} variant="gold">Print full packet (with costing)</LinkButton>
         <LinkButton href={`/custom-menus/${id}/packet?copy=kitchen`} variant="secondary">Print kitchen / client copy</LinkButton>
+        {canEdit && <form action={proposeMenu}><input type="hidden" name="id" value={id} /><Button type="submit" variant="secondary">Propose this event</Button></form>}
       </div>
       {canEdit && <form action={setCustomMenuStyle} className="flex items-center gap-1 rounded-lg border border-hairline p-1 text-sm" aria-label="How this menu is sold">
         <input type="hidden" name="id" value={id} />

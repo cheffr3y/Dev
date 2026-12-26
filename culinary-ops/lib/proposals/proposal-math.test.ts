@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { money } from "../recipes/costing";
 import { proposalPlanSchema, readPlan, starterPlan, documentRef } from "./proposal";
-import { breakEven, buildProposalNumbers, milestoneDate, missingForGate, scenarios, variance } from "./proposal-math";
+import { applyMenu, menuDiffers, ticketLine, withTicket, type MenuBrief } from "./menu-brief";
+import { breakEven, buildProposalNumbers, foodMargin, milestoneDate, missingForGate, openItems, scenarios, variance } from "./proposal-math";
 
 // A small dinner + free concert, numbers chosen so the arithmetic is easy to check by hand.
 const plan = proposalPlanSchema.parse({
@@ -89,4 +91,52 @@ test("a fresh starter plan lists what's missing for Gate 1", () => {
 test("bad stored JSON reads as an empty plan, and the reference fills in", () => {
   assert.equal(readPlan({ headcount: "lots" }).headcount, null);
   assert.equal(documentRef(new Date("2027-02-13T00:00:00Z"), "STA", "sweet"), "FHG-DOC-2027-STA-SWEET");
+});
+
+const brief = (patch: Partial<MenuBrief> = {}): MenuBrief => ({ style: "TICKETED", guestCount: 60, pricePerGuest: 65, targetFcp: 30, lowCost: 8, suggestedPrice: 60, sections: [], ...patch });
+
+test("attaching a menu fills blank guests and ticket price, and never replaces an entry", () => {
+  const p = applyMenu(starterPlan(), brief());
+  assert.deepEqual([p.headcount, ticketLine(p)!.units, ticketLine(p)!.rate], [60, 60, 65]);
+  const kept = applyMenu(withTicket(starterPlan(), { guests: 40, price: 75 }), brief());
+  assert.deepEqual([kept.headcount, ticketLine(kept)!.units, ticketLine(kept)!.rate], [40, 40, 75]);
+  assert.equal(menuDiffers(kept, brief()), true);
+  const taken = applyMenu(kept, brief(), true);
+  assert.deepEqual([taken.headcount, ticketLine(taken)!.units, ticketLine(taken)!.rate], [60, 60, 65]);
+  assert.equal(menuDiffers(taken, brief()), false);
+  assert.equal(ticketLine(applyMenu(starterPlan(), brief({ style: "A_LA_CARTE" })))!.rate, null, "an à la carte menu has no ticket price");
+});
+
+test("guests drive ticket units unless the line has its own count", () => {
+  assert.equal(ticketLine(withTicket(plan, { guests: 60 }))!.units, 60);
+  const own = { ...plan, revenue: plan.revenue.map(r => r.id === "t" ? { ...r, units: 30 } : r) };
+  assert.equal(ticketLine(withTicket(own, { guests: 60 }))!.units, 30);
+  assert.equal(withTicket({ ...plan, revenue: [] }, { price: 50 }).revenue[0].rate, 50, "a missing ticket line is made");
+});
+
+test("a blank cost is still to come, not $0; an entered 0 is settled", () => {
+  const p = applyMenu(starterPlan(), brief());
+  const open = openItems(p, { ...menu, brief: brief() });
+  assert.ok(open.costs.some(c => c.label === "Beverage COGS" && c.owner === "Beverage Director"));
+  assert.ok(open.costs.some(c => c.label === "Labor"));
+  assert.ok(!open.costs.some(c => c.label === "Food"));
+  assert.deepEqual(open.revenue, ["Sponsorship", "Bar sales"]);
+  const settled = { ...p, expenses: p.expenses.map(e => ({ ...e, amount: 0 })), staff: [{ ...p.staff[0], hours: 10, rate: 20 }] };
+  assert.deepEqual(openItems(settled, menu).costs, []);
+  assert.deepEqual(openItems(settled, null).costs.map(c => c.label), ["Food"]);
+});
+
+test("menu extras add their sales and food cost to the totals and the food margin", () => {
+  const withExtras = { ...menu, extras: { sales: 300, cost: 100, complete: true } };
+  const before = buildProposalNumbers(plan, menu), after = buildProposalNumbers(plan, withExtras);
+  assert.equal(after.gross - before.gross, 300);
+  assert.equal(after.costRows.find(r => r.key === "menu-extras")!.amount, 100);
+  const food = foodMargin(plan, withExtras);
+  assert.deepEqual([food.perGuest, food.fcp, food.total], [80, 20, 80 * 50 + 200]);
+  assert.equal(foodMargin(plan, { ...menu, complete: false }).fcp, null, "no food cost % on an estimate");
+});
+
+test("whole-dollar money formats instead of throwing", () => {
+  assert.equal(money(2450.4, 0), "$2,450");
+  assert.equal(money(2450.4), "$2,450.40");
 });
