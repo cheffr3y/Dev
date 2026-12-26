@@ -44,6 +44,7 @@ export const expenseLineSchema = z.object({
   id,
   label: text(200),
   basis: text(300),
+  owner: text(120), // who has the number; a blank amount prints as still to come from them
   kind: z.enum(EXPENSE_KINDS).default("fixed"),
   // fixed: dollars; per-guest: dollars × paid guests; pct-revenue: percent of gross revenue.
   amount: money,
@@ -191,12 +192,12 @@ export function starterPlan(): ProposalPlan {
       { id: k("rev"), label: "Bar sales", basis: "POS on site", guaranteed: false, scales: true },
     ],
     expenses: [
-      { id: k("exp"), label: "Beverage COGS", basis: "Pour cost on bar sales", kind: "per-guest" },
+      { id: k("exp"), label: "Beverage COGS", basis: "Pour cost on bar sales", owner: "Beverage Director", kind: "per-guest" },
       { id: k("exp"), label: "Talent, staging & A/V", basis: "", kind: "fixed" },
-      { id: k("exp"), label: "Rentals (linen, glassware, heat)", basis: "", kind: "fixed" },
-      { id: k("exp"), label: "Marketing & creative", basis: "", kind: "fixed" },
-      { id: k("exp"), label: "Ticketing & card fees", basis: "% of gross revenue", kind: "pct-revenue" },
-      { id: k("exp"), label: "Stewarding & sanitation", basis: "", kind: "fixed" },
+      { id: k("exp"), label: "Rentals (linen, glassware, heat)", basis: "", owner: "Director of Hospitality", kind: "fixed" },
+      { id: k("exp"), label: "Marketing & creative", basis: "", owner: "Marketing Lead", kind: "fixed" },
+      { id: k("exp"), label: "Ticketing & card fees", basis: "% of gross revenue", owner: "Controller", kind: "pct-revenue" },
+      { id: k("exp"), label: "Stewarding & sanitation", basis: "", owner: "Head of Facilities", kind: "fixed" },
       { id: k("exp"), label: "Contingency reserve", basis: "", kind: "fixed" },
     ],
     staff: [

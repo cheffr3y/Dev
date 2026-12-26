@@ -8,8 +8,10 @@ import {
   EXPENSE_KINDS, LEVELS, PROPOSAL_STAGES, RACI, RACI_LABEL, RECOMMENDATIONS, SIGNOFF_STATUSES, STAGE_LABEL, documentRef, newId,
   type ProposalPlan, type ProposalStage,
 } from "@/lib/proposals/proposal";
-import { breakEven, buildProposalNumbers, channelShareTotal, gate2Budget, milestoneDate, missingForGate, revenueTotal, scenarios, staffCost, staffTotals, variance, type MenuFood } from "@/lib/proposals/proposal-math";
+import { breakEven, buildProposalNumbers, channelShareTotal, gate2Budget, foodMargin, milestoneDate, missingForBrief, missingForGate, openItems, revenueTotal, scenarios, staffCost, staffTotals, variance, type MenuFood } from "@/lib/proposals/proposal-math";
+import { applyMenu, menuDiffers, ticketLine, withTicket } from "@/lib/proposals/menu-brief";
 import { saveProposal } from "../actions";
+import { MenuMargins } from "../MenuMargins";
 
 type Header = { title: string; date: string; venueId: string; stage: ProposalStage; customMenuId: string };
 type Option = { id: string; label: string; code?: string };
@@ -20,6 +22,9 @@ const SECTIONS = [
   ["logistics", "6 · Logistics"], ["staff", "7 · Staffing (RACI)"], ["marketing", "8 · Marketing & presale"],
   ["risks", "9 · Risks & go / no-go"], ["gates", "10–11 · Approval gates"], ["recon", "12 · After the event"],
 ] as const;
+
+// The chef's own parts of the proposal; everything else lives in the full pack.
+const BRIEF_SECTIONS = [["brief-event", "The event"], ["brief-menu", "Menu & margins"], ["brief-costs", "Other costs"], ["brief-night", "The night"]] as const;
 
 const fmt = (n: number | null | undefined, digits = 0) => n == null || !Number.isFinite(n) ? "—" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n);
 const pctf = (n: number | null | undefined) => n == null || !Number.isFinite(n) ? "—" : `${n.toFixed(1)}%`;
@@ -43,6 +48,8 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
   const [revision, setRevision] = useState(initialRevision);
   const [state, setState] = useState<SaveState>("idle");
   const [message, setMessage] = useState<string>();
+  const [view, setView] = useState<"brief" | "full">("brief");
+  const full = view === "full";
   const dirty = state === "unsaved" || state === "error";
   const saving = useRef(false);
 
@@ -85,9 +92,69 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
   const be = useMemo(() => breakEven(plan, menu), [plan, menu]);
   const scen = useMemo(() => scenarios(plan, menu), [plan, menu]);
   const eventDate = header.date ? new Date(`${header.date}T00:00:00Z`) : null;
-  const missing = missingForGate(plan, { title: header.title, date: eventDate, venueId: header.venueId || null }, numbers, !!menu);
+  const facts = { title: header.title, date: eventDate, venueId: header.venueId || null };
+  const missing = full ? missingForGate(plan, facts, numbers, !!menu) : missingForBrief(plan, facts, menu);
+  const open = openItems(plan, menu);
+  const food = foodMargin(plan, menu);
+  const ticket = ticketLine(plan);
+  const notFinal = open.costs.length > 0;
   const venueCode = venues.find(v => v.id === header.venueId)?.code;
   const ro = !canEdit;
+
+  const editPlan = (next: ProposalPlan) => { setPlan(next); touch(); };
+  // Attaching a menu fills in guests and price where they're still blank; it never replaces an entry.
+  const pickMenu = (menuId: string) => {
+    setH("customMenuId", menuId);
+    const brief = menuFoodById[menuId]?.brief;
+    if (brief) editPlan(applyMenu(plan, brief));
+  };
+  const menuSelect = <Select value={header.customMenuId} onChange={e => pickMenu(e.target.value)} disabled={ro}>
+    <option value="">No menu linked</option>
+    {menus.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+  </Select>;
+
+  const expenseRows = (
+            <Rows
+              ro={ro} rows={plan.expenses} onChange={v => set("expenses", v)} reorder
+              make={() => ({ id: newId("exp"), label: "", basis: "", owner: "", kind: "fixed" as const, amount: null })}
+              heads={["Expense", "Who has it", "How it's charged", "Amount", "Total"]}
+              render={(r, u) => {
+                const total = numbers.costRows.find(c => c.key === r.id)?.amount ?? 0;
+                return [
+                  <div key="l" className="min-w-[12rem] space-y-1"><Input aria-label="Expense" value={r.label} onChange={e => u({ label: e.target.value })} disabled={ro} /><Input aria-label="Basis" value={r.basis} onChange={e => u({ basis: e.target.value })} disabled={ro} placeholder="Basis / formula" /></div>,
+                  <Input key="o" aria-label="Who has it" value={r.owner} onChange={e => u({ owner: e.target.value })} disabled={ro} placeholder="Name or role" className="min-w-[8rem]" />,
+                  <Select key="k" className="min-w-[9.5rem]" aria-label="How it's charged" value={r.kind} onChange={e => u({ kind: e.target.value as (typeof EXPENSE_KINDS)[number] })} disabled={ro}>
+                    <option value="fixed">Flat $</option><option value="per-guest">$ per paid guest</option><option value="pct-revenue">% of gross revenue</option>
+                  </Select>,
+                  <NumberInput key="a" aria-label="Amount" value={r.amount} onChange={v => u({ amount: v })} disabled={ro} step="0.01" placeholder={r.kind === "pct-revenue" ? "%" : "$"} />,
+                  <span key="t" className={r.amount == null ? "text-xs text-watch-800" : "tabular-nums"}>{r.amount == null ? "To come" : fmt(total, 2)}</span>,
+                ];
+              }}
+            />
+  );
+  const showRows = (
+          <Rows
+            ro={ro} rows={plan.segments} onChange={v => set("segments", v)} reorder
+            make={() => ({ id: newId("seg"), start: "", end: "", title: "", roomId: "", roomText: "", kitchenId: "", audience: "", guests: null, notes: "" })}
+            heads={["Time", "What", "Where / food from", "Who"]}
+            render={(r, u) => [
+              <div key="t" className="flex min-w-[9rem] gap-1"><Input aria-label="Start" type="time" value={r.start} onChange={e => u({ start: e.target.value })} disabled={ro} /><Input aria-label="End" type="time" value={r.end} onChange={e => u({ end: e.target.value })} disabled={ro} /></div>,
+              <div key="w" className="min-w-[12rem] space-y-1"><Input aria-label="Title" value={r.title} onChange={e => u({ title: e.target.value })} disabled={ro} placeholder="Seated dinner" /><Textarea aria-label="Notes" rows={2} value={r.notes} onChange={e => u({ notes: e.target.value })} disabled={ro} placeholder="Notes" /></div>,
+              <div key="r" className="min-w-[11rem] space-y-1">
+                <Select aria-label="Room" value={r.roomId} onChange={e => u({ roomId: e.target.value })} disabled={ro}>
+                  <option value="">Room: type below</option>
+                  {rooms.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+                </Select>
+                {!r.roomId && <Input aria-label="Room (free text)" value={r.roomText} onChange={e => u({ roomText: e.target.value })} disabled={ro} placeholder="Offsite / other" />}
+                <Select aria-label="Food from" value={r.kitchenId} onChange={e => u({ kitchenId: e.target.value })} disabled={ro}>
+                  <option value="">No food / n.a.</option>
+                  {rooms.map(o => <option key={o.id} value={o.id}>Food from {o.label}</option>)}
+                </Select>
+              </div>,
+              <div key="a" className="min-w-[8rem] space-y-1"><Input aria-label="Audience" value={r.audience} onChange={e => u({ audience: e.target.value })} disabled={ro} placeholder="Ticketed" /><NumberInput aria-label="Guests" value={r.guests} onChange={v => u({ guests: v })} disabled={ro} placeholder="Guests" /></div>,
+            ]}
+          />
+  );
 
   return (
     <div className="lg:grid lg:grid-cols-[1fr_17rem] lg:gap-6">
@@ -97,11 +164,79 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
           <SaveStatus state={state} message={message} onRetry={state === "error" ? save : undefined} />
           <div className="flex flex-wrap items-center gap-2">
             {eventLink}
-            <Link href={`/proposals/${id}/packet`} className={cn("text-sm text-action hover:underline", dirty && "pointer-events-none opacity-50")} aria-disabled={dirty} title={dirty ? "Save first" : undefined}>Print decision pack</Link>
+            <Link href={`/proposals/${id}/brief`} className={cn("text-sm font-medium text-action hover:underline", dirty && "pointer-events-none opacity-50")} aria-disabled={dirty} title={dirty ? "Save first" : undefined}>Print executive brief</Link>
+            <Link href={`/proposals/${id}/packet`} className={cn("text-sm text-action hover:underline", dirty && "pointer-events-none opacity-50")} aria-disabled={dirty} title={dirty ? "Save first" : undefined}>Print full pack</Link>
             {canEdit && <Button type="button" onClick={save} disabled={state === "saving" || state === "conflict" || state === "idle" || state === "saved"}>Save</Button>}
           </div>
         </div>
 
+        <div role="group" aria-label="Proposal view" className="no-print flex flex-wrap items-center gap-3">
+          <div className="flex gap-1 rounded-lg border border-hairline p-1 text-sm">
+            {([["brief", "Chef's proposal"], ["full", "Full decision pack"]] as const).map(([key, label]) => <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}
+              className={cn("rounded-md px-3 py-1.5", view === key ? "bg-primary/20 font-medium text-ink" : "text-zinc-500 hover:text-ink")}>{label}</button>)}
+          </div>
+          <p className="text-xs text-zinc-500">{full ? "All 12 sections of the Foxtown template, for a gate review." : "Just the parts you own. The rest waits in the full decision pack."}</p>
+        </div>
+
+        {!full && <>
+          <Section id="brief-event" title="The event" hint="What it is and why it's worth doing, in a few sentences.">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field label="Event title"><Input value={header.title} onChange={e => setH("title", e.target.value)} disabled={ro} maxLength={200} /></Field>
+              <Field label="Proposed by"><Input value={plan.sponsor} onChange={e => set("sponsor", e.target.value)} disabled={ro} placeholder="Jeff, Chef" /></Field>
+              <Field label="Date"><Input type="date" value={header.date} onChange={e => setH("date", e.target.value)} disabled={ro} /></Field>
+              <Field label="Property">
+                <Select value={header.venueId} onChange={e => setH("venueId", e.target.value)} disabled={ro}>
+                  <option value="">Choose…</option>
+                  {venues.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}
+                </Select>
+              </Field>
+            </div>
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field label="What it is"><Textarea rows={4} value={plan.summary} onChange={e => set("summary", e.target.value)} disabled={ro} placeholder="A ticketed Valentine's dinner: relish tray, rolls and salad for the table, choice of entree and dessert." /></Field>
+              <Field label="Why do it (optional)"><Textarea rows={4} value={plan.objectives} onChange={e => set("objectives", e.target.value)} disabled={ro} placeholder="Fill a slow February night; every seat is paid before we order." /></Field>
+            </div>
+          </Section>
+
+          <Section id="brief-menu" title="Menu & margins" hint="Attach the Custom Menu the cooks will use. Its dishes and food cost come straight from there and stay current.">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Field label="Menu">{menuSelect}</Field>
+              <Field label="Guests"><NumberInput value={plan.headcount} onChange={v => editPlan(withTicket(plan, { guests: v }))} disabled={ro} /></Field>
+              <Field label="Ticket price ($)"><NumberInput value={ticket?.rate ?? null} onChange={v => editPlan(withTicket(plan, { price: v }))} disabled={ro} step="0.01" /></Field>
+            </div>
+            {menu?.brief && menuDiffers(plan, menu.brief) && <p className="mt-2 text-sm text-watch-800">
+              The menu says {[menu.brief.guestCount > 0 && `${menu.brief.guestCount} guests`, menu.brief.pricePerGuest && menu.brief.style !== "A_LA_CARTE" && `${fmt(menu.brief.pricePerGuest, 2)} a person`].filter(Boolean).join(" at ")}.
+              {canEdit && <button type="button" className="ml-2 text-action underline" onClick={() => editPlan(applyMenu(plan, menu.brief!, true))}>Use the menu&apos;s numbers</button>}
+            </p>}
+            {menu?.brief?.suggestedPrice != null && (ticket?.rate == null || ticket.rate < menu.brief.suggestedPrice) && <p className="mt-2 text-sm text-zinc-600">
+              Charge at least <strong>${menu.brief.suggestedPrice}</strong>{menu.complete ? "" : " (estimate)"} to hold {pctf(menu.brief.targetFcp)} food cost.
+              {canEdit && <button type="button" className="ml-2 text-action underline" onClick={() => editPlan(withTicket(plan, { price: menu.brief!.suggestedPrice }))}>Use ${menu.brief.suggestedPrice}</button>}
+            </p>}
+            {!menu && <p className="mt-3 text-sm text-zinc-600">No menu attached. <Link href="/custom-menus" className="text-action underline">Build one in Custom Menus</Link>, then pick it here.</p>}
+            {menu && menu.costPerGuest == null && <p className="mt-2 text-sm text-watch-800">{menu.brief?.style === "A_LA_CARTE" ? "This menu is priced by the dish, so it has no food cost per guest." : "This menu has no food cost per guest yet. Finish costing it first."}</p>}
+            {menu?.brief && <>
+              <dl className="mt-3 grid grid-cols-2 gap-2 text-sm lg:grid-cols-4">
+                <Stat label={`Food cost per guest${menu.complete ? "" : " (estimate)"}`} value={fmt(food.cost, 2)} detail={menu.brief.lowCost != null && food.cost != null && food.cost - menu.brief.lowCost > 0.005 ? `Costliest picks; as low as ${fmt(menu.brief.lowCost, 2)}` : undefined} />
+                <Stat label="Food cost %" value={pctf(food.fcp)} detail={`Target ${pctf(menu.brief.targetFcp)}`} />
+                <Stat label="Left per guest" value={fmt(food.perGuest, 2)} detail="After food" />
+                <Stat label="Left in total" value={fmt(food.total)} detail={food.extras ? `Includes ${fmt(food.extras)} from extras` : "After food"} />
+              </dl>
+              <div className="mt-4"><MenuMargins menu={menu.brief} price={ticket?.rate ?? null} /></div>
+              <p className="mt-3 flex flex-wrap gap-4 text-sm"><Link href={`/custom-menus/${header.customMenuId}`} className="text-action hover:underline">Open the menu →</Link><Link href={`/custom-menus/${header.customMenuId}/packet?copy=kitchen`} className="text-action hover:underline">Cooks&apos; packet →</Link></p>
+            </>}
+          </Section>
+
+          <Section id="brief-costs" title="Other costs" hint="Fill in only what you know. A blank amount prints as still to come from whoever has it, never as $0. Enter 0 if there's no cost, or remove the row if it doesn't apply.">
+            {expenseRows}
+            {open.costs.some(c => c.label === "Labor") && <p className="mt-2 text-sm text-zinc-600">Labor is still to come too. <button type="button" className="text-action underline" onClick={() => setView("full")}>Add hours under Staffing in the full pack</button>.</p>}
+          </Section>
+
+          <Section id="brief-night" title="The night" hint="How the kitchen will run it. The schedule is optional; only rows with a time print on the brief.">
+            <Field label="Kitchen plan"><Textarea rows={3} value={plan.kitchenPlan} onChange={e => set("kitchenPlan", e.target.value)} disabled={ro} placeholder="Two seatings, 50 covers each. Salads pre-set, entrees plated to order from the main line." /></Field>
+            <details className="mt-4" open={plan.segments.some(s => s.start) || undefined}><summary className="cursor-pointer text-sm font-medium text-action">Schedule (optional)</summary><div className="mt-2">{showRows}</div></details>
+          </Section>
+        </>}
+
+        {full && <>
         <Section id="control" title="Document control" hint="The top block of the Word template.">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="Event title"><Input value={header.title} onChange={e => setH("title", e.target.value)} disabled={ro} maxLength={200} /></Field>
@@ -136,7 +271,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
           </Field>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label="Primary success metric"><Input value={plan.successMetric} onChange={e => set("successMetric", e.target.value)} disabled={ro} placeholder="Sell out 50 dinner seats" /></Field>
-            <Field label="Target paid guests"><NumberInput value={plan.headcount} onChange={v => set("headcount", v)} disabled={ro} /></Field>
+            <Field label="Target paid guests"><NumberInput value={plan.headcount} onChange={v => editPlan(withTicket(plan, { guests: v }))} disabled={ro} /></Field>
             <Field label="Sellable capacity" hint="Caps the upside scenario"><NumberInput value={plan.capacity} onChange={v => set("capacity", v)} disabled={ro} /></Field>
           </div>
           <div className="mt-3"><Field label="Headcount note"><Input value={plan.headcountNote} onChange={e => set("headcountNote", e.target.value)} disabled={ro} placeholder="50 seated dinner + free open concert" /></Field></div>
@@ -165,27 +300,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
         </Section>
 
         <Section id="show" title="3 · Run of show" hint="One row per part of the night. Pick the room each part happens in and the kitchen the food comes from.">
-          <Rows
-            ro={ro} rows={plan.segments} onChange={v => set("segments", v)} reorder
-            make={() => ({ id: newId("seg"), start: "", end: "", title: "", roomId: "", roomText: "", kitchenId: "", audience: "", guests: null, notes: "" })}
-            heads={["Time", "What", "Where / food from", "Who"]}
-            render={(r, u) => [
-              <div key="t" className="flex min-w-[9rem] gap-1"><Input aria-label="Start" type="time" value={r.start} onChange={e => u({ start: e.target.value })} disabled={ro} /><Input aria-label="End" type="time" value={r.end} onChange={e => u({ end: e.target.value })} disabled={ro} /></div>,
-              <div key="w" className="min-w-[12rem] space-y-1"><Input aria-label="Title" value={r.title} onChange={e => u({ title: e.target.value })} disabled={ro} placeholder="Seated dinner" /><Textarea aria-label="Notes" rows={2} value={r.notes} onChange={e => u({ notes: e.target.value })} disabled={ro} placeholder="Notes" /></div>,
-              <div key="r" className="min-w-[11rem] space-y-1">
-                <Select aria-label="Room" value={r.roomId} onChange={e => u({ roomId: e.target.value })} disabled={ro}>
-                  <option value="">Room: type below</option>
-                  {rooms.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-                </Select>
-                {!r.roomId && <Input aria-label="Room (free text)" value={r.roomText} onChange={e => u({ roomText: e.target.value })} disabled={ro} placeholder="Offsite / other" />}
-                <Select aria-label="Food from" value={r.kitchenId} onChange={e => u({ kitchenId: e.target.value })} disabled={ro}>
-                  <option value="">No food / n.a.</option>
-                  {rooms.map(o => <option key={o.id} value={o.id}>Food from {o.label}</option>)}
-                </Select>
-              </div>,
-              <div key="a" className="min-w-[8rem] space-y-1"><Input aria-label="Audience" value={r.audience} onChange={e => u({ audience: e.target.value })} disabled={ro} placeholder="Ticketed" /><NumberInput aria-label="Guests" value={r.guests} onChange={v => u({ guests: v })} disabled={ro} placeholder="Guests" /></div>,
-            ]}
-          />
+          {showRows}
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Dietary & ADA"><Textarea rows={3} value={plan.dietary} onChange={e => set("dietary", e.target.value)} disabled={ro} placeholder="Allergens collected at ticket purchase, 72 hrs out…" /></Field>
             <Field label="Seating plan"><Textarea rows={3} value={plan.seating} onChange={e => set("seating", e.target.value)} disabled={ro} placeholder="Single seating; dinner guests get held seats at the concert…" /></Field>
@@ -217,10 +332,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
         <Section id="costs" title="5 · Costs, scenarios & downside" hint="Food comes from the linked Custom Menu; labor comes from Staffing (section 7). Add everything else here.">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Food: linked Custom Menu" hint={menu ? `${fmt(menu.costPerGuest, 2)} per guest${menu.complete ? "" : " · estimate (some dishes not fully costed)"}` : "Food cost per guest comes from the menu's costing."}>
-              <Select value={header.customMenuId} onChange={e => setH("customMenuId", e.target.value)} disabled={ro}>
-                <option value="">No menu linked</option>
-                {menus.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
-              </Select>
+              {menuSelect}
             </Field>
             <div className="space-y-2 pt-5 text-sm">
               <label className="flex items-center gap-2"><input type="checkbox" checked={plan.useMenuFoodCost} onChange={e => set("useMenuFoodCost", e.target.checked)} disabled={ro} />Use the menu&apos;s food cost</label>
@@ -228,22 +340,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
             </div>
           </div>
           <div className="mt-4">
-            <Rows
-              ro={ro} rows={plan.expenses} onChange={v => set("expenses", v)} reorder
-              make={() => ({ id: newId("exp"), label: "", basis: "", kind: "fixed" as const, amount: null })}
-              heads={["Expense", "How it's charged", "Amount", "Total"]}
-              render={(r, u) => {
-                const total = numbers.costRows.find(c => c.key === r.id)?.amount ?? 0;
-                return [
-                  <div key="l" className="min-w-[12rem] space-y-1"><Input aria-label="Expense" value={r.label} onChange={e => u({ label: e.target.value })} disabled={ro} /><Input aria-label="Basis" value={r.basis} onChange={e => u({ basis: e.target.value })} disabled={ro} placeholder="Basis / formula" /></div>,
-                  <Select key="k" aria-label="How it's charged" value={r.kind} onChange={e => u({ kind: e.target.value as (typeof EXPENSE_KINDS)[number] })} disabled={ro}>
-                    <option value="fixed">Flat $</option><option value="per-guest">$ per paid guest</option><option value="pct-revenue">% of gross revenue</option>
-                  </Select>,
-                  <NumberInput key="a" aria-label="Amount" value={r.amount} onChange={v => u({ amount: v })} disabled={ro} step="0.01" placeholder={r.kind === "pct-revenue" ? "%" : "$"} />,
-                  <span key="t" className="tabular-nums">{fmt(total, 2)}</span>,
-                ];
-              }}
-            />
+            {expenseRows}
           </div>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-sm" aria-label="Cost summary">
@@ -386,6 +483,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
           </div>
           <div className="mt-3"><Field label="Why that recommendation"><Textarea rows={2} value={plan.recommendationNotes} onChange={e => set("recommendationNotes", e.target.value)} disabled={ro} /></Field></div>
         </Section>
+        </>}
       </div>
 
       {/* Side rail: the headline numbers and what's still missing */}
@@ -396,20 +494,26 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
             <dl className="mt-2 space-y-1.5">
               <Row label="Paid guests" value={numbers.headcount ? String(numbers.headcount) : "—"} />
               <Row label="Gross revenue" value={fmt(numbers.gross)} />
-              <Row label="Direct cost" value={`(${fmt(numbers.totalCost)})`} />
-              <Row label="Net" value={`${fmt(numbers.net)} · ${pctf(numbers.margin)}`} strong negative={numbers.net < 0} />
-              <Row label="Break-even" value={be.guests != null ? `${be.guests} guests` : "—"} />
+              {!full && <Row label="Left after food" value={fmt(food.total)} strong />}
+              <Row label={notFinal ? "Costs entered so far" : "Direct cost"} value={`(${fmt(numbers.totalCost)})`} />
+              <Row label={notFinal ? "Net so far" : "Net"} value={`${fmt(numbers.net)} · ${pctf(numbers.margin)}`} strong negative={numbers.net < 0} />
+              <Row label="Break-even" value={notFinal ? "Needs all costs" : be.guests != null ? `${be.guests} guests` : "—"} />
               <Row label="Pre-sold" value={pctf(numbers.guaranteedPct)} />
             </dl>
             {numbers.guaranteedCoversCost === false && <p className="mt-2 border-l-2 border-watch-600 bg-watch-50 px-2 py-1 text-xs text-watch-950">Pre-sold revenue ({fmt(numbers.guaranteed)}) doesn&apos;t cover direct cost ({fmt(numbers.totalCost)}).</p>}
+            {(notFinal || open.revenue.length > 0) && <div className="mt-2 border-l-2 border-watch-600 bg-watch-50 px-2 py-1 text-xs text-watch-950">
+              <p className="font-semibold">Not in these numbers yet</p>
+              {notFinal && <p>Costs: {open.costs.map(c => c.owner ? `${c.label} (${c.owner})` : c.label).join(", ")}.</p>}
+              {open.revenue.length > 0 && <p>Sales: {open.revenue.join(", ")}.</p>}
+            </div>}
           </Card>
           <Card className="p-3 text-sm">
-            <p className="text-xs font-semibold uppercase tracking-[0.02em] text-zinc-600">{missing.length ? `Still to fill in for Gate ${plan.requestedGate} (${missing.length})` : "Ready for review"}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.02em] text-zinc-600">{missing.length ? `${full ? `Still to fill in for Gate ${plan.requestedGate}` : "Still to fill in"} (${missing.length})` : full ? "Ready for review" : "Ready to send"}</p>
             {missing.length > 0 ? <ul className="mt-2 space-y-1">{missing.map(m => <li key={m.text}><a href={`#${m.section}`} className="text-action hover:underline">{m.text}</a></li>)}</ul>
-              : <p className="mt-1 text-zinc-600">Every required field has something in it.</p>}
+              : <p className="mt-1 text-zinc-600">{full ? "Every required field has something in it." : "Your parts are done. Anything still to come is listed on the brief."}</p>}
           </Card>
           <nav className="hidden text-sm lg:block" aria-label="Sections">
-            <ul className="space-y-0.5">{SECTIONS.map(([key, label]) => <li key={key}><a href={`#${key}`} className="text-zinc-600 hover:text-ink">{label}</a></li>)}</ul>
+            <ul className="space-y-0.5">{(full ? SECTIONS : BRIEF_SECTIONS).map(([key, label]) => <li key={key}><a href={`#${key}`} className="text-zinc-600 hover:text-ink">{label}</a></li>)}</ul>
           </nav>
         </div>
       </aside>

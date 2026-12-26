@@ -6,7 +6,9 @@ import { Wordmark } from "@/components/Brand";
 import { requireUser } from "@/lib/auth/session";
 import { loadProposal, roomChoices } from "@/lib/proposals/proposal-data";
 import { RACI_LABEL, STAGE_LABEL, documentRef, stageOf } from "@/lib/proposals/proposal";
-import { breakEven, buildProposalNumbers, channelShareTotal, gate2Budget, milestoneDate, missingForGate, revenueTotal, scenarios, staffCost, staffTotals, variance } from "@/lib/proposals/proposal-math";
+import { breakEven, buildProposalNumbers, channelShareTotal, gate2Budget, milestoneDate, missingForGate, openItems, revenueTotal, scenarios, staffCost, staffTotals, variance } from "@/lib/proposals/proposal-math";
+import { ticketLine } from "@/lib/proposals/menu-brief";
+import { MenuMargins } from "../../MenuMargins";
 import styles from "../../../custom-menus/[id]/packet/packet.module.css";
 
 const fmt = (n: number | null | undefined, digits = 2) => n == null || !Number.isFinite(n) ? "—" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n);
@@ -32,6 +34,7 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
   const scen = scenarios(plan, menuFood);
   const missing = missingForGate(plan, { title: proposal.title, date: proposal.date, venueId: proposal.venueId }, n, !!menuFood);
   const staff = staffTotals(plan);
+  const open = openItems(plan, menuFood);
   const ref = documentRef(proposal.date, proposal.venue?.code, plan.eventCode);
   const label = `${proposal.title} · ${longDate(proposal.date)}`;
   const revA = n.revenueRows.filter(r => r.line.guaranteed);
@@ -66,8 +69,8 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
           <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 print:grid-cols-4">
             <Metric label="Target headcount" value={plan.headcount ? String(plan.headcount) : "—"} detail={plan.headcountNote || "paid guests"} />
             <Metric label="Projected gross" value={fmt(n.gross, 0)} detail={`${pctf(n.guaranteedPct)} pre-sold`} />
-            <Metric label="Direct event cost" value={`(${fmt(n.totalCost, 0)})`} detail="Food, labor & opex" />
-            <Metric label="Net contribution" value={fmt(n.net, 0)} detail={`${pctf(n.margin)} margin`} />
+            <Metric label="Direct event cost" value={`(${fmt(n.totalCost, 0)})`} detail={open.costs.length ? "Entered so far; not final" : "Food, labor & opex"} />
+            <Metric label="Net contribution" value={fmt(n.net, 0)} detail={`${pctf(n.margin)} margin${open.costs.length ? " · before costs to come" : ""}`} />
           </dl>
           <div className="mt-3 break-inside-avoid border border-zinc-300 p-3 text-sm">
             <p className="font-semibold">Request for committee authorization</p>
@@ -122,13 +125,14 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
           <div className={styles.tableWrap}>
             <table className={styles.table} aria-label="Costs">
               <thead><tr><th>Expense</th><th>Basis</th><th className={styles.number}>% of revenue</th><th className={styles.number}>Amount</th></tr></thead>
-              <tbody>{n.costRows.map(r => <tr key={r.key}><td>{r.label}</td><td>{dash(r.basis)}</td><td className={styles.number}>{pctf(n.gross > 0 ? (r.amount / n.gross) * 100 : null)}</td><td className={styles.number}>({fmt(r.amount)})</td></tr>)}</tbody>
+              <tbody>{n.costRows.map(r => <tr key={r.key}><td>{r.label}</td><td>{dash(r.basis)}</td><td className={styles.number}>{pctf(n.gross > 0 && !r.pending ? (r.amount / n.gross) * 100 : null)}</td><td className={styles.number}>{r.pending ? "To come" : `(${fmt(r.amount)})`}</td></tr>)}</tbody>
               <tfoot>
                 <tr><th colSpan={2}>Total direct event cost</th><td className={styles.number}>{pctf(n.gross > 0 ? (n.totalCost / n.gross) * 100 : null)}</td><td className={styles.number}>({fmt(n.totalCost)})</td></tr>
                 <tr><th colSpan={2}>Net event contribution</th><td className={styles.number}>{pctf(n.margin)}</td><td className={styles.number}><strong>{fmt(n.net)}</strong></td></tr>
               </tfoot>
             </table>
           </div>
+          {open.costs.length > 0 && <p className="mt-2 border-l-2 border-watch-600 bg-watch-50 px-2 py-1.5 text-sm text-watch-950"><strong>Not final.</strong> Still to come: {open.costs.map(c => c.owner ? `${c.label} (${c.owner})` : c.label).join(", ")}. Net, break-even and the scenarios leave these out.</p>}
           {n.foodEstimate && <p className="mt-1 text-xs">Food cost is an estimate: some dishes on {menuFood?.name} are not fully costed.</p>}
           <p className="mt-3 text-sm"><strong>Break-even:</strong> {be.guests != null ? `${be.guests} paid guests (${fmt(be.gross, 0)} gross)` : be.reason}</p>
           <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
@@ -141,6 +145,12 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
           <p className="mt-2 text-xs text-zinc-600">Scenarios move ticket and bar lines, per-guest costs, food and %-of-revenue fees with paid guests; flat costs, sponsorships and staffing stay put.</p>
           {plan.maxExposure != null && <p className="mt-2 text-sm"><strong>Maximum money at risk</strong> if nothing sells (non-refundable deposits): ({fmt(plan.maxExposure, 0)})</p>}
         </section>
+
+        {menuFood?.brief && menuFood.brief.sections.length > 0 && <section className={`${styles.sheet} ${styles.nextSheet}`}>
+          <SheetHead label={label} />
+          <H2 n="5.1" title="Menu & margins" />
+          <MenuMargins menu={menuFood.brief} price={ticketLine(plan)?.rate ?? null} />
+        </section>}
 
         {/* 6 · logistics, 7 · RACI */}
         <section className={`${styles.sheet} ${styles.nextSheet}`}>

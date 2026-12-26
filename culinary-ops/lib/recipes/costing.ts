@@ -305,7 +305,7 @@ export function money(n: number | null | undefined, maximumFractionDigits = 2): 
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    minimumFractionDigits: 2,
+    minimumFractionDigits: Math.min(2, maximumFractionDigits), // a minimum above the maximum throws
     maximumFractionDigits,
   }).format(n);
 }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
 import { PrismaClient } from "@prisma/client";
 import { launchBrowser, browserBaseUrl } from "../harness.mjs";
 
@@ -7,9 +8,9 @@ import { launchBrowser, browserBaseUrl } from "../harness.mjs";
 // saves, prints it, and puts it on the calendar. A stale tab can't overwrite; staff read only.
 const db = new PrismaClient(), base = browserBaseUrl(), browser = await launchBrowser(), errors = [];
 const stamp = Date.now(), title = `Proposal supper ${stamp}`;
-let proposalId, menu, eventId;
+let proposalId, menu, eventId, supper, supperProposalId; const items = [], recipes = [];
 async function login(role) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 });
   const page = await context.newPage(); page.setDefaultTimeout(15000); page.on("pageerror", error => errors.push(error.message));
   await page.goto(`${base}/login`); await page.getByLabel("Email").fill(`${role}@local.test`); await page.getByLabel("Password").fill("local-smoke-only");
   await page.getByRole("button", { name: "Sign in", exact: true }).click(); await page.waitForURL(`${base}/`);
@@ -32,6 +33,9 @@ try {
   await page.waitForURL(/\/proposals\/[^/]+$/);
   proposalId = new URL(page.url()).pathname.split("/").at(-1);
   const rail = page.locator('aside[aria-label="Proposal numbers"]');
+  await rail.getByText("Attach the menu.", { exact: true }).waitFor(); // opens on the chef's short proposal
+  const fullPack = p => p.getByRole("button", { name: "Full decision pack", exact: true }).click();
+  await fullPack(page);
   await rail.getByText("Set the target headcount.", { exact: true }).waitFor();
 
   await page.locator("#summary").getByLabel("Target paid guests").fill("40");
@@ -61,6 +65,7 @@ try {
   // A second tab saves first; the stale tab is refused, not silently overwritten.
   const other = await page.context().newPage();
   await other.goto(page.url());
+  await fullPack(other);
   await other.locator("#control").getByLabel("Department").fill("Culinary");
   await other.getByRole("button", { name: "Save", exact: true }).click();
   await other.getByText("Saved", { exact: true }).waitFor();
@@ -86,17 +91,69 @@ try {
   const event = await db.event.findUniqueOrThrow({ where: { id: eventId } });
   assert.deepEqual([event.name, event.guestCount, event.location, event.customMenuId, event.venueId], [title, 40, "Zimmerman", menu.id, station.id]);
 
+  // The chef's path: a ticketed Custom Menu becomes a proposal with its menu, guests, price and margins.
+  const dish = async (name, cost) => {
+    const item = await db.item.create({ data: { name: `${name} base ${stamp}`, unit: "each", unitCost: cost, priceUpdatedAt: new Date(), allergenReviewedAt: new Date(), category: "Dry goods" } }); items.push(item.id);
+    const r = await db.recipe.create({ data: { name: `${name} ${stamp}`, prodCode: `P${items.length}${String(stamp).slice(-6)}`, yieldQty: 1, yieldUnit: "each", items: { create: { itemId: item.id, quantity: 1, unit: "each" } } } }); recipes.push(r.id);
+    return { recipeId: r.id, menuTitle: name, portionQty: 1, portionUnit: "each" };
+  };
+  supper = await db.customMenu.create({ data: { name: `Supper club ${stamp}`, style: "TICKETED", guestCount: 60, date: new Date("2027-02-14"), venueId: station.id, items: { create: [
+    { ...await dish("Relish tray", 2), section: "For the table", sortOrder: 1 },
+    { ...await dish("Roast chicken", 5), section: "Entrees", role: "CHOICE", sortOrder: 2 }, { ...await dish("Filet", 14), section: "Entrees", role: "CHOICE", sortOrder: 3, menuDescription: "Red wine jus" },
+    { ...await dish("Torte", 2), section: "Desserts", role: "CHOICE", sortOrder: 4 }, { ...await dish("Sorbet", 1), section: "Desserts", role: "CHOICE", sortOrder: 5 },
+    { ...await dish("Oysters", 6), section: "Extras", role: "EXTRA", menuPrice: 24, expectedOrders: 10, sortOrder: 6 },
+  ] } } });
+  await page.goto(`${base}/custom-menus/${supper.id}`);
+  await page.getByRole("button", { name: "Propose this event", exact: true }).click();
+  await page.waitForURL(/\/proposals\/[^/]+$/);
+  supperProposalId = new URL(page.url()).pathname.split("/").at(-1);
+  const menuCard = page.locator("#brief-menu");
+  assert.equal(await menuCard.getByLabel("Guests").inputValue(), "60");
+  await menuCard.getByRole("button", { name: "Use $60", exact: true }).click(); // $18 costliest ticket at 30%
+  const filet = menuCard.getByRole("table", { name: "Entrees" }).getByRole("row").filter({ hasText: "Filet" });
+  assert.match(await filet.innerText(), /\$14\.00\s+\$18\.00\s+30\.0%\s+\$42\.00/);
+  await menuCard.getByText("$2,700", { exact: true }).waitFor(); // 60 × $42 + 10 oysters × $18
+  await page.locator("#brief-event").getByLabel("What it is").fill("A ticketed Valentine's dinner with a choice of entree and dessert.");
+  await page.locator("#brief-event").getByLabel("Proposed by").fill("Jeff, Chef");
+  await page.locator("#brief-night").getByLabel("Kitchen plan").fill("Two seatings of 30, plated from the main line.");
+  await rail.getByText("Ready to send", { exact: true }).waitFor();
+  await rail.getByText(/Beverage COGS \(Beverage Director\)/).waitFor();
+  await page.locator("#brief-costs tbody tr").nth(3).getByLabel("Amount").fill("250");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByText("Saved", { exact: true }).waitFor();
+  await fs.mkdir("/tmp/event-proposals-review", { recursive: true });
+  await page.screenshot({ path: "/tmp/event-proposals-review/chef-proposal.png", fullPage: true });
+  await page.getByRole("link", { name: "Print executive brief", exact: true }).click();
+  await page.waitForURL(/\/brief$/);
+  const moneyTable = page.getByRole("table", { name: "The money" });
+  assert.match(await moneyTable.getByRole("row").filter({ hasText: "Beverage COGS" }).innerText(), /To come · Beverage Director/);
+  assert.match(await moneyTable.locator("tfoot").innerText(), /Left before the costs still to come\s+\$2,450\.00/);
+  await page.getByText("This is not a final profit.", { exact: true }).waitFor();
+  await page.screenshot({ path: "/tmp/event-proposals-review/brief.png", fullPage: true });
+  await page.pdf({ path: "/tmp/event-proposals-review/brief.pdf", format: "Letter" });
+  await page.goto(`${base}/proposals/${supperProposalId}/packet`);
+  await page.getByRole("heading", { name: /Menu & margins/ }).waitFor();
+  assert.match(await page.getByRole("table", { name: "Costs" }).getByRole("row").filter({ hasText: "Beverage COGS" }).innerText(), /To come/);
+  await page.goto(`${base}/proposals`);
+  await page.getByText(/^Projected gross \$3,600 /).waitFor(); // the list renders once a proposal has revenue
+  await page.goto(`${base}/custom-menus/${supper.id}`);
+  await page.getByRole("button", { name: "Propose this event", exact: true }).click();
+  await page.waitForURL(`${base}/proposals/${supperProposalId}`); // opens the same one, no duplicate
+
   // Staff can read, not edit.
   const staff = await login("staff");
   await staff.goto(`${base}/proposals/${proposalId}`);
   await staff.getByRole("heading", { name: title }).waitFor();
   assert.equal(await staff.getByRole("button", { name: "Save", exact: true }).count(), 0);
+  await fullPack(staff);
   assert.ok(await staff.locator("#summary").getByLabel("Target paid guests").isDisabled());
   assert.deepEqual(errors, []);
-  console.log("Proposal: created, run of show with rooms, live totals with menu food cost, saved, stale tab refused, printed, put on the calendar; staff read-only.");
+  console.log("Proposal: created, run of show with rooms, live totals with menu food cost, saved, stale tab refused, printed, put on the calendar; a ticketed menu proposes itself and prints an executive brief with costs still to come; staff read-only.");
 } finally {
   if (proposalId) await db.eventProposal.deleteMany({ where: { id: proposalId } });
   if (eventId) await db.event.deleteMany({ where: { id: eventId } });
+  if (supper) { await db.eventProposal.deleteMany({ where: { customMenuId: supper.id } }); await db.customMenu.deleteMany({ where: { id: supper.id } }); }
+  await db.recipe.deleteMany({ where: { id: { in: recipes } } }); await db.item.deleteMany({ where: { id: { in: items } } });
   if (menu) await db.customMenu.deleteMany({ where: { id: menu.id } });
   await browser.close();
   await db.$disconnect();
