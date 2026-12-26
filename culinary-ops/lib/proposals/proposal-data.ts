@@ -19,7 +19,7 @@ export async function menuFoodFor(customMenuId: string | null): Promise<(MenuFoo
   const { menu, recipes } = await loadCustomMenu(customMenuId);
   if (!menu) return null;
   const plan = buildCustomMenuPlan(menu, menu.items, recipes);
-  return { id: menu.id, name: menu.name, guestCount: menu.guestCount, costPerGuest: plan.costPerGuest, complete: plan.costComplete };
+  return { id: menu.id, name: menu.name, guestCount: menu.guestCount, costPerGuest: plan.costPerGuest, complete: plan.ticket ? plan.ticket.complete : plan.costComplete };
 }
 
 // Food cost per guest for many menus at once (the menu picker): one recipe-catalog load, not one per menu.
@@ -32,7 +32,7 @@ export async function menuFoods(ids: string[]): Promise<Record<string, MenuFood>
   const out: Record<string, MenuFood> = {};
   for (const menu of menus) {
     const plan = buildCustomMenuPlan(menu, menu.items, recipes);
-    out[menu.id] = { name: menu.name, costPerGuest: plan.costPerGuest, complete: plan.costComplete };
+    out[menu.id] = { name: menu.name, costPerGuest: plan.costPerGuest, complete: plan.ticket ? plan.ticket.complete : plan.costComplete };
   }
   return out;
 }

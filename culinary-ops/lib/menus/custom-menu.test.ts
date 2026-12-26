@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { allergenText, buildCustomMenuPlan, describeQuantity, formatMenuDate, lineQuantity, rawItemUnits, type CustomMenuLine, type CustomMenuRecipe } from "./custom-menu";
+import { allergenText, buildCustomMenuPlan, describeQuantity, formatMenuDate, lineQuantity, menuSections, rawItemUnits, type CustomMenuLine, type CustomMenuRecipe } from "./custom-menu";
 
 const now = new Date("2026-11-25T12:00:00Z");
 const close = (actual: number | null, expected: number) => assert.ok(actual != null && Math.abs(actual - expected) < 1e-9, `${actual} ≠ ${expected}`);
@@ -216,4 +216,71 @@ test("per-guest menus also show the cost of one plate", () => {
   ], f.recipes, now);
   assert.equal(plan.rows[0].issue, "no-guests");
   close(plan.rows[0].portionCost, 4.025);
+});
+
+// Included sauce $1; entrees $4.025 (8 oz brisket) and $8.05 (16 oz); desserts $0.50 and $0.25.
+function supperClub(overrides: { guests?: number; price?: number | null; target?: number; lines?: CustomMenuLine[]; picks?: [number, number, number, number] } = {}) {
+  const f = fixture(), [small, big, cake, tart] = overrides.picks ?? [];
+  return buildCustomMenuPlan({ style: "TICKETED", guestCount: overrides.guests ?? 0, pricePerGuest: overrides.price ?? null, targetFcp: overrides.target ?? 25 }, [
+    line("relish", f.sauce.id, { section: "Relish", portionQty: 16, portionUnit: "fl oz" }),
+    line("small", f.brisket.id, { role: "CHOICE", portionQty: 8, portionUnit: "oz", sortOrder: 1, expectedOrders: small ?? null }),
+    line("big", f.brisket.id, { role: "CHOICE", portionQty: 16, portionUnit: "oz", sortOrder: 2, expectedOrders: big ?? null }),
+    line("cake", f.sauce.id, { section: "Dessert", role: "CHOICE", portionQty: 8, portionUnit: "fl oz", sortOrder: 3, expectedOrders: cake ?? null }),
+    line("tart", f.sauce.id, { section: "Dessert", role: "CHOICE", portionQty: 4, portionUnit: "fl oz", sortOrder: 4, expectedOrders: tart ?? null }),
+    ...(overrides.lines ?? []),
+  ], f.recipes, now);
+}
+
+test("ticketed: the ticket is priced on the costliest pick in every course, before any guest count or picks", () => {
+  const plan = supperClub(), ticket = plan.ticket!;
+  assert.equal(plan.issueCount, 0);
+  close(ticket.includedCost, 1);
+  close(ticket.highCost, 1 + 8.05 + 0.5);
+  close(ticket.lowCost, 1 + 4.025 + 0.25);
+  close(ticket.priceAtTarget, 9.55 / 0.25); // $38.20
+  assert.equal(ticket.suggestedPrice, 39, "rounds up, never under target");
+  assert.equal(ticket.complete, true);
+  assert.deepEqual(ticket.groups.map((group) => group.section), ["Mains", "Dessert"]);
+  close(ticket.groups[0].choices[0].ticketCost, 1 + 4.025 + 0.5); // small entree with the costliest dessert
+  close(ticket.groups[1].choices[1].ticketCost, 1 + 8.05 + 0.25); // cheap dessert with the costliest entree
+  assert.equal(plan.costPerGuest, ticket.highCost, "event proposals budget on the costliest ticket");
+  assert.equal(ticket.mixCost, null); assert.equal(ticket.highFcp, null);
+});
+
+test("ticketed: picks set prep amounts and the expected food cost, only once they add up to the guests", () => {
+  const plan = supperClub({ guests: 10, price: 40, picks: [6, 4, 5, 5] }), ticket = plan.ticket!;
+  assert.equal(ticket.picksMatch, true);
+  close(ticket.mixCost, 1 + (6 * 4.025 + 4 * 8.05) / 10 + (5 * 0.5 + 5 * 0.25) / 10);
+  close(plan.totalCost, ticket.mixCost! * 10);
+  close(plan.rows.find((row) => row.id === "big")!.qty, 64);
+  close(ticket.highFcp, (9.55 / 40) * 100); close(ticket.ticketSales, 400);
+  const short = supperClub({ guests: 10, price: 40, picks: [6, 3, 5, 5] });
+  assert.equal(short.ticket!.picksMatch, false); assert.equal(short.ticket!.mixFcp, null);
+});
+
+test("ticketed: prepaid extras carry their own price and never move the ticket price", () => {
+  const f = fixture();
+  const plan = supperClub({ guests: 10, price: 40, lines: [line("extra", f.sauce.id, { section: "Extras", role: "EXTRA", portionQty: 16, portionUnit: "fl oz", menuPrice: 5, expectedOrders: 3, sortOrder: 9 })] });
+  close(plan.ticket!.highCost, 9.55);
+  const [extra] = plan.ticket!.extras;
+  close(extra.fcp, 20); close(plan.ticket!.extrasSales, 15); close(plan.ticket!.extrasCost, 3);
+  assert.deepEqual(menuSections(plan).map((section) => section.name), ["Relish", "Mains · choose one", "Dessert · choose one", "Prepaid extras"]);
+});
+
+test("ticketed: a dish that can't be costed holds back the ticket price; a shared fixed total needs the guest count", () => {
+  const f = fixture();
+  const noPortion = supperClub({ lines: [line("mystery", f.brisket.id, { role: "CHOICE", sortOrder: 9 })] });
+  assert.equal(noPortion.ticket!.suggestedPrice, null, "it could be the costliest entree");
+  assert.deepEqual(noPortion.ticket!.uncosted, ["Brisket"]);
+  const trays = [line("trays", f.sauce.id, { section: "Relish", totalQty: 2, totalUnit: "gallon", sortOrder: 9 })];
+  assert.equal(supperClub({ lines: trays }).ticket!.highCost, null);
+  close(supperClub({ guests: 32, lines: trays }).ticket!.highCost, 9.55 + 0.5);
+});
+
+test("ticketed: an unpriced ingredient in an unpicked entree still marks the ticket an estimate and names the gap", () => {
+  const f = fixture();
+  const lobster: CustomMenuRecipe = { id: "Lobster", name: "Lobster", yieldQty: 1, yieldUnit: "each", components: [], items: [{ quantity: 1, unit: "each", item: { id: "Tail", name: "Tail", category: "Fish", unitCost: 0, unit: "each", priceUpdatedAt: now } }] };
+  const plan = buildCustomMenuPlan({ style: "TICKETED", guestCount: 0, pricePerGuest: 50, targetFcp: 30 }, [line("lobster", lobster.id, { role: "CHOICE", portionQty: 1, portionUnit: "each" })], [...f.recipes, lobster], now);
+  assert.equal(plan.ticket!.complete, false);
+  assert.deepEqual(plan.priceGaps.unpriced, ["Tail"]);
 });

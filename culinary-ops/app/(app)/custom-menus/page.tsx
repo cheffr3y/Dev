@@ -18,7 +18,7 @@ export default async function CustomMenusPage() {
   const recipes = menus.some((menu) => menu.items.length) ? await prisma.recipe.findMany({ select: customMenuRecipeSelect }) : [];
 
   return <div>
-    <PageHeader title="Custom Menus" subtitle="One-off menus: an à la carte limited menu, a pop-up, a banquet or a tasting. Cost every plate, set prices, then print a packet with recipes, allergens and descriptions." />
+    <PageHeader title="Custom Menus" subtitle="One-off menus: an à la carte limited menu, a ticketed dinner, a pop-up, a banquet or a tasting. Cost every plate, set prices, then print a packet with recipes, allergens and descriptions." />
     {canEdit && <details className="mb-8" open={menus.length === 0}>
       <summary className="cursor-pointer font-medium text-gold">+ New custom menu</summary>
       <Card className="mt-3 p-5"><CustomMenuForm venues={venues} defaultVenueId={user.homeVenueId} /></Card>
@@ -41,6 +41,8 @@ export default async function CustomMenusPage() {
             <p className="mt-3 font-mono text-xs text-zinc-600">
               {plan.aLaCarte
                 ? <>À la carte · {plan.pricedDishes} of {plan.rows.length} priced{plan.averageFcp != null && ` · avg food cost ${pct(plan.averageFcp)}`}{plan.overTargetDishes > 0 && ` · ${plan.overTargetDishes} over target`}</>
+                : plan.ticket
+                ? <>Ticketed · {menu.guestCount} guests · up to {money(plan.ticket.highCost)} food cost per ticket{plan.ticket.suggestedPrice != null && ` · charge at least $${plan.ticket.suggestedPrice}${plan.ticket.complete ? "" : " (estimate)"}`}{menu.pricePerGuest ? ` · priced ${money(menu.pricePerGuest)}` : ""}</>
                 : <>{menu.guestCount} guests · Food cost {money(plan.totalCost)}{plan.costPerGuest != null && ` · ${money(plan.costPerGuest)} per guest`}{plan.fcp != null && ` · ${pct(plan.fcp)} of price`}</>}
             </p>
             {plan.issueCount > 0 && <p className="mt-2 text-xs text-watch-800">{plan.issueCount} {plan.issueCount === 1 ? "dish needs" : "dishes need"} attention</p>}

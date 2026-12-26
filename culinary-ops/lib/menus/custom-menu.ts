@@ -4,8 +4,11 @@
 //   • à la carte — every dish is costed per plate (one portion) and priced on
 //     its own, giving food cost %, margin and the price that hits the target.
 //     A forecast of plates sold (optional) sets prep and pull-list amounts;
-//   • per guest  — a banquet or prix fixe, costed as guests × portion and
-//     priced per guest.
+//   • per guest  — a banquet, costed as guests × portion and priced per guest;
+//   • ticketed   — one ticket price. Each dish is included for everyone, a
+//     choice (the guest picks one per section) or a prepaid extra sold on top.
+//     The ticket is priced on its costliest combination: included dishes plus
+//     the most expensive option in every choice section.
 //
 // Each line links to a saved recipe (a dish or a sub-recipe served on its own,
 // such as a sauce) or to a purchased raw ingredient (buns, chips, pickles).
@@ -33,14 +36,37 @@ import type { ShoppingList } from "../purchasing/shopping";
 export const CUSTOM_MENU_STATUSES = ["DRAFT", "CONFIRMED", "COMPLETE", "ARCHIVED"] as const;
 export type CustomMenuStatus = (typeof CUSTOM_MENU_STATUSES)[number];
 
-export const CUSTOM_MENU_STYLES = ["A_LA_CARTE", "PER_GUEST"] as const;
+export const CUSTOM_MENU_STYLES = ["A_LA_CARTE", "PER_GUEST", "TICKETED"] as const;
 export type CustomMenuStyle = (typeof CUSTOM_MENU_STYLES)[number];
 export const STYLE_TEXT: Record<CustomMenuStyle, { label: string; detail: string }> = {
   A_LA_CARTE: { label: "À la carte", detail: "Each dish has its own price. Shows plate cost, food cost % and margin per dish." },
-  PER_GUEST: { label: "Per guest (banquet / prix fixe)", detail: "One price per guest. Costs every dish as guests × portion." },
+  PER_GUEST: { label: "Per guest (banquet)", detail: "One price per guest. Everyone gets every dish: guests × portion." },
+  TICKETED: { label: "Ticketed dinner", detail: "One ticket price: included courses, a choice of entree or dessert, and prepaid extras sold on top." },
 };
 export function isALaCarte(menu: { style?: string | null }) {
   return menu.style === "A_LA_CARTE";
+}
+
+export function menuStyle(style: string | null | undefined): CustomMenuStyle {
+  return CUSTOM_MENU_STYLES.find((known) => known === style) ?? "PER_GUEST";
+}
+
+export const DISH_ROLES = ["INCLUDED", "CHOICE", "EXTRA"] as const;
+export type DishRole = (typeof DISH_ROLES)[number];
+export const ROLE_TEXT: Record<DishRole, { label: string; detail: string }> = {
+  INCLUDED: { label: "Included", detail: "Every guest gets it." },
+  CHOICE: { label: "Guest picks one", detail: "One pick per guest from all the choices in the same section." },
+  EXTRA: { label: "Prepaid extra", detail: "Sold on top of the ticket at its own price." },
+};
+export function dishRole(role: string | null | undefined): DishRole {
+  return DISH_ROLES.find((known) => known === role) ?? "INCLUDED";
+}
+
+// Whether a line's amount follows its own order count rather than the guest
+// count: every à la carte dish, and a ticketed dinner's choices and extras.
+export function countsOrders(style: string | null | undefined, role: string | null | undefined): boolean {
+  const menu = menuStyle(style);
+  return menu === "A_LA_CARTE" || (menu === "TICKETED" && dishRole(role) !== "INCLUDED");
 }
 
 export const CUSTOM_MENU_SECTIONS = ["Passed", "Starters", "Mains", "Sides", "Sauces & Condiments", "Bread", "Dessert", "Beverages"];
@@ -69,6 +95,7 @@ export type CustomMenuLine = {
   itemId?: string | null;
   item?: CustomMenuRawItem | null;
   section: string;
+  role?: string | null; // DishRole; ticketed dinners only
   menuTitle: string | null;
   menuDescription: string | null;
   portionQty: number | null;
@@ -118,6 +145,35 @@ export type CustomMenuRow = CustomMenuLine & {
 
 export type CustomMenuSection = { name: string; rows: CustomMenuRow[] };
 
+export type TicketChoice = {
+  row: CustomMenuRow;
+  ticketCost: number | null; // the ticket when a guest picks this: included + this + the costliest option in every other choice section
+  priceAtTarget: number | null;
+  fcp: number | null; // at the ticket price
+  margin: number | null; // ticket price − ticketCost
+};
+export type TicketGroup = { section: string; choices: TicketChoice[]; picked: number };
+export type TicketPlan = {
+  included: Array<{ row: CustomMenuRow; perTicket: number | null }>;
+  includedCost: number | null;
+  groups: TicketGroup[];
+  extras: CustomMenuRow[];
+  uncosted: string[]; // dishes that stop the ticket from being costed
+  complete: boolean; // every ticket dish is fully costed (extras aside)
+  highCost: number | null; // the costliest combination a guest can pick
+  lowCost: number | null;
+  priceAtTarget: number | null; // highCost ÷ target food cost
+  suggestedPrice: number | null; // the same, rounded up to a whole dollar
+  highFcp: number | null; // food cost % of the ticket price, costliest combination
+  lowFcp: number | null;
+  picksMatch: boolean; // every choice section's picks add up to the guest count
+  mixCost: number | null; // average ticket cost at the entered picks
+  mixFcp: number | null;
+  ticketSales: number | null;
+  extrasCost: number;
+  extrasSales: number | null; // null while a sold extra has no price
+};
+
 export type CustomMenuPlan = {
   rows: CustomMenuRow[];
   sections: CustomMenuSection[];
@@ -133,6 +189,7 @@ export type CustomMenuPlan = {
   completeDishes: number; // dishes whose cost is complete, not just calculable
   costComplete: boolean;
   aLaCarte: boolean;
+  ticket: TicketPlan | null; // ticketed dinners only
   // À la carte: plain average of each priced dish's food cost %, and how many
   // priced dishes are over the target.
   pricedDishes: number;
@@ -159,10 +216,10 @@ export function rawItemUnits(item: IngredientMeasure & { unit: string }, candida
   return [...new Set([item.unit, item.eachLabel || "", ...candidates])].filter((unit) => unit && recipePurchaseQuantity(1, unit, item) != null);
 }
 
-// The amount a line asks for, before checking it against the recipe. À la
-// carte: forecast plates × portion (zero until a forecast is entered).
-export function lineQuantity(line: Pick<CustomMenuLine, "portionQty" | "portionUnit" | "totalQty" | "totalUnit" | "expectedOrders">, guestCount: number, fallbackUnit: string, aLaCarte = false) {
-  if (aLaCarte) {
+// The amount a line asks for, before checking it against the recipe. Lines that
+// follow orders (see countsOrders): orders × portion, zero until entered.
+export function lineQuantity(line: Pick<CustomMenuLine, "portionQty" | "portionUnit" | "totalQty" | "totalUnit" | "expectedOrders">, guestCount: number, fallbackUnit: string, byOrders = false) {
+  if (byOrders) {
     const orders = Math.max(0, line.expectedOrders ?? 0);
     return { mode: "orders" as const, qty: orders * Math.max(0, line.portionQty ?? 0), unit: line.portionUnit || fallbackUnit };
   }
@@ -186,6 +243,7 @@ export function buildCustomMenuPlan(
   const byId = new Map(recipes.map((recipe) => [recipe.id, recipe]));
   const guests = Math.max(0, menu.guestCount);
   const aLaCarte = isALaCarte(menu);
+  const ticketed = menuStyle(menu.style) === "TICKETED";
 
   // Two costings share one catalog: the amounts to produce (totals, recipes,
   // pull list) and one portion of each dish (plate cost, food cost %).
@@ -195,16 +253,17 @@ export function buildCustomMenuPlan(
   const portionOf = (line: CustomMenuLine) => (line.portionQty != null && line.portionQty > 0 ? line.portionQty : 0);
   const rows: CustomMenuRow[] = sortLines(lines).map((line, index) => {
     const portion = portionOf(line);
-    const perPlate = { portionCost: null, portionCostComplete: false, price: null, priceSource: null, recipePrice: null, fcp: null, margin: null, priceAtTarget: null, orders: aLaCarte ? line.expectedOrders ?? null : null } as const;
+    const byOrders = countsOrders(menu.style, line.role);
+    const perPlate = { portionCost: null, portionCostComplete: false, price: null, priceSource: null, recipePrice: null, fcp: null, margin: null, priceAtTarget: null, orders: byOrders ? line.expectedOrders ?? null : null } as const;
     if (line.recipeId == null) {
       // Raw ingredient: cost it as a virtual recipe that yields 1 of the unit.
       const item = line.item ?? null;
-      const { mode, qty, unit } = lineQuantity(line, guests, item?.unit ?? "", aLaCarte);
+      const { mode, qty, unit } = lineQuantity(line, guests, item?.unit ?? "", byOrders);
       let issue: LineIssue | null = null;
       if (!item) issue = "missing-item";
-      else if (aLaCarte && portion <= 0) issue = "no-portion";
+      else if (byOrders && portion <= 0) issue = "no-portion";
       else if (mode === "per-guest" && portion <= 0) issue = "no-quantity";
-      else if (mode === "per-guest" && guests <= 0) issue = "no-guests";
+      else if (mode === "per-guest" && guests <= 0 && !ticketed) issue = "no-guests";
       else if (recipePurchaseQuantity(1, unit, item) == null) issue = "no-price-unit";
       if (!issue && item) {
         const id = `${RAW_PREFIX}${line.id}`;
@@ -230,13 +289,13 @@ export function buildCustomMenuPlan(
     const recipe = byId.get(line.recipeId);
     const yieldUnit = recipe?.yieldUnit ?? "";
     const yieldQty = recipe?.yieldQty ?? 0;
-    const { mode, qty, unit } = lineQuantity(line, guests, yieldUnit, aLaCarte);
+    const { mode, qty, unit } = lineQuantity(line, guests, yieldUnit, byOrders);
     let issue: LineIssue | null = null;
     if (!recipe) issue = "missing-recipe";
     else if (yieldQty <= 0) issue = "no-yield";
-    else if (aLaCarte && portion <= 0) issue = "no-portion";
+    else if (byOrders && portion <= 0) issue = "no-portion";
     else if (mode === "per-guest" && portion <= 0) issue = "no-quantity";
-    else if (mode === "per-guest" && guests <= 0) issue = "no-guests";
+    else if (mode === "per-guest" && guests <= 0 && !ticketed) issue = "no-guests";
     else if (convertQty(1, unit, yieldUnit) == null) issue = "unit-mismatch";
 
     const batches = issue || qty <= 0 ? 0 : componentBatchFactor(qty, unit, yieldQty, yieldUnit).batches;
@@ -275,7 +334,7 @@ export function buildCustomMenuPlan(
     const cost = plan.lineCosts[i].cost;
     rows[c.index].cost = cost;
     rows[c.index].costComplete = plan.lineCosts[i].complete;
-    rows[c.index].costPerGuest = !aLaCarte && guests > 0 ? cost / guests : null;
+    rows[c.index].costPerGuest = rows[c.index].mode !== "orders" && guests > 0 ? cost / guests : null;
   });
   const portions = buildBanquetPlan(portionCostable.map((c) => c.line), allRecipes);
   portionCostable.forEach((c, i) => {
@@ -284,15 +343,17 @@ export function buildCustomMenuPlan(
   });
   const target = menu.targetFcp > 0 ? menu.targetFcp / 100 : null;
   for (const row of rows) {
-    if (row.menuPrice != null && row.menuPrice > 0) { row.price = row.menuPrice; row.priceSource = "menu"; }
+    // Included dishes and choices are covered by the ticket; only extras have a price.
+    if (ticketed && dishRole(row.role) !== "EXTRA") { row.price = null; row.priceSource = null; }
+    else if (row.menuPrice != null && row.menuPrice > 0) { row.price = row.menuPrice; row.priceSource = "menu"; }
     if (row.portionCost == null) continue;
     if (row.price != null && row.price > 0) {
       row.fcp = (row.portionCost / row.price) * 100;
       row.margin = row.price - row.portionCost;
     }
     if (target) row.priceAtTarget = row.portionCost / target;
-    // À la carte, a dish without a forecast is complete once its plate is.
-    if (aLaCarte && !row.issue && row.qty <= 0) row.costComplete = row.portionCostComplete;
+    // A dish with nothing to make yet is complete once its plate is.
+    if (!row.issue && row.qty <= 0) row.costComplete = row.portionCostComplete;
   }
 
   const sections: CustomMenuSection[] = [];
@@ -310,10 +371,14 @@ export function buildCustomMenuPlan(
   const forecast = rows.filter((row) => row.cost != null && row.orders != null && row.orders > 0);
   const revenue = aLaCarte
     ? (forecast.length > 0 && forecast.every((row) => row.price != null && row.price > 0) ? forecast.reduce((sum, row) => sum + row.orders! * row.price!, 0) : null)
+    : ticketed ? null // see ticket.ticketSales and ticket.extrasSales
     : menu.pricePerGuest != null && menu.pricePerGuest > 0 && guests > 0 ? menu.pricePerGuest * guests : null;
-  const fcp = revenue && allComplete ? (totalCost / revenue) * 100 : null;
+  const fcp = revenue && allComplete && !ticketed ? (totalCost / revenue) * 100 : null;
   const priced = rows.filter((row) => row.fcp != null);
+  const ticket = ticketed ? buildTicketPlan(menu, rows) : null;
   const costedIds = [...new Set(costable.map((c) => c.line.recipeId))];
+  // A ticket is priced before any picks come in, so its price gaps cover every portion.
+  const gapIds = ticketed ? [...new Set([...costedIds, ...portionCostable.map((c) => c.line.recipeId)])] : costedIds;
   const costedRecipeIds = costedIds.filter((id) => !id.startsWith(RAW_PREFIX));
 
   const nameByItemId = new Map<string, string>();
@@ -324,7 +389,7 @@ export function buildCustomMenuPlan(
       items: recipe.items.map(({ item }) => ({ itemId: item.id, unitCost: item.unitCost, priceUpdatedAt: item.priceUpdatedAt, allergenReviewedAt: item.allergenReviewedAt })),
       components: recipe.components,
     })),
-    costedIds,
+    gapIds,
     nameByItemId,
     now,
   );
@@ -333,10 +398,11 @@ export function buildCustomMenuPlan(
     rows,
     sections,
     totalCost,
-    costPerGuest: !aLaCarte && guests > 0 ? totalCost / guests : null,
+    // One ticket costs its costliest combination; prepaid extras pay for themselves.
+    costPerGuest: ticket ? ticket.highCost : !aLaCarte && guests > 0 ? totalCost / guests : null,
     revenue,
     fcp,
-    overTarget: fcp != null && fcp > menu.targetFcp,
+    overTarget: ticket ? ticket.highFcp != null && ticket.highFcp > menu.targetFcp : fcp != null && fcp > menu.targetFcp,
     costedRecipeIds,
     shoppingList: plan.shoppingList,
     priceGaps,
@@ -344,10 +410,86 @@ export function buildCustomMenuPlan(
     completeDishes: rows.filter((row) => row.costComplete).length,
     costComplete: allComplete,
     aLaCarte,
+    ticket,
     pricedDishes: priced.length,
     averageFcp: priced.length ? priced.reduce((sum, row) => sum + row.fcp!, 0) / priced.length : null,
     overTargetDishes: priced.filter((row) => row.fcp! > menu.targetFcp).length,
   };
+}
+
+// The ticket price question: what does one guest cost, and what must a ticket
+// sell for? Nothing is guessed: a dish that can't be costed leaves the ticket
+// cost blank, since it could be the most expensive one.
+function buildTicketPlan(menu: CustomMenuHeader, rows: CustomMenuRow[]): TicketPlan {
+  const guests = Math.max(0, menu.guestCount);
+  const target = menu.targetFcp > 0 ? menu.targetFcp / 100 : null;
+  const price = menu.pricePerGuest != null && menu.pricePerGuest > 0 ? menu.pricePerGuest : null;
+  const sum = (values: Array<number | null>) => values.reduce<number | null>((total, value) => (total == null || value == null ? null : total + value), 0);
+  const percent = (cost: number | null) => (cost != null && price ? (cost / price) * 100 : null);
+
+  const included = rows.filter((row) => dishRole(row.role) === "INCLUDED")
+    .map((row) => ({ row, perTicket: row.issue ? null : row.mode === "fixed" ? row.costPerGuest : row.portionCost }));
+  const includedCost = sum(included.map((dish) => dish.perTicket));
+  const bySection = new Map<string, CustomMenuRow[]>();
+  for (const row of rows) if (dishRole(row.role) === "CHOICE") {
+    const name = row.section.trim() || "Main";
+    bySection.set(name, [...(bySection.get(name) ?? []), row]);
+  }
+  const costOf = (row: CustomMenuRow) => (row.issue ? null : row.portionCost);
+  const range = [...bySection].map(([section, dishes]) => {
+    const costs = dishes.map(costOf), known = costs.every((cost) => cost != null);
+    return { section, dishes, high: known ? Math.max(...(costs as number[])) : null, low: known ? Math.min(...(costs as number[])) : null };
+  });
+  const groups: TicketGroup[] = range.map(({ section, dishes }) => {
+    const rest = sum([includedCost, ...range.filter((other) => other.section !== section).map((other) => other.high)]);
+    return {
+      section,
+      picked: dishes.reduce((total, row) => total + Math.max(0, row.orders ?? 0), 0),
+      choices: dishes.map((row) => {
+        const ticketCost = sum([rest, costOf(row)]);
+        return { row, ticketCost, priceAtTarget: ticketCost != null && target ? ticketCost / target : null, fcp: percent(ticketCost), margin: ticketCost != null && price ? price - ticketCost : null };
+      }),
+    };
+  });
+
+  const ticketDishes = rows.filter((row) => dishRole(row.role) !== "EXTRA");
+  const highCost = ticketDishes.length ? sum([includedCost, ...range.map((group) => group.high)]) : null;
+  const lowCost = ticketDishes.length ? sum([includedCost, ...range.map((group) => group.low)]) : null;
+  const priceAtTarget = highCost != null && highCost > 0 && target ? highCost / target : null;
+  const picksMatch = guests > 0 && groups.every((group) => Math.abs(group.picked - guests) < 1e-9);
+  const mixCost = picksMatch && highCost != null
+    ? sum([includedCost, ...groups.map((group) => group.choices.reduce((total, { row }) => total + (row.portionCost ?? 0) * (row.orders ?? 0), 0) / guests)])
+    : null;
+  const extras = rows.filter((row) => dishRole(row.role) === "EXTRA");
+  const sold = extras.filter((row) => (row.orders ?? 0) > 0);
+  return {
+    included, includedCost, groups, extras,
+    uncosted: [...included.filter((dish) => dish.perTicket == null).map((dish) => dish.row), ...range.flatMap((group) => group.dishes.filter((row) => costOf(row) == null))].map((row) => row.title),
+    complete: ticketDishes.length > 0 && highCost != null && ticketDishes.every((row) => row.costComplete),
+    highCost, lowCost, priceAtTarget,
+    // Whole cents first, so 60.000000001 stays $60 rather than rounding up to $61.
+    suggestedPrice: priceAtTarget != null ? Math.ceil(Math.round(priceAtTarget * 100) / 100) : null,
+    highFcp: percent(highCost), lowFcp: percent(lowCost),
+    picksMatch, mixCost, mixFcp: percent(mixCost),
+    ticketSales: price && guests > 0 ? price * guests : null,
+    extrasCost: sold.reduce((total, row) => total + (row.cost ?? 0), 0),
+    extrasSales: sold.every((row) => row.price != null) ? sold.reduce((total, row) => total + row.price! * row.orders!, 0) : null,
+  };
+}
+
+// How a menu reads to a guest. A ticketed dinner says what is a choice and
+// collects the prepaid extras at the end; other menus print their sections.
+export function menuSections(plan: CustomMenuPlan): CustomMenuSection[] {
+  if (!plan.ticket) return plan.sections;
+  const isExtra = (row: CustomMenuRow) => dishRole(row.role) === "EXTRA";
+  const out: CustomMenuSection[] = [];
+  for (const section of plan.sections) for (const role of ["INCLUDED", "CHOICE"] as const) {
+    const rows = section.rows.filter((row) => dishRole(row.role) === role);
+    if (rows.length) out.push({ name: role === "CHOICE" ? `${section.name} · choose one` : section.name, rows });
+  }
+  const extras = plan.rows.filter(isExtra);
+  if (extras.length) out.push({ name: "Prepaid extras", rows: extras });
+  return out;
 }
 
 // Recorded allergen keys for a line: a raw ingredient's own tags, or a

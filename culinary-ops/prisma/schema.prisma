@@ -386,8 +386,9 @@ model CustomMenu {
   serviceTime   String? // free text, e.g. "5:30 pm buffet"
   venueId       String?
   venue         Venue?           @relation(fields: [venueId], references: [id], onDelete: SetNull)
-  // A_LA_CARTE: each dish is priced and costed per plate; PER_GUEST: banquet
-  // or prix fixe, costed as guests x portion and priced per guest.
+  // A_LA_CARTE: each dish is priced and costed per plate; PER_GUEST: banquet,
+  // costed as guests x portion; TICKETED: one ticket price covering included
+  // dishes plus one pick per choice section, with prepaid extras on top.
   style         String           @default("PER_GUEST")
   guestCount    Int              @default(0)
   pricePerGuest Float? // optional charge per guest; null = cost-only menu
@@ -413,14 +414,15 @@ model CustomMenuItem {
   itemId          String?
   item            Item?      @relation(fields: [itemId], references: [id], onDelete: Restrict)
   section         String     @default("Main")
+  role            String     @default("INCLUDED") // ticketed dinners only: INCLUDED, CHOICE (one per section) or EXTRA
   menuTitle       String?
   menuDescription String?
   portionQty      Float? // per guest, in portionUnit
   portionUnit     String?
   totalQty        Float? // fixed total; when set it replaces guests x portion
   totalUnit       String?
-  menuPrice       Float? // a la carte: sell price for one portion; null = not priced yet
-  expectedOrders  Float? // a la carte: forecast plates sold; sets prep and pull-list amounts
+  menuPrice       Float? // a la carte dish or ticketed extra: sell price for one portion; null = not priced yet
+  expectedOrders  Float? // a la carte forecast, or ticketed picks / extras sold; sets prep and pull-list amounts
   sortOrder       Int        @default(0)
   createdAt       DateTime   @default(now())
 

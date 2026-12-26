@@ -5,7 +5,7 @@ import { PrintController } from "@/components/PrintController";
 import { RecipeBuildCard, SharedBuildCard, buildRecipeTree, consolidateSharedSubBuilds, type RecipeTreeNode } from "@/components/RecipeBuild";
 import { RecipePrintSettings } from "@/components/RecipeDossier";
 import { requireUser } from "@/lib/auth/session";
-import { allergenText, buildCustomMenuPlan, describeQuantity, formatMenuDate, ISSUE_TEXT, rowAllergenKeys, rowDiet, type CustomMenuRow } from "@/lib/menus/custom-menu";
+import { allergenText, buildCustomMenuPlan, describeQuantity, formatMenuDate, ISSUE_TEXT, menuSections, rowAllergenKeys, rowDiet, type CustomMenuRow } from "@/lib/menus/custom-menu";
 import { dietLabel } from "@/lib/recipes/diet";
 import { loadCustomMenu } from "@/lib/menus/custom-menu-data";
 import { ALLERGENS, MAJOR_ALLERGENS } from "@/lib/recipes/allergens";
@@ -14,6 +14,7 @@ import { unitLabel } from "@/lib/recipes/units";
 import { NO_STATION } from "@/lib/print/chef-copy";
 import { ChefCopySheets } from "@/components/ChefCopy";
 import { ShallotDivider, Wordmark } from "@/components/Brand";
+import { TicketTables, ticketMetrics } from "../../TicketTables";
 import styles from "./packet.module.css";
 
 // Two copies of one packet:
@@ -73,9 +74,9 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
         </div>
       </div>
       {(() => {
-        const unforecast = plan.aLaCarte ? plan.rows.filter((row) => !row.issue && !(row.orders && row.orders > 0)) : [];
+        const unforecast = plan.rows.filter((row) => row.mode === "orders" && !row.issue && !(row.orders && row.orders > 0));
         return unforecast.length > 0 && <p className="no-print mb-4 border-l-2 border-watch-600 bg-watch-50 px-3 py-2 text-sm text-watch-950">
-          No expected orders for {unforecast.map((row) => row.title).join(", ")}, so {unforecast.length === 1 ? "it is" : "they are"} costed per plate but left out of the scaled recipes and pull list. Add expected orders on the menu to include {unforecast.length === 1 ? "it" : "them"}.
+          No {plan.ticket ? "picks or sales" : "expected orders"} entered for {unforecast.map((row) => row.title).join(", ")}, so {unforecast.length === 1 ? "it is" : "they are"} costed per plate but left out of the scaled recipes and pull list. Add {plan.ticket ? "the counts" : "expected orders"} on the menu to include {unforecast.length === 1 ? "it" : "them"}.
         </p>;
       })()}
       {plan.issueCount > 0 && <p className="no-print mb-4 border-l-2 border-watch-600 bg-watch-50 px-3 py-2 text-sm text-watch-950">
@@ -105,7 +106,7 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
         </header>
         <div className="mx-auto mt-6 max-w-xl text-center">
           {plan.sections.length === 0 && <p className="text-sm text-zinc-600">No dishes on this menu yet.</p>}
-          {plan.sections.map((section, index) => <div key={section.name} className="mb-6 break-inside-avoid">
+          {menuSections(plan).map((section, index) => <div key={section.name} className="mb-6 break-inside-avoid">
             {index > 0 && <ShallotDivider className="mx-auto mb-5 max-w-48" />}
             <h2 className="mb-2 font-mono text-xs uppercase tracking-[0.2em] text-zinc-600">{section.name}</h2>
             {section.rows.map((row) => <div key={row.id} className="mb-3">
@@ -119,7 +120,7 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
         <p className="mt-8 text-center text-sm text-[#4B1F3B]"><Wordmark /></p>
       </section>
 
-      {/* 2 · Costing (full packet only): per plate for à la carte, per guest otherwise */}
+      {/* 2 · Costing (full packet only): per plate for à la carte, per ticket for a ticketed dinner, per guest otherwise */}
       {!kitchen && plan.aLaCarte && <section className={`${styles.sheet} ${styles.nextSheet}`} aria-labelledby="custom-packet-costing">
         <SectionHeader id="custom-packet-costing" title="Dish costing" eventLabel={eventLabel} />
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 print:grid-cols-4">
@@ -157,7 +158,18 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
         <p className="mt-3 text-xs text-zinc-700">Plate cost is one portion at current ingredient prices, including nested sub-recipes. Food cost % = plate cost ÷ menu price; price at target = plate cost ÷ target food cost. Excludes labor, disposables and service. Prices change as invoices are approved, so reprint before sending.</p>
         {menu.notes && <p className="mt-3 whitespace-pre-line text-sm"><strong>Internal notes:</strong> {menu.notes}</p>}
       </section>}
-      {!kitchen && !plan.aLaCarte && <section className={`${styles.sheet} ${styles.nextSheet}`} aria-labelledby="custom-packet-costing">
+      {!kitchen && plan.ticket && <section className={`${styles.sheet} ${styles.nextSheet}`} aria-labelledby="custom-packet-costing">
+        <SectionHeader id="custom-packet-costing" title="Ticket costing" eventLabel={eventLabel} />
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 print:grid-cols-4">{ticketMetrics(plan.ticket, menu).map((metric) => <Metric key={metric.label} label={metric.label} value={metric.value} detail={metric.sub} />)}</dl>
+        {(plan.priceGaps.unpriced.length > 0 || plan.priceGaps.stale.length > 0) && <p className="mt-3 border-l-2 border-watch-600 bg-watch-50 px-2 py-1.5 text-xs text-watch-950">
+          <strong>Cost review needed:</strong>{" "}
+          {[plan.priceGaps.unpriced.length > 0 && `no price for ${plan.priceGaps.unpriced.join(", ")}`, plan.priceGaps.stale.length > 0 && `stale price for ${plan.priceGaps.stale.join(", ")}`].filter(Boolean).join("; ")}. Food cost may be understated.
+        </p>}
+        <TicketTables plan={plan} menu={menu} tableClass={styles.table} numberClass={styles.number} wrapClass={styles.tableWrap} headingClass={styles.sectionTitle}
+          dish={(row) => <>{row.title}{row.issue && <span className="block text-xs text-watch-800">{ISSUE_TEXT[row.issue]}</span>}</>} />
+        {menu.notes && <p className="mt-3 whitespace-pre-line text-sm"><strong>Internal notes:</strong> {menu.notes}</p>}
+      </section>}
+      {!kitchen && !plan.aLaCarte && !plan.ticket && <section className={`${styles.sheet} ${styles.nextSheet}`} aria-labelledby="custom-packet-costing">
         <SectionHeader id="custom-packet-costing" title="Costing rollup" eventLabel={eventLabel} />
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 print:grid-cols-4">
           <Metric label={plan.costComplete ? "Total food cost" : "Food cost estimate"} value={money(plan.totalCost)} detail={`${plan.completeDishes} of ${plan.rows.length} dishes fully costed`} />
