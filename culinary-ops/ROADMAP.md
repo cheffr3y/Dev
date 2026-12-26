@@ -115,6 +115,7 @@ Goal: plan once, prep once, buy once.
 | 4.8 | ✅ | **Festivals: 9 tabs down to 4** (2026-11-29): Overview, Menu & forecast (with Builds), Accounting & proposal, Print (packet, prep sheet, order guide, recipe guide); the open tab's pages show as small links underneath. Overview now leads with "Still to fill in": attendance, capture rate, tents, items and prices, menu mix, unlinked recipes, incomplete costs, labor and expenses, each linking to where it's fixed; food cost reads "estimate" until everything is in. | Fewer tabs, and missing inputs are obvious. Unit and browser tested. |
 | 4.9 | ✅ | **Today as a work list** (2026-11-29). A "Needs you now" card at the top of Today ranks: **Now**: in the next 72 hours, a BEO changed after it was locked (fields, pax change, reprint link), an event with no menu linked, missing guest counts, a plan with no dishes, and invoices needing attention; **This week**: the same plan problems later in the week and ingredients with no price on this week's dishes; **Review**: invoices to review, stale prices and unchecked allergen labels on this week's dishes. Beside it, the next 72 hours. Staff see no invoice items. | The chef can name the next urgent task within 10 seconds. Unit and browser tested. |
 | 4.10 | ⏸ | **Recipe Cook view.** Read-only, large quantities, scale to a target yield ("make 18 lb"), allergens and critical control points up top. ❓ Jeff: deferred since Nov 4. Revive it? | — |
+| 4.11 | ✅ | **Paste a recipe from ChatGPT** (Jeff, 2026-12-26: retyping recipes was the slowest part of his workflow). Recipes → **Paste a recipe** reads the house layout with plain rules (no AI, nothing sent out) and opens a review before anything saves. Exact names and matches confirmed earlier are accepted; every other match is a guess to confirm, then remembered. Amounts must be in a unit the ingredient can be costed in. An ingredient listed twice saves as one line with the split as percentages, so it scales. Also flags allergens that disagree with the ingredients' tags and yields larger than what went in. Exports the ingredient names and units for ChatGPT's reference files. See [pasting recipes](docs/recipe-import.md). | A pasted recipe saves with every line matched, costed and checked, without retyping. Unit, database and browser tested. |
 
 ---
 
@@ -160,6 +161,7 @@ Goal: plan once, prep once, buy once.
 
 ## Change log
 
+- **2026-12-26** — 4.11 Paste a recipe from ChatGPT: read, matched, checked, then saved in one step.
 - **2026-11-29** — 5.7 every printout on the shared print controls; no doubled packet headers.
 - **2026-11-29** — 5.4 12px text floor on screens, mono for numbers only, no emoji; 5.5 shared SaveStatus in (per-section loading screens backed out: pages showed stale values after a save).
 - **2026-11-29** — 5.1 role-based colors (action / watch / safety / good); 5.3 one page header with context line and More menu.

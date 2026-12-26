@@ -88,7 +88,7 @@ test("closeout queue merges activity dates, excludes finalized days and retains 
 test("action permissions match existing admin and manager workflows", () => {
   const ids = (role: "ADMIN" | "MANAGER" | "STAFF") => commandActions(role, now).map(action => action.id);
   assert.deepEqual(ids("STAFF"), ["print-banquet-week", "cleanup"]);
-  assert.deepEqual(ids("MANAGER"), ["print-banquet-week", "merge-items", "new-recipe", "new-custom-menu", "cleanup"]);
+  assert.deepEqual(ids("MANAGER"), ["print-banquet-week", "merge-items", "new-recipe", "paste-recipe", "new-custom-menu", "cleanup"]);
   // Daily Prep is hidden since the commissary closed (2026-11-29): no prep, closeout or prep-accounting actions.
   assert.deepEqual(ids("ADMIN"), ids("MANAGER"));
 });

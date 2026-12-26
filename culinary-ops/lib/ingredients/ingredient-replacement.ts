@@ -54,6 +54,8 @@ export async function replaceIngredientRecipes(db: PrismaClient, input: {
       // instead inherits the replacement ingredient's own allergen tags.
       const allergens = serializeAllergens([...parseAllergens(preview.source.allergens), ...parseAllergens(preview.target.allergens)]);
       await tx.item.update({ where: { id: input.targetId }, data: { allergens: allergens || null } });
+      // Pasted recipes that were matched to the duplicate now match the ingredient that stays.
+      await tx.recipeImportMatch.updateMany({ where: { itemId: input.sourceId }, data: { itemId: input.targetId } });
       await tx.item.delete({ where: { id: input.sourceId } });
     }
     return { replaced: preview.plan.length, removed: input.removeSource };

@@ -3,7 +3,7 @@ import { WorkspaceInspector } from "@/components/WorkspaceInspector";
 import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
 import { buildCostStatus, buildPriceGapMap, costPerYieldUnit, costUnitLabel, foodCostPct } from "@/lib/recipes/costing";
-import { Button, Card, Field, Input, PageHeader, Select } from "@/components/ui";
+import { Button, Card, Field, Input, LinkButton, PageHeader, Select } from "@/components/ui";
 import { createRecipe } from "./actions";
 import { RecipesTable } from "./RecipesTable";
 import { RECIPE_CATEGORIES } from "@/lib/ingredients/categories";
@@ -64,7 +64,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
       <PageHeader
         title="Recipes & Builds"
         subtitle="Standardized recipes with ingredient costing and margins."
-        action={<Link href="/specials" className="text-action underline">Cost a special →</Link>}
+        action={<><Link href="/specials" className="text-action underline">Cost a special →</Link>{canEdit && <LinkButton href="/recipes/import">Paste a recipe</LinkButton>}</>}
       />
 
       {canEdit && (

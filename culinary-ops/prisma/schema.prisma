@@ -226,6 +226,7 @@ model Item {
   festivalOnHand  FestivalOnHand[]
   customMenuItems CustomMenuItem[]
   purchaseCountLines PurchaseCountLine[]
+  importMatches   RecipeImportMatch[]
 
   @@index([category])
   @@index([vendorId])
@@ -288,6 +289,22 @@ model Recipe {
 
   // Automatically-recorded edit history.
   changes RecipeChange[]
+  importMatches RecipeImportMatch[]
+}
+
+// What a pasted recipe calls an ingredient, and the ingredient or sub-recipe a manager confirmed it
+// means (roadmap 4.11). The next paste that uses the same words matches without asking.
+model RecipeImportMatch {
+  key       String   @id // normalized words, see importKey in lib/recipes/import-match.ts
+  label     String // the wording last seen
+  itemId    String?
+  item      Item?    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  recipeId  String?
+  recipe    Recipe?  @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @updatedAt
+
+  @@index([itemId])
+  @@index([recipeId])
 }
 
 // A recipe used as a component / sub-recipe of another recipe.
