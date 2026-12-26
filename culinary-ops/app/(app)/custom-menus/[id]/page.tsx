@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser, hasRole } from "@/lib/auth/session";
 import { getVenues } from "@/lib/venues/venue";
-import { buildCustomMenuPlan, describeQuantity, formatMenuDate, ISSUE_TEXT, rawItemUnits, rowAllergenKeys, STYLE_TEXT, CUSTOM_MENU_STYLES, type CustomMenuRow } from "@/lib/menus/custom-menu";
+import { buildCustomMenuPlan, describeQuantity, formatMenuDate, ISSUE_TEXT, rawItemUnits, menuStyle, rowAllergenKeys, STYLE_TEXT, CUSTOM_MENU_STYLES, type CustomMenuRow } from "@/lib/menus/custom-menu";
 import { loadCustomMenu, loadCustomMenuIngredients } from "@/lib/menus/custom-menu-data";
 import { buildRecipeTree } from "@/components/RecipeBuild";
 import { allergenLabels } from "@/lib/recipes/allergens";
@@ -14,6 +14,7 @@ import { InspectorLink } from "@/components/InspectorLink";
 import { WorkspaceInspector } from "@/components/WorkspaceInspector";
 import { CustomMenuForm, CustomMenuItemForm } from "../CustomMenuForms";
 import { DishCostingRow } from "../DishCostingRow";
+import { TicketTables, ticketMetrics } from "../TicketTables";
 import { deleteCustomMenu, duplicateCustomMenu, removeCustomMenuItem, setCustomMenuStyle } from "../actions";
 
 const ALL_UNITS = UNIT_OPTIONS.flatMap((group) => group.units);
@@ -25,14 +26,14 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
   if (!menu) notFound();
   const canEdit = hasRole(user, "MANAGER");
   const plan = buildCustomMenuPlan(menu, menu.items, recipes);
-  const aLaCarte = plan.aLaCarte;
+  const aLaCarte = plan.aLaCarte, ticket = plan.ticket, style = menuStyle(menu.style);
   const tree = buildRecipeTree(recipes);
   const recipeOptions = recipes.map((r) => ({ id: r.id, name: r.name, prodCode: r.prodCode, yieldQty: r.yieldQty, yieldUnit: r.yieldUnit }));
   const nextSortOrder = Math.max(-1, ...menu.items.map((item) => item.sortOrder)) + 1;
   const when = [formatMenuDate(menu.date) ?? "No date yet", menu.serviceTime, menu.venue?.name ?? "No venue"].filter(Boolean).join(" · ");
   const subtitle = aLaCarte
     ? `${when} · à la carte · ${menu.status.toLowerCase()}${menu.subtitle ? ` · ${menu.subtitle}` : ""}`
-    : `${when} · ${menu.guestCount} guests · ${menu.status.toLowerCase()}${menu.subtitle ? ` · ${menu.subtitle}` : ""}`;
+    : `${when} · ${menu.guestCount} guests${ticket ? " · ticketed" : ""} · ${menu.status.toLowerCase()}${menu.subtitle ? ` · ${menu.subtitle}` : ""}`;
   const needsGuests = !aLaCarte && plan.rows.some((row) => row.issue === "no-guests");
   const forecastRows = plan.rows.filter((row) => row.orders != null && row.orders > 0);
 
@@ -48,7 +49,7 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
     {row.issue && <p className="mt-1 text-xs font-medium text-watch-800">{row.issue === "no-guests" ? <>Set the guest count in <a href="#menu-details" className="underline">Menu details</a>, or give this dish a fixed total.</> : ISSUE_TEXT[row.issue]}</p>}
     {canEdit && <details className="mt-1"><summary className="cursor-pointer text-xs text-gold">{aLaCarte ? "Name, description & section" : "Edit dish"}</summary>
       <div className="mt-3 min-w-80">
-        <CustomMenuItemForm customMenuId={id} line={row} recipes={recipeOptions} ingredients={ingredients} guestCount={menu.guestCount} aLaCarte={aLaCarte} />
+        <CustomMenuItemForm customMenuId={id} line={row} recipes={recipeOptions} ingredients={ingredients} guestCount={menu.guestCount} style={style} />
         <form action={removeCustomMenuItem} className="mt-3">
           <input type="hidden" name="id" value={row.id} /><input type="hidden" name="customMenuId" value={id} />
           <button className="text-xs text-safety-700">Remove from menu</button>
@@ -68,8 +69,8 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
       </div>
       {canEdit && <form action={setCustomMenuStyle} className="flex items-center gap-1 rounded-lg border border-hairline p-1 text-sm" aria-label="How this menu is sold">
         <input type="hidden" name="id" value={id} />
-        {CUSTOM_MENU_STYLES.map((style) => <button key={style} name="style" value={style} aria-pressed={(style === "A_LA_CARTE") === aLaCarte}
-          className={`rounded-md px-3 py-1.5 ${(style === "A_LA_CARTE") === aLaCarte ? "bg-primary/20 font-medium text-ink" : "text-zinc-500 hover:text-ink"}`}>{style === "A_LA_CARTE" ? "À la carte" : "Per guest"}</button>)}
+        {CUSTOM_MENU_STYLES.map((option) => <button key={option} name="style" value={option} aria-pressed={option === style}
+          className={`rounded-md px-3 py-1.5 ${option === style ? "bg-primary/20 font-medium text-ink" : "text-zinc-500 hover:text-ink"}`}>{{ A_LA_CARTE: "À la carte", PER_GUEST: "Per guest", TICKETED: "Ticketed" }[option]}</button>)}
       </form>}
     </div>
 
@@ -80,7 +81,16 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
         : <><strong>{plan.issueCount} {plan.issueCount === 1 ? "dish needs" : "dishes need"} attention.</strong> {aLaCarte ? "They have no plate cost until fixed." : "They are left out of totals, recipes and the pull list until fixed."}</>}
     </aside>}
 
-    {aLaCarte ? <>
+    {ticket && ticket.uncosted.length > 0 && plan.issueCount === 0 && <aside role="status" className="mb-4 rounded-lg border border-watch-300 bg-watch-50 p-3 text-sm text-watch-900">
+      <strong>The ticket can&apos;t be priced yet.</strong> No cost per guest for {ticket.uncosted.join(", ")}. A fixed total needs the guest count in <a href="#menu-details" className="underline">Menu details</a>.
+    </aside>}
+
+    {ticket ? <>
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">{ticketMetrics(ticket, menu).map((metric) => <StatCard key={metric.label} {...metric} />)}</div>
+      {plan.rows.length === 0
+        ? <Card className="mb-6 p-8 text-center text-zinc-500">Add what every guest gets first (relish tray, rolls, salad), then the entree and dessert choices, then any prepaid extras.</Card>
+        : <Card className="mb-6 p-5"><TicketTables plan={plan} menu={menu} dish={dishCell} tableClass="atelier-table w-full text-left text-sm" numberClass="whitespace-nowrap text-right align-top tabular-nums" wrapClass="mb-6 overflow-x-auto" headingClass="mb-2 font-display text-xl text-ink" /></Card>}
+    </> : aLaCarte ? <>
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Dishes priced" value={`${plan.pricedDishes} of ${plan.rows.length}`} sub={plan.pricedDishes < plan.rows.length ? "Enter a menu price to see food cost %" : "Every dish has a price"} />
         <StatCard label="Average food cost" value={pct(plan.averageFcp)} sub={`Target ${pct(menu.targetFcp)} · plain average of priced dishes`} />
@@ -131,7 +141,7 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
     {canEdit && <Card className="mb-6 p-5">
       <h2 className="mb-1 font-display text-2xl italic text-ink">Add a dish</h2>
       <p className="mb-4 text-sm text-zinc-500">Any saved recipe or sub-recipe, or a raw ingredient you buy ready to serve (buns, chips, pickles). Need a new dish? <Link href="/recipes?new=1#new-recipe" className="text-gold underline">Create the recipe</Link>, then add it here.</p>
-      <CustomMenuItemForm key={menu.items.length} customMenuId={id} recipes={recipeOptions} ingredients={ingredients} nextSortOrder={nextSortOrder} guestCount={menu.guestCount} aLaCarte={aLaCarte} />
+      <CustomMenuItemForm key={`${style}-${menu.items.length}`} customMenuId={id} recipes={recipeOptions} ingredients={ingredients} nextSortOrder={nextSortOrder} guestCount={menu.guestCount} style={style} />
     </Card>}
 
     {(menu.serviceNotes || menu.notes) && <Card className="mb-6 space-y-3 p-5 text-sm">
@@ -139,10 +149,10 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
       {menu.notes && <p className="whitespace-pre-wrap"><strong>Internal notes:</strong> {menu.notes}</p>}
     </Card>}
 
-    {canEdit && <details id="menu-details" className="mb-6 scroll-mt-24" open={needsGuests}><summary className="cursor-pointer text-sm text-gold">Menu details{aLaCarte ? ", date & target food cost" : ", guests & pricing"}</summary>
+    {canEdit && <details id="menu-details" className="mb-6 scroll-mt-24" open={needsGuests}><summary className="cursor-pointer text-sm text-gold">Menu details{aLaCarte ? ", date & target food cost" : ticket ? ", guests & ticket price" : ", guests & pricing"}</summary>
       <Card className="mt-3 p-5"><CustomMenuForm key={menu.style} menu={menu} venues={venues} /></Card>
     </details>}
-    {!canEdit && <p className="mb-6 text-xs text-zinc-500">{STYLE_TEXT[aLaCarte ? "A_LA_CARTE" : "PER_GUEST"].detail}</p>}
+    {!canEdit && <p className="mb-6 text-xs text-zinc-500">{STYLE_TEXT[style].detail}</p>}
 
     {canEdit && <div className="flex flex-wrap items-start gap-6 border-t border-hairline pt-4 text-sm">
       <form action={duplicateCustomMenu}><input type="hidden" name="id" value={id} /><button className="text-gold underline">Duplicate this menu</button></form>

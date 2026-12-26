@@ -4,10 +4,10 @@
 menus built for a single occasion: an internal BBQ, a pop-up, a tasting. Each
 menu lives on its own page and prints one packet to send.
 
-## Two ways to cost a menu
+## Three ways to cost a menu
 
 Pick one when you create the menu; switch any time with the **À la carte /
-Per guest** toggle at the top of the menu page. Switching keeps every amount
+Per guest / Ticketed** toggle at the top of the menu page. Switching keeps every amount
 and price as entered.
 
 - **À la carte** (new menus start here): a limited or pop-up menu where each
@@ -19,9 +19,36 @@ and price as entered.
   recipe's yield unit. **Expected orders** are optional: they set the scaled
   recipes, pull list, Production purchasing and the forecast food cost and
   sales. A dish without them is costed per plate but left out of prep.
-- **Per guest** (banquet or prix fixe): the original model below. Each dish is
+- **Ticketed dinner**: one ticket price with a choice of courses. See below.
+- **Per guest** (banquet): the original model below. Each dish is
   guests × portion, or a fixed total; the menu has one price per guest. Dishes
   also show their plate cost.
+
+## Build a ticketed dinner
+
+For a supper club or holiday dinner sold by the ticket. Mark each dish:
+
+- **Included**: every guest gets it (relish tray, rolls, butter, salad). Use a
+  portion per guest, or a fixed total (12 trays) shared across the guest count.
+- **Guest picks one**: one pick per guest from the choices in the same
+  *section*, so give every entree the same section name and every dessert its
+  own. Number of guests picking it is optional.
+- **Prepaid extra**: sold on top of the ticket at its own price. Extras never
+  change the ticket price.
+
+**Charge at least** = (included dishes + the costliest option in every choice
+section) ÷ target food cost, rounded up to a whole dollar. No combination a
+guest can pick runs over target at that price. It needs no guest count unless
+an included dish uses a fixed total. If any ticket dish can't be costed the
+price stays blank, because that dish could be the costliest. **Whole ticket
+costs** on each choice shows what that pick does to the ticket.
+
+Enter picks and extras sold as tickets sell. They set the scaled recipes, pull
+list and Production purchasing. Once each choice section's picks add up to the
+guest count, **Expected food cost %** shows the real mix. A linked Event
+Proposal uses the costliest ticket as its food cost per guest.
+
+Prices cover food cost only: no labor, drinks, ticket fees, tax or gratuity.
 
 ## Build a per-guest menu
 
@@ -94,7 +121,8 @@ Everyone signed in can view and print. Managers and admins create, edit,
 duplicate and delete; these writes check the account's current role in the
 database.
 
-Apply migration `20261209000000_custom_menu_a_la_carte` (menu style, plus
+Apply migration `20261226000000_custom_menu_ticketed` (how each dish is sold on
+a ticketed dinner; additive). Earlier: `20261209000000_custom_menu_a_la_carte` (menu style, plus
 menu price and expected orders on dishes; additive, existing menus stay per
 guest). Earlier: migrations `20261125000000_custom_menus` (two new tables) and
 `20261126000000_custom_menu_raw_items` (optional ingredient link on menu lines;

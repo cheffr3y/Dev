@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { ComboPicker } from "@/components/ComboPicker";
 import { VenueOptions } from "@/components/VenueOptions";
 import { Button, Field, Input, Select, Textarea } from "@/components/ui";
-import { CUSTOM_MENU_SECTIONS, CUSTOM_MENU_STATUSES, CUSTOM_MENU_STYLES, STYLE_TEXT, rawItemUnits, type CustomMenuRawItem, type CustomMenuStyle } from "@/lib/menus/custom-menu";
+import { countsOrders, CUSTOM_MENU_SECTIONS, CUSTOM_MENU_STATUSES, CUSTOM_MENU_STYLES, DISH_ROLES, dishRole, menuStyle, ROLE_TEXT, STYLE_TEXT, rawItemUnits, type CustomMenuRawItem, type CustomMenuStyle } from "@/lib/menus/custom-menu";
 import { allowedUnitsFor, defaultUnitFor, unitLabel, UNIT_OPTIONS } from "@/lib/recipes/units";
 import type { VenueChoice } from "@/lib/venues/venue-directory";
 import { saveCustomMenu, saveCustomMenuItem, type CustomMenuFormState } from "./actions";
@@ -28,11 +28,11 @@ function dateValue(date: Date | null | undefined) {
   return date ? date.toISOString().slice(0, 10) : "";
 }
 
-// The two ways to cost a menu, as large radio cards.
+// The ways to cost a menu, as large radio cards.
 export function StylePicker({ value, onChange }: { value: CustomMenuStyle; onChange: (style: CustomMenuStyle) => void }) {
   return <fieldset>
     <legend className="mb-2 text-sm font-medium text-ink">How is this menu sold?</legend>
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-3 sm:grid-cols-3">
       {CUSTOM_MENU_STYLES.map((style) => <label key={style} className={`cursor-pointer rounded-lg border p-3 ${value === style ? "border-primary bg-primary/10" : "border-hairline hover:border-zinc-400"}`}>
         <span className="flex items-center gap-2 font-medium text-ink"><input type="radio" name="style" value={style} checked={value === style} onChange={() => onChange(style)} />{STYLE_TEXT[style].label}</span>
         <span className="mt-1 block text-xs text-zinc-600">{STYLE_TEXT[style].detail}</span>
@@ -44,20 +44,20 @@ export function StylePicker({ value, onChange }: { value: CustomMenuStyle; onCha
 export function CustomMenuForm({ menu, venues, defaultVenueId }: { menu?: CustomMenuHeaderFields; venues: VenueChoice[]; defaultVenueId?: string | null }) {
   const [state, action, pending] = useActionState(saveCustomMenu, initial);
   // New menus start à la carte; saved menus keep their style.
-  const [style, setStyle] = useState<CustomMenuStyle>(menu?.style === "A_LA_CARTE" ? "A_LA_CARTE" : menu ? "PER_GUEST" : "A_LA_CARTE");
-  const perGuest = style === "PER_GUEST";
+  const [style, setStyle] = useState<CustomMenuStyle>(menu ? menuStyle(menu.style) : "A_LA_CARTE");
+  const ticketed = style === "TICKETED", perGuest = style !== "A_LA_CARTE";
   return <form action={action} className="space-y-4">
     <input type="hidden" name="id" value={menu?.id ?? ""} />
     <StylePicker value={style} onChange={setStyle} />
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <Field label="Menu name"><Input name="name" required maxLength={200} defaultValue={menu?.name} placeholder={perGuest ? "Staff Appreciation BBQ" : "New Year's Eve Limited Menu"} /></Field>
+      <Field label="Menu name"><Input name="name" required maxLength={200} defaultValue={menu?.name} placeholder={ticketed ? "Sweethearts Supper Club" : perGuest ? "Staff Appreciation BBQ" : "New Year's Eve Limited Menu"} /></Field>
       <Field label="Subtitle (optional)"><Input name="subtitle" maxLength={200} defaultValue={menu?.subtitle ?? ""} placeholder="Internal event · Texas-style" /></Field>
       <Field label="Venue"><Select aria-label="Venue" name="venueId" defaultValue={menu ? menu.venueId ?? "" : defaultVenueId ?? ""}><option value="">No venue</option><VenueOptions venues={venues} current={menu?.venue} /></Select></Field>
       <Field label="Date (optional)"><Input name="date" type="date" defaultValue={dateValue(menu?.date)} /></Field>
       <Field label="Service time (optional)"><Input name="serviceTime" maxLength={100} defaultValue={menu?.serviceTime ?? ""} placeholder={perGuest ? "5:30 pm buffet" : "5 pm to close"} /></Field>
       {/* Kept in the form while hidden, so switching style never clears them. */}
       <div hidden={!perGuest}><Field label="Guests"><Input name="guestCount" type="number" min="0" step="1" required defaultValue={menu?.guestCount ?? 0} /></Field></div>
-      <div hidden={!perGuest}><Field label="Price per guest ($, optional)"><Input name="pricePerGuest" type="number" min="0" step="0.01" defaultValue={menu?.pricePerGuest ?? ""} placeholder="Leave blank for cost only" /></Field></div>
+      <div hidden={!perGuest}><Field label={ticketed ? "Ticket price ($, optional)" : "Price per guest ($, optional)"}><Input name="pricePerGuest" type="number" min="0" step="0.01" defaultValue={menu?.pricePerGuest ?? ""} placeholder={ticketed ? "Leave blank to see what to charge" : "Leave blank for cost only"} /></Field></div>
       <Field label="Target food cost %"><Input name="targetFcp" type="number" min="0.1" max="100" step="0.1" required defaultValue={menu?.targetFcp ?? 30} /></Field>
       <Field label="Status"><Select aria-label="Status" name="status" defaultValue={menu?.status ?? "DRAFT"}>{CUSTOM_MENU_STATUSES.map((status) => <option key={status} value={status}>{status.charAt(0) + status.slice(1).toLowerCase()}</option>)}</Select></Field>
     </div>
@@ -73,7 +73,7 @@ export type CustomMenuIngredientOption = CustomMenuRawItem & { sku: string | nul
 export type CustomMenuLineFields = {
   id: string; recipeId: string | null; itemId?: string | null; section: string; menuTitle: string | null; menuDescription: string | null;
   portionQty: number | null; portionUnit: string | null; totalQty: number | null; totalUnit: string | null;
-  menuPrice?: number | null; expectedOrders?: number | null; sortOrder: number;
+  menuPrice?: number | null; expectedOrders?: number | null; sortOrder: number; role?: string | null;
 };
 
 const ALL_UNITS = UNIT_OPTIONS.flatMap((group) => group.units);
@@ -101,10 +101,14 @@ export function UnitSelect({ name, label, units, value, onChange, placeholder, f
   </Select>;
 }
 
-export function CustomMenuItemForm({ customMenuId, line, recipes, ingredients, nextSortOrder = 0, guestCount, aLaCarte = false }: {
-  customMenuId: string; line?: CustomMenuLineFields; recipes: CustomMenuRecipeOption[]; ingredients: CustomMenuIngredientOption[]; nextSortOrder?: number; guestCount: number; aLaCarte?: boolean;
+export function CustomMenuItemForm({ customMenuId, line, recipes, ingredients, nextSortOrder = 0, guestCount, style = "PER_GUEST" }: {
+  customMenuId: string; line?: CustomMenuLineFields; recipes: CustomMenuRecipeOption[]; ingredients: CustomMenuIngredientOption[]; nextSortOrder?: number; guestCount: number; style?: CustomMenuStyle;
 }) {
   const [state, action, pending] = useActionState(saveCustomMenuItem, initial);
+  const [role, setRole] = useState(dishRole(line?.role));
+  const ticketed = style === "TICKETED", aLaCarte = style === "A_LA_CARTE";
+  // One plate × its own count (à la carte, a guest's pick, a prepaid extra) rather than × every guest.
+  const byOrders = countsOrders(style, role);
   const recipeById = new Map(recipes.map((recipe) => [recipe.id, recipe]));
   const itemById = new Map(ingredients.map((item) => [item.id, item]));
   const [kind, setKind] = useState<"recipe" | "item">(line && !line.recipeId ? "item" : "recipe");
@@ -142,11 +146,21 @@ export function CustomMenuItemForm({ customMenuId, line, recipes, ingredients, n
     <input type="hidden" name="customMenuId" value={customMenuId} />
     <input type="hidden" name="id" value={line?.id ?? ""} />
     <input type="hidden" name="kind" value={kind} />
-    {line && aLaCarte && <>
+    {ticketed ? <fieldset>
+      <legend className="mb-2 text-sm font-medium text-ink">How does a guest get this?</legend>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {DISH_ROLES.map((value) => <label key={value} className={`cursor-pointer rounded-lg border p-2.5 ${role === value ? "border-primary bg-primary/10" : "border-hairline hover:border-zinc-400"}`}>
+          <span className="flex items-center gap-2 text-sm font-medium text-ink"><input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} />{ROLE_TEXT[value].label}</span>
+          <span className="mt-1 block text-xs text-zinc-600">{ROLE_TEXT[value].detail}</span>
+        </label>)}
+      </div>
+    </fieldset> : <input type="hidden" name="role" value={role} />}
+    {line && byOrders && <>
       <input type="hidden" name="totalQty" value={line.totalQty ?? ""} />
       <input type="hidden" name="totalUnit" value={line.totalUnit ?? ""} />
     </>}
-    {line && !aLaCarte && <>
+    {line && ticketed && role === "CHOICE" && <input type="hidden" name="menuPrice" value={line.menuPrice ?? ""} />}
+    {line && !byOrders && <>
       <input type="hidden" name="menuPrice" value={line.menuPrice ?? ""} />
       <input type="hidden" name="expectedOrders" value={line.expectedOrders ?? ""} />
     </>}
@@ -180,17 +194,17 @@ export function CustomMenuItemForm({ customMenuId, line, recipes, ingredients, n
       <input type="hidden" name="portionUnit" value={line.portionUnit ?? ""} />
       <input type="hidden" name="menuPrice" value={line.menuPrice ?? ""} />
       <input type="hidden" name="expectedOrders" value={line.expectedOrders ?? ""} />
-    </> : aLaCarte ? <>
+    </> : byOrders ? <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Portion (one plate)"><Input name="portionQty" type="number" min="0" step="any" required defaultValue={line?.portionQty ?? 1} /></Field>
         <Field label="Portion unit"><UnitSelect name="portionUnit" label="Portion unit" units={units} value={portionUnit} onChange={setPortionUnit} placeholder={kind === "item" ? "Pick an ingredient first" : "Pick a recipe first"} /></Field>
-        <Field label="Menu price ($, optional)"><Input name="menuPrice" type="number" min="0" step="0.01" defaultValue={line?.menuPrice ?? ""} placeholder="Set it later" /></Field>
-        <Field label="Expected orders (optional)"><Input name="expectedOrders" type="number" min="0" step="1" defaultValue={line?.expectedOrders ?? ""} placeholder="For prep and ordering" /></Field>
+        {!(ticketed && role === "CHOICE") && <Field label={ticketed ? "Price of this extra ($, optional)" : "Menu price ($, optional)"}><Input name="menuPrice" type="number" min="0" step="0.01" defaultValue={line?.menuPrice ?? ""} placeholder="Set it later" /></Field>}
+        <Field label={!ticketed ? "Expected orders (optional)" : role === "CHOICE" ? "Guests picking this (optional)" : "Number sold (optional)"}><Input name="expectedOrders" type="number" min="0" step="1" defaultValue={line?.expectedOrders ?? ""} placeholder="For prep and ordering" /></Field>
       </div>
       <p className="text-xs text-zinc-500">
         {recipe ? `Recipe yields ${recipe.yieldQty} ${unitLabel(recipe.yieldUnit)} per batch. ` : ""}
         {item ? `Bought at $${item.unitCost.toFixed(2)} per ${unitLabel(item.unit)}. ` : ""}
-        Plate cost shows as soon as the dish is added. A price adds food cost % and margin.
+        {ticketed && role === "CHOICE" ? "The ticket covers this dish, so it has no price of its own. Give every option for the same course the same section name." : "Plate cost shows as soon as the dish is added. A price adds food cost % and margin."}
       </p>
     </> : <>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -202,7 +216,7 @@ export function CustomMenuItemForm({ customMenuId, line, recipes, ingredients, n
     <p className="text-xs text-zinc-500">
       {recipe ? `Recipe yields ${recipe.yieldQty} ${unitLabel(recipe.yieldUnit)} per batch. ` : ""}
       {item ? `Bought at $${item.unitCost.toFixed(2)} per ${unitLabel(item.unit)}${item.packQty && item.packUnit ? ` (${item.packQty} ${unitLabel(item.packUnit)})` : ""}. ` : ""}
-      Per guest × {guestCount} guests, unless a fixed total is entered (useful for sauces, bread or a carving station).
+      Per guest × {guestCount} guests, unless a fixed total is entered ({ticketed ? "useful for a relish tray per table: enter the total trays" : "useful for sauces, bread or a carving station"}).
     </p>
     </>}
     {item && units.length === 1 && units[0] === item.unit && !line && <p className="text-xs text-watch-700">This ingredient can only be measured by the {unitLabel(item.unit)}. To portion it by the piece or by weight, open it under Ingredients, set the pack size (e.g. 96 each) or each weight, and choose Apply reviewed measurements.</p>}

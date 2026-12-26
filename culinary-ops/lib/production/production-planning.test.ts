@@ -88,3 +88,11 @@ test("an à la carte custom menu feeds purchasing from expected orders × portio
   assert.deepEqual(source.lines.map(l => [l.quantity, l.unit]), [[8, "quart"], [0, "quart"]]);
   assert.equal(source.lines[1].warning, "No amount set on the custom menu; excluded from purchasing totals.");
 });
+
+test("a ticketed dinner feeds purchasing: included dishes × guests, choices and extras × their own counts", () => {
+  const line = (id: string, patch: Partial<PlanningCustomMenu["items"][number]>): PlanningCustomMenu["items"][number] => ({ id, recipeId: "sauce", menuTitle: null, menuDescription: null, portionQty: 0.25, portionUnit: "quart", totalQty: null, totalUnit: null, recipe: { name: "Sauce", yieldUnit: "quart" }, item: null, ...patch });
+  const menu: PlanningCustomMenu = { id: "ssc", name: "Supper club", style: "TICKETED", date: new Date("2027-02-14T00:00:00Z"), serviceTime: null, serviceNotes: null, guestCount: 40, venueId: "v", venue: null, items: [
+    line("included", { role: "INCLUDED", expectedOrders: 3 }), line("choice", { role: "CHOICE", expectedOrders: 24 }), line("extra", { role: "EXTRA", expectedOrders: 8 }), line("unpicked", { role: "CHOICE" }),
+  ] };
+  assert.deepEqual(customMenuPlanningSource(menu, [sauce]).lines.map(l => l.quantity), [10, 6, 2, 0]);
+});

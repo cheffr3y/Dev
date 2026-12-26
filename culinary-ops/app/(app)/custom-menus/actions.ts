@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { requireActiveUser } from "@/lib/auth/session";
-import { CUSTOM_MENU_STATUSES, CUSTOM_MENU_STYLES } from "@/lib/menus/custom-menu";
+import { countsOrders, CUSTOM_MENU_STATUSES, CUSTOM_MENU_STYLES, DISH_ROLES } from "@/lib/menus/custom-menu";
 
 // Writes check the account's current database role (requireActiveUser), not
 // only the role captured at sign-in.
@@ -37,6 +37,7 @@ const lineSchema = z.object({
   recipeId: optionalId,
   itemId: optionalId,
   section: z.string().trim().min(1).max(100),
+  role: z.enum(DISH_ROLES),
   menuTitle: optionalText(200),
   menuDescription: optionalText(2000),
   portionQty: optionalNumber,
@@ -101,7 +102,7 @@ export async function saveCustomMenuItem(_previous: CustomMenuFormState, form: F
     const data = lineSchema.parse({
       recipeId: kind === "recipe" ? field(form, "recipeId") : null,
       itemId: kind === "item" ? field(form, "itemId") : null,
-      section: field(form, "section") || "Mains",
+      section: field(form, "section") || "Mains", role: form.get("role") || "INCLUDED",
       menuTitle: field(form, "menuTitle"), menuDescription: field(form, "menuDescription"),
       portionQty: field(form, "portionQty"), portionUnit: field(form, "portionUnit"),
       totalQty: field(form, "totalQty"), totalUnit: field(form, "totalUnit"),
@@ -111,7 +112,7 @@ export async function saveCustomMenuItem(_previous: CustomMenuFormState, form: F
     if (!data.recipeId && !data.itemId) return { error: kind === "item" ? "Choose an ingredient." : "Choose a recipe.", saved: false };
     const menu = await prisma.customMenu.findUnique({ where: { id: customMenuId }, select: { style: true } });
     if (!menu) return { error: "This menu no longer exists. Refresh the page.", saved: false };
-    if (menu.style === "A_LA_CARTE") {
+    if (countsOrders(menu.style, data.role)) {
       if (!(data.portionQty && data.portionQty > 0)) return { error: "Enter a portion size for one plate.", saved: false };
     } else if (!(data.portionQty && data.portionQty > 0) && !(data.totalQty && data.totalQty > 0)) {
       return { error: "Enter a portion per guest or a fixed total.", saved: false };
@@ -148,7 +149,7 @@ export async function removeCustomMenuItem(form: FormData) {
   refresh(customMenuId);
 }
 
-// Switch between à la carte and per-guest costing. Dish amounts and prices
+// Switch how the menu is sold and costed. Dish amounts and prices
 // stay as entered, so switching back loses nothing.
 export async function setCustomMenuStyle(form: FormData) {
   await requireActiveUser("MANAGER");
@@ -198,7 +199,7 @@ export async function duplicateCustomMenu(form: FormData) {
       status: "DRAFT", notes: source.notes, serviceNotes: source.serviceNotes,
       items: {
         create: source.items.map((item) => ({
-          recipeId: item.recipeId, itemId: item.itemId, section: item.section, menuTitle: item.menuTitle, menuDescription: item.menuDescription,
+          recipeId: item.recipeId, itemId: item.itemId, section: item.section, role: item.role, menuTitle: item.menuTitle, menuDescription: item.menuDescription,
           portionQty: item.portionQty, portionUnit: item.portionUnit, totalQty: item.totalQty, totalUnit: item.totalUnit,
           menuPrice: item.menuPrice, expectedOrders: item.expectedOrders, sortOrder: item.sortOrder,
         })),
