@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { PrintController } from "@/components/PrintController";
+import { PrintPageRules } from "@/components/PrintSpecHeader";
 import { Wordmark } from "@/components/Brand";
 import { requireUser } from "@/lib/auth/session";
 import { loadProposal, roomChoices } from "@/lib/proposals/proposal-data";
@@ -10,6 +11,7 @@ import { breakEven, buildProposalNumbers, channelShareTotal, gate2Budget, milest
 import { ticketLine } from "@/lib/proposals/menu-brief";
 import { MenuMargins } from "../../MenuMargins";
 import styles from "../../../custom-menus/[id]/packet/packet.module.css";
+import pack from "./decision-pack.module.css";
 
 const fmt = (n: number | null | undefined, digits = 2) => n == null || !Number.isFinite(n) ? "—" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n);
 const pctf = (n: number | null | undefined) => n == null || !Number.isFinite(n) ? "—" : `${n.toFixed(1)}%`;
@@ -42,7 +44,8 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
 
   return (
     <PrintController label="Print / Save as PDF">
-      <div className={`mx-auto max-w-[8.5in] ${styles.packet}`}>
+      <PrintPageRules footer={`${ref} · ${proposal.title}`} />
+      <div className={`mx-auto max-w-[8.5in] ${styles.packet} ${pack.pack}`}>
         <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
           <Link href={`/proposals/${id}`} className="text-sm text-action hover:underline">← {proposal.title}</Link>
         </div>
@@ -67,7 +70,7 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
           <p className="whitespace-pre-line text-sm">{plan.summary || "—"}</p>
           {plan.successMetric && <p className="mt-2 text-sm"><strong>Primary success metric:</strong> {plan.successMetric}</p>}
           <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 print:grid-cols-4">
-            <Metric label="Target headcount" value={plan.headcount ? String(plan.headcount) : "—"} detail={plan.headcountNote || "paid guests"} />
+            <Metric label="Target headcount" value={plan.headcount ? String(plan.headcount) : "—"} detail="paid guests" />
             <Metric label="Projected gross" value={fmt(n.gross, 0)} detail={`${pctf(n.guaranteedPct)} pre-sold`} />
             <Metric label="Direct event cost" value={`(${fmt(n.totalCost, 0)})`} detail={open.costs.length ? "Entered so far; not final" : "Food, labor & opex"} />
             <Metric label="Net contribution" value={fmt(n.net, 0)} detail={`${pctf(n.margin)} margin${open.costs.length ? " · before costs to come" : ""}`} />
@@ -79,7 +82,7 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
           </div>
         </section>
 
-        {/* 2 · rationale, 3 · run of show */}
+        {/* 2 · rationale, 3 · run of show. A numbered section that doesn't fit moves to the next page whole. */}
         <section className={`${styles.sheet} ${styles.nextSheet}`}>
           <SheetHead label={label} />
           <H2 n="2.0" title="Why this event: strategy & campus synergy" />
@@ -89,11 +92,12 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
           {plan.synergy.length > 0 && <Table label="Property synergy" heads={["Property / facility", "Role in the event", "Disruption", "Secondary revenue"]}
             rows={plan.synergy.map(s => [s.facility, s.role, s.disruption, s.secondary].map(dash))} />}
 
+          <section className={pack.keep}>
           <H2 n="3.0" title="Run of show" />
           <p className="text-sm text-zinc-600">{longDate(proposal.date)}</p>
           <Table label="Run of show" heads={["Time", "What", "Where", "Food from", "Who"]}
             rows={plan.segments.map(s => [
-              [s.start, s.end].filter(Boolean).map(time12).join("–") || "—",
+              <span key="t" className="whitespace-nowrap">{[s.start, s.end].filter(Boolean).map(time12).join("–") || "—"}</span>,
               <span key="w">{s.title || "—"}{s.notes && <span className="block text-xs text-zinc-600">{s.notes}</span>}</span>,
               (s.roomId ? rooms.get(s.roomId) : s.roomText) || "—",
               s.kitchenId ? rooms.get(s.kitchenId) ?? "—" : "—",
@@ -103,6 +107,7 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
             <div><p className="font-semibold">Dietary & ADA</p><p className="whitespace-pre-line">{plan.dietary || "—"}</p></div>
             <div><p className="font-semibold">Seating plan</p><p className="whitespace-pre-line">{plan.seating || "—"}</p></div>
           </div>
+          </section>
         </section>
 
         {/* 4 · revenue, 5 · costs & scenarios */}
@@ -121,6 +126,7 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
           </div>
           {n.guaranteedCoversCost === false && <p className="mt-2 text-sm"><strong>Note:</strong> pre-sold revenue ({fmt(n.guaranteed, 0)}) does not cover total direct cost ({fmt(n.totalCost, 0)}).</p>}
 
+          <section className={pack.keep}>
           <H2 n="5.0" title="Costs, scenarios & downside" />
           <div className={styles.tableWrap}>
             <table className={styles.table} aria-label="Costs">
@@ -144,12 +150,13 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
           </div>
           <p className="mt-2 text-xs text-zinc-600">Scenarios move ticket and bar lines, per-guest costs, food and %-of-revenue fees with paid guests; flat costs, sponsorships and staffing stay put.</p>
           {plan.maxExposure != null && <p className="mt-2 text-sm"><strong>Maximum money at risk</strong> if nothing sells (non-refundable deposits): ({fmt(plan.maxExposure, 0)})</p>}
+          </section>
         </section>
 
         {menuFood?.brief && menuFood.brief.sections.length > 0 && <section className={`${styles.sheet} ${styles.nextSheet}`}>
           <SheetHead label={label} />
           <H2 n="5.1" title="Menu & margins" />
-          <MenuMargins menu={menuFood.brief} price={ticketLine(plan)?.rate ?? null} />
+          <div className={pack.menu}><MenuMargins menu={menuFood.brief} price={ticketLine(plan)?.rate ?? null} /></div>
         </section>}
 
         {/* 6 · logistics, 7 · RACI */}
@@ -165,11 +172,12 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
           </dl>
           {plan.weatherPlan && <p className="mt-2 whitespace-pre-line text-sm"><strong>Weather plan:</strong> {plan.weatherPlan}</p>}
 
+          <section className={pack.keep}>
           <H2 n="7.0" title="Staffing & accountability (RACI)" />
-          <Table label="Staffing" heads={["Team", "Lead", "RACI", "People", "Hours", "Loaded cost"]} numeric={[3, 4, 5]}
+          <Table label="Staffing" heads={["Team", "Lead", "RACI", "People", "Hours", plan.fringePct != null ? `Loaded cost (incl. ${plan.fringePct}% fringe)` : "Loaded cost"]} numeric={[3, 4, 5]}
             rows={plan.staff.map(s => [dash(s.unit), dash(s.lead), `${RACI_LABEL[s.raci]} (${s.raci})`, dash(s.headcount), dash(s.hours), s.rate == null ? "Salaried" : fmt(staffCost(s, plan.fringePct))])}
             foot={["Total", "", "", staff.headcount, staff.hours, fmt(n.labor)]} />
-          {plan.fringePct != null && <p className="mt-1 text-xs text-zinc-600">Hourly rows include {plan.fringePct}% fringe.</p>}
+          </section>
         </section>
 
         {/* 8 · marketing, 9 · risks */}
@@ -180,9 +188,11 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
             rows={[...plan.milestones].sort((a, b) => (b.daysOut ?? 0) - (a.daysOut ?? 0)).map(m => [m.daysOut != null ? `T − ${m.daysOut} days` : "—", shortDate(milestoneDate(proposal.date, m.daysOut)), <span key="t">{m.title || "—"}{m.detail && <span className="block text-xs text-zinc-600">{m.detail}</span>}</span>, dash(m.ticketTarget)])} />
           {plan.channels.length > 0 && <p className="mt-2 text-sm"><strong>Expected sales by channel:</strong> {plan.channels.map(c => `${c.channel || "—"} ${c.share != null ? `${c.share}%` : ""}`.trim()).join(" · ")}{plan.channels.some(c => c.share != null) && Math.round(channelShareTotal(plan)) !== 100 ? ` (adds to ${channelShareTotal(plan)}%)` : ""}</p>}
 
+          <section className={pack.keep}>
           <H2 n="9.0" title="Risks & hard go / no-go triggers" />
           <Table label="Risks" heads={["Risk", "Likelihood / impact", "Mitigation", "Owner", "Abort trigger"]}
             rows={plan.risks.map(r => [dash(r.risk), `${r.likelihood} / ${r.impact}`, dash(r.mitigation), dash(r.owner), dash(r.trigger)])} />
+          </section>
         </section>
 
         {/* 10–11 · gates, 12 · reconciliation */}
@@ -200,6 +210,7 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
             </div>
           </div>)}
 
+          <section className={pack.keep}>
           <H2 n="12.0" title="After the event: reconciliation (T + 7 days)" />
           <Table label="Reconciliation" heads={["Measure", "Budget", "Actual", "Variance"]} numeric={[1, 2, 3]}
             rows={[
@@ -212,7 +223,8 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
           {plan.varianceNotes && <p className="mt-2 whitespace-pre-line text-sm"><strong>Variance notes:</strong> {plan.varianceNotes}</p>}
           {plan.feedback && <p className="mt-2 whitespace-pre-line text-sm"><strong>Guest feedback:</strong> {plan.feedback}</p>}
           <p className="mt-2 text-sm"><strong>Recommendation:</strong> {{ "": "To be decided after the event (Repeat / Modify / Retire).", repeat: "REPEAT: make it a recurring event.", modify: "MODIFY: repeat with changes.", retire: "RETIRE." }[plan.recommendation]}{plan.recommendationNotes && ` ${plan.recommendationNotes}`}</p>
-          <p className="mt-8 text-center text-xs text-zinc-500">{ref} · <Wordmark /></p>
+          <p className="mt-8 text-center text-xs text-zinc-500"><span className="print:hidden">{ref} · </span><Wordmark /></p>
+          </section>
         </section>
       </div>
     </PrintController>

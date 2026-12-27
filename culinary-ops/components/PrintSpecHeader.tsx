@@ -1,10 +1,16 @@
-import { printTargetDate } from "@/lib/printing/print-options";
+import { cssString, printTargetDate } from "@/lib/printing/print-options";
 
-export function PrintPageRules({ landscape = false }: { landscape?: boolean }) {
+// footer: text for the bottom left of every page, such as a document reference.
+export function PrintPageRules({ landscape = false, footer }: { landscape?: boolean; footer?: string }) {
   return <style>{`@media print {
     @page {
       size: letter ${landscape ? "landscape" : "portrait"};
-      margin: 0.4in 0.4in 0.55in;
+      margin: 0.4in 0.4in 0.55in;${footer ? `
+      @bottom-left {
+        content: ${cssString(footer)};
+        font: 8pt Arial, sans-serif;
+        color: #333;
+      }` : ""}
       @bottom-right {
         content: "Page " counter(page) " / " counter(pages);
         font: 8pt Arial, sans-serif;

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { printScale, validPrintScale, printOptionHref, printTargetDate } from "./print-options";
-import { PrintSpecHeader, ScaledProductionBanner } from "../../components/PrintSpecHeader";
+import { cssString, printScale, validPrintScale, printOptionHref, printTargetDate } from "./print-options";
+import { PrintPageRules, PrintSpecHeader, ScaledProductionBanner } from "../../components/PrintSpecHeader";
 
 test("custom print scales accept fractional batches and legacy 4x, rejecting invalid and unsafe values", () => {
   for (const [input, expected] of [["0.5", 0.5], ["2.75", 2.75], ["4", 4], ["100", 100], ["0", 1], ["-2", 1], ["Infinity", 1], ["NaN", 1], ["101", 1], ["", 1], [" ", 1]] as const) assert.equal(printScale(input), expected);
@@ -31,6 +31,13 @@ test("spec headers distinguish target dates from Chicago print time and supply p
   assert.match(html, /Oct 31, 2026, 11:30 PM CDT/);
   assert.match(html, /letter portrait/);
   assert.match(html, /counter\(pages\)/);
+});
+
+test("a page footer prints typed titles without letting them end the CSS string or the style element", () => {
+  assert.equal(cssString("FHG-DOC-2027 · Chef's Table"), `"FHG-DOC-2027 · Chef's Table"`);
+  assert.equal(cssString('The "Big\\Night"</style>\n'), '"The \\22 Big\\5c Night\\22 \\3c /style\\3e \\a "');
+  assert.match(renderToStaticMarkup(createElement(PrintPageRules, { footer: "FHG-DOC-2027" })), /@bottom-left \{\s+content: "FHG-DOC-2027";/);
+  assert.doesNotMatch(renderToStaticMarkup(createElement(PrintPageRules)), /bottom-left/);
 });
 
 test("schedule headers keep landscape while reference documents label their target explicitly", () => {

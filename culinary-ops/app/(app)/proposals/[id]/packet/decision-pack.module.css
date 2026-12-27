@@ -1,0 +1,34 @@
+/* Page layout for the printed decision pack. Tables and sheets come from the shared packet
+   styles; this file only decides what stays together and how tightly it is set on paper. */
+.keep {
+  break-inside: avoid;
+}
+
+@media print {
+  /* Rows are set tighter than on screen so revenue, costs and scenarios share one Letter page. */
+  .pack table :is(th, td) {
+    padding-block: 0.2rem;
+  }
+
+  .pack h2 {
+    margin-top: 0.9rem;
+  }
+
+  /* On a table longer than a page, print its total once, at the end, attached to the last row. */
+  .pack tfoot {
+    display: table-row-group;
+    break-before: avoid;
+  }
+
+  .menu > div > * + * {
+    margin-block-start: 0.7rem;
+  }
+
+  .menu table :is(th, td) {
+    padding-block: 0.15rem;
+  }
+
+  .menu th {
+    white-space: nowrap;
+  }
+}
