@@ -39,12 +39,11 @@ Run the full CI suite list before opening a pull request. Some suites depend on 
 
 ---
 
-## Decisions for Jeff
+## Decisions
 
-| # | Question | Use this unless Jeff says otherwise |
-|---|---|---|
-| A | **0.3** Should the venue picker filter Today? The code deliberately shows every venue on Today (comment in `app/(app)/page.tsx`, Nov 29). | The brief's recommended Option A: add "All venues" and make it the default, so Today looks the same until a venue is picked. |
-| B | **1.4** Which old recipe categories merge into which? | Build the tool and propose a mapping. **Jeff approves it before any live recipe changes.** |
+**Decided by Jeff (December 27, 2026):** Today always shows every venue. The venue picker must not filter it. This settles 0.3 as Option B in the brief.
+
+**Still open, for 1.4:** which old recipe categories merge into which. Build the tool and propose a mapping. **Jeff approves it before any live recipe changes.**
 
 ---
 
@@ -52,7 +51,7 @@ Run the full CI suite list before opening a pull request. Some suites depend on 
 
 | Batch | Items | Why |
 |---|---|---|
-| 1. Trust | 0.1, 0.2, 0.4, then 0.3 | Today contradicts other screens |
+| 1. Trust | 0.1, 0.2, 0.4, 0.3 | Today contradicts other screens |
 | 2. Visual and accessibility | 2.4, 3.1, 3.2, 2.5, 2.3, 2.1, 2.2 | Mostly small and low risk; sets up the shared controls batch 3 uses |
 | 3. Workflows | 1.6, 1.2, 1.1, 1.3, 1.4, 1.5 | Bigger changes; use a separate pull request for each |
 
@@ -118,20 +117,24 @@ Run the full CI suite list before opening a pull request. Some suites depend on 
 
 ### 0.3 "Working at" contradicts "All venues"
 
-*Decision A applies.*
+**Decided:** Today stays on all venues. Fix the label, not the data.
 
-**Cause.** Today calls `loadMorningPulse(null, …)` and `loadWorkList(null, …)`, so it ignores the picker. `getActiveVenue` (`lib/venues/venue.ts`) always resolves to one venue and has no "all" value.
+**Cause.** "Working at" suggests the whole app follows the picker, but it only does two things:
+- It chooses the venue shown on Schedule (week, print and cooks) and, unless one is picked on the page, on Monthly Tracker.
+- It fills in the venue on new banquets, events and proposals, and on prep orders without a destination.
+
+It doesn't filter Today or the banquet, event and proposal lists.
 
 **Do**
-- [ ] Add "All venues" to `VenueSwitcher`, store it as an explicit value, and accept it in `setActiveVenue`. Default to it when no choice is saved.
-- [ ] Pass the chosen venue to both Today loaders. They already accept a venue ID, but match it exactly: picking a parent venue must also include its rooms.
-- [ ] Make Today's subtitle name the actual scope. Label anything that stays company-wide, such as ingredient prices and invoices.
-- [ ] Check every caller of `getActiveVenue`: Schedule (week, print, cooks), Monthly Tracker, Banquets, Events, Proposals, prep orders. Lists can show everything. Pages that need one venue, such as Schedule and Monthly Tracker, should fall back to the home venue and say which one they're showing.
-- [ ] New records must still get a real venue, never "all".
+- [ ] In `components/VenueSwitcher.tsx`, change the visible label from "Working at" to "Default venue", and the accessible name to match.
+- [ ] Add a short tooltip: "Used for Schedule, Monthly Tracker and new records. Today shows every venue."
+- [ ] Keep "All venues" in Today's subtitle.
+- [ ] Show the venue name on Schedule and Monthly Tracker wherever it isn't already clear.
+- [ ] Don't add an "All venues" choice to the picker, and don't change `getActiveVenue`, the saved choice or the Today loaders.
 
-**Tests to update:** `venue-switcher` currently expects Today to say "All venues" after a venue is picked.
+**Tests to update:** `venue-switcher` finds the picker by "Working at venue". Keep its check that Today still says "All venues" after a venue is picked.
 
-**Done when** the picker and the page subtitle never disagree, on any page.
+**Done when** the label describes what the picker does, and changing it leaves Today's contents the same.
 
 ---
 
@@ -294,7 +297,7 @@ Accepting a suggestion fills in the tag. It doesn't mark the label as checked.
 
 ### 1.4 Recipes list: categories, duplicates, speed
 
-*Decision B applies.*
+*Jeff approves the category mapping before any live recipe changes.*
 
 **Cause**
 - `RecipesTable.tsx` makes a filter pill for every category in the data. The approved list (`RECIPE_CATEGORIES`, `lib/ingredients/categories.ts`) has 19, but the save action accepts any text.
