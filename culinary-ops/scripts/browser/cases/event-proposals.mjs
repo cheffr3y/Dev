@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { PrismaClient } from "@prisma/client";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { launchBrowser, browserBaseUrl } from "../harness.mjs";
 
 // Event proposals (Jeff, 2026-12-01): the leadership decision pack. A manager starts one, fills the
@@ -8,7 +9,13 @@ import { launchBrowser, browserBaseUrl } from "../harness.mjs";
 // saves, prints it, and puts it on the calendar. A stale tab can't overwrite; staff read only.
 const db = new PrismaClient(), base = browserBaseUrl(), browser = await launchBrowser(), errors = [];
 const stamp = Date.now(), title = `Proposal supper ${stamp}`;
-let proposalId, menu, eventId, supper, supperProposalId; const items = [], recipes = [];
+let proposalId, menu, eventId, supper, supperProposalId, packMenu; const items = [], recipes = [];
+async function pdfPages(data) {
+  const task = getDocument({ data: new Uint8Array(data), verbosity: 0 }), doc = await task.promise, pages = [];
+  for (let i = 1; i <= doc.numPages; i++) pages.push((await (await doc.getPage(i)).getTextContent()).items.map(t => t.str).join(" ").replace(/\s+/g, " "));
+  await task.destroy();
+  return pages;
+}
 async function login(role) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 });
   const page = await context.newPage(); page.setDefaultTimeout(15000); page.on("pageerror", error => errors.push(error.message));
@@ -134,6 +141,39 @@ try {
   await page.goto(`${base}/proposals/${supperProposalId}/packet`);
   await page.getByRole("heading", { name: /Menu & margins/ }).waitFor();
   assert.match(await page.getByRole("table", { name: "Costs" }).getByRole("row").filter({ hasText: "Beverage COGS" }).innerText(), /To come/);
+
+  // Printed layout, at the size of a real ticketed dinner: every section on one page, no page holding
+  // only a leftover line, and the document reference with a page number at the foot of every page.
+  const long = "Coordinated with the kitchen and front of house, table by table, before the concert.";
+  packMenu = await db.customMenu.create({ data: { name: `Pack menu ${stamp}`, style: "TICKETED", guestCount: 60, venueId: station.id, items: { create: [
+    ...await Promise.all([["Tray", "Starter"], ["Rolls", "Starter"], ["Wedge", "Mains"], ["Potatoes", "Sides"], ["Beans", "Sides"]].map(async ([name, section], i) => ({ ...await dish(name, 1), section, sortOrder: i, menuDescription: long }))),
+    ...await Promise.all(["Rib", "Shrimp", "Chicken", "Mushroom"].map(async (name, i) => ({ ...await dish(name, 9), section: "Mains", role: "CHOICE", sortOrder: 10 + i, menuDescription: long }))),
+    ...await Promise.all(["Cocktail", "Lobster"].map(async (name, i) => ({ ...await dish(name, 9), section: "Extras", role: "EXTRA", menuPrice: 30, sortOrder: 20 + i, menuDescription: long }))),
+  ] } } });
+  const rows = (n, row) => Array.from({ length: n }, (_, i) => ({ id: `row-${i}`, ...row(i) }));
+  const pack = await db.eventProposal.create({ data: { title: `The "Big" <Night> ${stamp}`, date: new Date("2027-02-13"), venueId: station.id, customMenuId: packMenu.id, plan: {
+    version: 1, eventCode: "PACK", headcount: 60, headcountNote: "60 dinner guests, one seating", summary: long.repeat(4), objectives: long.repeat(4), repeatNotes: long.repeat(4), dietary: long.repeat(4), seating: long.repeat(4), kitchenPlan: long.repeat(6), weatherPlan: long, fringePct: 20, maxExposure: 0,
+    synergy: rows(6, i => ({ facility: `Facility ${i}`, role: long, disruption: "Minimal anticipated", secondary: "Beverage sales" })),
+    segments: rows(8, i => ({ start: `${15 + (i >> 1)}:00`, end: `${15 + (i >> 1)}:30`, title: `Segment ${i}`, notes: long, roomId: zimmerman.id, audience: "Ticketed guests", guests: 60 })),
+    revenue: rows(4, i => ({ label: `Stream ${i}`, units: 60, rate: i ? 5 : 75, guaranteed: i < 3 })),
+    expenses: rows(5, i => ({ label: `Expense ${i}`, basis: long, owner: "Finance", amount: i ? 100 : null })),
+    staff: rows(12, i => ({ unit: `Team ${i}`, lead: "Lead", headcount: 1, hours: 8, rate: 19 })),
+    milestones: rows(5, i => ({ daysOut: 40 - i * 7, title: `Checkpoint ${i}`, detail: long, ticketTarget: 10 })),
+    risks: rows(5, i => ({ risk: `Risk ${i}`, mitigation: long, owner: "Finance", trigger: "Below break-even" })),
+    signoffs: [1, 2].flatMap(gate => rows(4, i => ({ gate, role: `Role ${gate}.${i}` }))),
+  } } });
+  await page.goto(`${base}/proposals/${pack.id}/packet`);
+  await page.getByRole("heading", { name: /Menu & margins/ }).waitFor();
+  assert.equal(await page.getByText("60 dinner guests, one seating", { exact: false }).count(), 1, "the headcount note prints once, under the title");
+  const pages = await pdfPages(await page.pdf({ path: "/tmp/event-proposals-review/pack.pdf", preferCSSPageSize: true, printBackground: true }));
+  const together = (...texts) => assert.ok(pages.some(p => texts.every(t => p.includes(t))), `on one page: ${texts.join(" + ")}`);
+  assert.equal(pages.length, 8);
+  pages.forEach((p, i) => assert.ok(p.includes(`FHG-DOC-2027-STA-PACK · The "Big" <Night> ${stamp}`) && p.includes(`Page ${i + 1} / 8`), `page ${i + 1} carries the reference and its number`));
+  together("Run of show", "Segment 0", "Segment 7", "Dietary & ADA");
+  together("Projected gross", "Net event contribution", "Break-even:", "Downside", "Upside", "Maximum money at risk");
+  together("Menu & margins", "Tray", "Mushroom", "Prepaid extras", "Lobster");
+  together("Staffing & accountability", "Team 0", "Team 11", "incl. 20% fringe");
+
   await page.goto(`${base}/proposals`);
   await page.getByText(/^Projected gross \$3,600 /).waitFor(); // the list renders once a proposal has revenue
   await page.goto(`${base}/custom-menus/${supper.id}`);
@@ -148,10 +188,11 @@ try {
   await fullPack(staff);
   assert.ok(await staff.locator("#summary").getByLabel("Target paid guests").isDisabled());
   assert.deepEqual(errors, []);
-  console.log("Proposal: created, run of show with rooms, live totals with menu food cost, saved, stale tab refused, printed, put on the calendar; a ticketed menu proposes itself and prints an executive brief with costs still to come; staff read-only.");
+  console.log("Proposal: created, run of show with rooms, live totals with menu food cost, saved, stale tab refused, printed, put on the calendar; a ticketed menu proposes itself and prints an executive brief with costs still to come; the pack prints whole sections with a reference and page number on every page; staff read-only.");
 } finally {
   if (proposalId) await db.eventProposal.deleteMany({ where: { id: proposalId } });
   if (eventId) await db.event.deleteMany({ where: { id: eventId } });
+  if (packMenu) { await db.eventProposal.deleteMany({ where: { customMenuId: packMenu.id } }); await db.customMenu.deleteMany({ where: { id: packMenu.id } }); }
   if (supper) { await db.eventProposal.deleteMany({ where: { customMenuId: supper.id } }); await db.customMenu.deleteMany({ where: { id: supper.id } }); }
   await db.recipe.deleteMany({ where: { id: { in: recipes } } }); await db.item.deleteMany({ where: { id: { in: items } } });
   if (menu) await db.customMenu.deleteMany({ where: { id: menu.id } });

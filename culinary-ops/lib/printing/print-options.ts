@@ -27,3 +27,9 @@ export function printTargetDate(date: Date | string) {
   const value = typeof date === "string" ? new Date(`${date.slice(0, 10)}T00:00:00.000Z`) : date;
   return value.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 }
+
+// A quoted CSS string for text printed in the page margin. Titles are typed by people, so anything
+// that could end the string or the <style> element is escaped.
+export function cssString(text: string) {
+  return `"${text.replace(/["\\<>\u0000-\u001f\u007f]/g, c => `\\${c.charCodeAt(0).toString(16)} `)}"`;
+}
