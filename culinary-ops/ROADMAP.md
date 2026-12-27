@@ -1,6 +1,8 @@
-# angryshallot roadmap
+# angryshallot roadmap (INACTIVE)
 
-**This is the only roadmap.** All earlier roadmaps and plans were retired on 2026-11-28 (they remain in git history).
+> **Inactive since 2026-12-27, at Jeff's request.** Don't take work from this file until Jeff asks for it. Current work: [agent handoff](docs/agent-handoff-ux.md). Everything below is kept as a record.
+
+All earlier roadmaps and plans were retired on 2026-11-28 (they remain in git history).
 Built from three independent audits (Nov 27–28, 2026) and checked against `main` @ `2ae4ce0`.
 
 How to use it:
