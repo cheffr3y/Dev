@@ -18,6 +18,7 @@ import { ingredientUsageSelect } from "@/lib/ingredients/ingredient-replacement"
 import { EditGrid } from "@/components/EditGrid";
 import { CatalogCell } from "@/components/CatalogCells";
 import { ingredientIntegrity } from "@/lib/dashboard/morning-pulse";
+import { isIngredientInUse } from "@/lib/ingredients/ingredient-scope";
 
 const PAGE_SIZE = 40;
 
@@ -63,7 +64,7 @@ export default async function ItemsPage({
   const visible = withFreshness.filter(({ item, freshness }) => {
     if (flag === "integrity") {
       const issues = ingredientIntegrity(item);
-      if (!Object.values(item._count).some(count => count > 0) || !Object.values(issues).some(Boolean)) return false;
+      if (!isIngredientInUse(item._count) || !Object.values(issues).some(Boolean)) return false;
     }
     if (category && item.category !== category) return false;
     if (flag === "duplicates" && !duplicateIds.has(item.id)) return false;
@@ -139,7 +140,7 @@ export default async function ItemsPage({
         {(missingCount > 0 || staleCount > 0) && (
           <p className="text-xs text-zinc-600">Catalog price coverage: {missingCount} missing · {staleCount} stale ({PRICE_STALE_DAYS}+ days) · <Link href="/cleanup" className="font-medium text-gold underline">Cleanup</Link></p>
         )}
-        {flag === "integrity" && <p className="text-sm text-watch-700">Showing in-use ingredients with missing costs, units, or vendors.</p>}
+        {flag === "integrity" && <p className="text-sm text-watch-700">Showing ingredients used in recipes, custom menus or festival counts that are missing a cost, unit, or vendor.</p>}
       </Card>
 
       {canEdit && (

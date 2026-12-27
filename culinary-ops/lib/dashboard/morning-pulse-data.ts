@@ -1,7 +1,8 @@
 import { measurementSelect } from "@/lib/ingredients/measurements";
 import { prisma } from "../db/prisma";
 import { Prisma } from "@prisma/client";
-import { buildCloseoutQueue, buildMarginWatchlist, ingredientIntegrity, inUseIngredientWhere, pulseDates } from "./morning-pulse";
+import { buildCloseoutQueue, buildMarginWatchlist, ingredientIntegrity, pulseDates } from "./morning-pulse";
+import { inUseIngredientWhere } from "../ingredients/ingredient-scope";
 
 export async function loadMorningPulse(venueId: string | null, admin: boolean, now = new Date()) {
   const dates = pulseDates(now);
@@ -9,10 +10,12 @@ export async function loadMorningPulse(venueId: string | null, admin: boolean, n
   const status = { in: ["PLANNED", "CONFIRMED"] as ("PLANNED" | "CONFIRMED")[] };
   const venue = venueId ? { venueId } : {};
   const sharedVenue = venueId ? { OR: [{ venueId }, { venueId: null }] } : {};
-  const [ingredients, banquets, events, festivals, menus, recipes, queue] = await Promise.all([
+  const [ingredients, banquets, events, customMenus, festivals, menus, recipes, queue] = await Promise.all([
     prisma.item.findMany({ where: inUseIngredientWhere, select: { ...measurementSelect, unitCost: true, unit: true, vendorId: true } }),
     prisma.banquet.findMany({ where: { date, status, ...venue }, select: { id: true, name: true, date: true, guestCount: true, venue: { select: { code: true } } }, orderBy: [{ date: "asc" }, { name: "asc" }] }),
-    prisma.event.findMany({ where: { date, status, ...venue }, select: { id: true, name: true, date: true, guestCount: true, venue: { select: { code: true } } }, orderBy: [{ date: "asc" }, { name: "asc" }] }),
+    prisma.event.findMany({ where: { date, status, ...venue }, select: { id: true, name: true, date: true, guestCount: true, venue: { select: { code: true } }, banquetId: true, customMenuId: true, customMenu: { select: { style: true } } }, orderBy: [{ date: "asc" }, { name: "asc" }] }),
+    // Confirmed only: a draft is still an idea, not this week's load.
+    prisma.customMenu.findMany({ where: { date, status: "CONFIRMED", ...sharedVenue }, select: { id: true, name: true, date: true, guestCount: true, style: true, venue: { select: { code: true } }, items: { select: { role: true, totalQty: true, expectedOrders: true } } }, orderBy: [{ date: "asc" }, { name: "asc" }] }),
     prisma.festival.findMany({ where: { date, status, ...sharedVenue }, select: { id: true, name: true, date: true, expectedAttendance: true }, orderBy: [{ date: "asc" }, { name: "asc" }] }),
     prisma.menuRollout.findMany({ where: { status: "ACTIVE", ...sharedVenue }, select: { id: true, name: true, targetFcp: true, items: { select: { id: true, recipeId: true, menuTitle: true, menuPrice: true } } } }),
     prisma.recipe.findMany({ select: {
@@ -25,6 +28,7 @@ export async function loadMorningPulse(venueId: string | null, admin: boolean, n
   const integrity = ingredients.map(ingredientIntegrity);
   return {
     dates, banquets, events, festivals, queue,
+    customMenus: customMenus.flatMap(menu => menu.date ? [{ ...menu, date: menu.date }] : []),
     integrity: {
       total: integrity.filter(item => item.missingCost || item.missingUnit || item.missingVendor).length,
       missingCost: integrity.filter(item => item.missingCost).length,

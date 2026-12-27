@@ -33,13 +33,13 @@ Built with Next.js (App Router), TypeScript, Prisma, and PostgreSQL. Role-based 
 
 See the [kitchen and accounting guide](docs/prep-orders-guide.md) and [migration / rollout checklist](docs/prep-orders-rollout.md).
 
-See [ROADMAP.md](ROADMAP.md) for the single active roadmap. Chunks 1–10 of the earlier plan are implemented. Chunk 4 is limited to QR project start/finish logging and admin review. Chunk 5 adds keyboard catalog editing, rapid ingredient entry, and recipe/ingredient side panels; see the [editing guide](docs/workspace-editing.md). Chunk 6 adds configurable accounting codes, expanded exports and compact invoice photo/PDF storage; see the [accounting and invoice guide](docs/accounting-invoices.md). Invoice recognition uses self-hosted local Tesseract, with learned vendor aliases, manual overrides and approved price cascading. Paid AI extraction is disabled. Chunk 7 adds menu margin comparisons, locked BEO change tracking, event-specific production sheets, and selected-event combined purchasing; see the [event and purchasing guide](docs/event-production-planning.md). Chunk 8 organizes domain modules, archives one-off scripts and unifies browser checks; see the [repository guide](docs/repository-structure.md). Chunk 9 adds the smoking workspace; see the [smoking guide](docs/smoking-program.md).
+[ROADMAP.md](ROADMAP.md) is inactive; current work is in the [agent handoff](docs/agent-handoff-ux.md). Chunks 1–10 of the earlier plan are implemented. Chunk 4 is limited to QR project start/finish logging and admin review. Chunk 5 adds keyboard catalog editing, rapid ingredient entry, and recipe/ingredient side panels; see the [editing guide](docs/workspace-editing.md). Chunk 6 adds configurable accounting codes, expanded exports and compact invoice photo/PDF storage; see the [accounting and invoice guide](docs/accounting-invoices.md). Invoice recognition uses self-hosted local Tesseract, with learned vendor aliases, manual overrides and approved price cascading. Paid AI extraction is disabled. Chunk 7 adds menu margin comparisons, locked BEO change tracking, event-specific production sheets, and selected-event combined purchasing; see the [event and purchasing guide](docs/event-production-planning.md). Chunk 8 organizes domain modules, archives one-off scripts and unifies browser checks; see the [repository guide](docs/repository-structure.md). Chunk 9 adds the smoking workspace; see the [smoking guide](docs/smoking-program.md).
 
 Recipe details include a read-only dependency tree, recursive scaling totals, cost shares/allergen inheritance, and linked parent/menu/banquet uses. See [recipe dependencies](docs/recipe-dependencies.md).
 
 The monthly operating tracker and manual invoice line matching are implemented as Chunk 10; see the [calendar and invoice-price guide](docs/operating-calendar.md).
 
-Planned work lives only in [ROADMAP.md](ROADMAP.md). Validate its assumptions against current code before starting each task.
+Current work lives in the [agent handoff](docs/agent-handoff-ux.md); [ROADMAP.md](ROADMAP.md) is inactive until Jeff asks for it. Validate the handoff's assumptions against current code before starting each task.
 
 Chunk 9 implements a **smoking program** with multi-product runs, thermometer photo records, cook checkpoints, actual yields, searchable history, and printable QR smoke sheets. Browser-local OCR drafts screenshot summary fields for confirmation, with manual entry available and no paid AI service required. Paid AI fallback and graph reconstruction are deferred.
 
@@ -52,7 +52,7 @@ Use **⌘K / Ctrl+K** to search recipes/ingredients or run actions: print this w
 
 Roles are read from the database on every request, so a role change or removed account takes effect on the user's next click. Inventory is kept by the accounting team outside this app; the old Inventory and Order Guide pages are retired (their data is kept). Menu rollouts still generate their own vendor order guide.
 
-Today, Schedule and Monthly Tracker use your home venue (a visible venue switcher is roadmap item 2.1); recipes and ingredients are shared company-wide.
+Today shows every venue. Schedule and Monthly Tracker use the **Default venue** picked in the header (your home venue until you change it), and new records start with it; recipes and ingredients are shared company-wide.
 
 ---
 
@@ -198,7 +198,7 @@ runbook. The data migration is automated (`npm run db:migrate-legacy`), reads th
 old database read-only, and leaves it intact as your backup.
 
 ## Roadmap
-All planned work lives in [ROADMAP.md](ROADMAP.md).
+[ROADMAP.md](ROADMAP.md) is inactive until Jeff asks for it. Current work is in the [agent handoff](docs/agent-handoff-ux.md).
 
 ### Prep workflow verification
 

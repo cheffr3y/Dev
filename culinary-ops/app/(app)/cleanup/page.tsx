@@ -14,6 +14,7 @@ import { countRetiredRecords } from "@/lib/cleanup/retired-records";
 import { OldRecordsClear } from "@/components/OldRecordsClear";
 import { ingredientUsageSelect } from "@/lib/ingredients/ingredient-replacement";
 import { ingredientIntegrity } from "@/lib/dashboard/morning-pulse";
+import { isIngredientInUse } from "@/lib/ingredients/ingredient-scope";
 import { IngredientMergePicker } from "@/components/IngredientMergePicker";
 
 // One place for everything that makes food cost, allergen lines, pull lists
@@ -71,7 +72,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
   // Folded in from the old /items/cleanup page (roadmap 3.10).
   const usage = (item: (typeof items)[number]) => Object.values(item._count).reduce((sum, count) => sum + count, 0);
   const unused = items.filter((item) => usage(item) === 0);
-  const integrity = items.filter((item) => usage(item) > 0).map((item) => ({ item, issues: ingredientIntegrity(item) }))
+  const integrity = items.filter((item) => isIngredientInUse(item._count)).map((item) => ({ item, issues: ingredientIntegrity(item) }))
     .filter(({ issues }) => issues.missingCost || issues.missingUnit || issues.missingVendor);
   // Matches the sidebar badge (lib/cleanup/cleanup-badge.ts).
   const reviewIds = new Set(review.map(({ item }) => item.id));
@@ -87,7 +88,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
   ];
 
   return <div className="space-y-6">
-    <PageHeader title="Cleanup" subtitle={`Everything that makes food cost, allergen lines, pull lists or recipe cards wrong. Most-used first. ${badge ? `${badge} ingredient${badge === 1 ? "" : "s"} used in recipes need a label check or a price.` : "Every ingredient used in a recipe has a current label check and a price."}`} />
+    <PageHeader title="Cleanup" subtitle={`Everything that makes food cost, allergen lines, pull lists or recipe cards wrong. Most-used first. ${badge ? `${badge} ingredient${badge === 1 ? "" : "s"} used in recipes ${badge === 1 ? "needs" : "need"} a label check or a price.` : "Every ingredient used in a recipe has a current label check and a price."}`} />
 
     {query.merged && <p role="status" className="rounded-lg border border-sage-soft bg-pale-sage p-3 text-sm">Ingredient replacement completed. Recipe quantities and prep notes were retained; any matching lines were combined using compatible units.</p>}
     {query.moved && <p role="status" className="rounded-lg border border-sage-soft bg-pale-sage p-3 text-sm">
@@ -164,7 +165,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
       </div>
       <Card id="integrity" className="scroll-mt-28">
         <CardHeader><h3>Missing a price, unit or vendor ({integrity.length})</h3></CardHeader>
-        <p className="px-4 pt-3 text-sm text-zinc-600 sm:px-5">In-use ingredients (recipes, custom menus, counts or invoices). This is the number on Today&apos;s integrity card.</p>
+        <p className="px-4 pt-3 text-sm text-zinc-600 sm:px-5">Ingredients used in recipes, custom menus or festival counts. This is the number on Today&apos;s integrity card.</p>
         <div className="p-4 text-sm sm:p-5">
           {integrity.length ? <PriceList rows={limit(integrity).map(({ item, issues }) => ({ id: item.id, name: item.name, uses: item._count.recipeItems,
             detail: [issues.missingCost && "Missing cost", issues.missingUnit && "Missing unit", issues.missingVendor && "No vendor"].filter(Boolean).join(" · ") }))} />

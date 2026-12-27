@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { allergenText, buildCustomMenuPlan, describeQuantity, formatMenuDate, lineQuantity, menuSections, rawItemUnits, type CustomMenuLine, type CustomMenuRecipe } from "./custom-menu";
+import { allergenText, buildCustomMenuPlan, describeQuantity, expectedOrdersTotal, formatMenuDate, lineQuantity, menuSections, needsGuestCount, rawItemUnits, type CustomMenuLine, type CustomMenuRecipe } from "./custom-menu";
 
 const now = new Date("2026-11-25T12:00:00Z");
 const close = (actual: number | null, expected: number) => assert.ok(actual != null && Math.abs(actual - expected) < 1e-9, `${actual} ≠ ${expected}`);
@@ -283,4 +283,25 @@ test("ticketed: an unpriced ingredient in an unpicked entree still marks the tic
   const plan = buildCustomMenuPlan({ style: "TICKETED", guestCount: 0, pricePerGuest: 50, targetFcp: 30 }, [line("lobster", lobster.id, { role: "CHOICE", portionQty: 1, portionUnit: "each" })], [...f.recipes, lobster], now);
   assert.equal(plan.ticket!.complete, false);
   assert.deepEqual(plan.priceGaps.unpriced, ["Tail"]);
+});
+
+test("which menus need a guest count, by style", () => {
+  const perGuest = { totalQty: null }, fixed = { totalQty: 2 };
+  assert.equal(needsGuestCount({ style: "A_LA_CARTE", items: [perGuest] }), false);
+  assert.equal(needsGuestCount({ style: "TICKETED", items: [fixed] }), true);
+  assert.equal(needsGuestCount({ style: "PER_GUEST", items: [fixed, perGuest] }), true);
+  assert.equal(needsGuestCount({ style: "PER_GUEST", items: [fixed] }), false);
+  assert.equal(needsGuestCount({ style: null, items: [perGuest] }), true, "an unknown style is per guest");
+  assert.equal(expectedOrdersTotal([{ expectedOrders: 40 }, { expectedOrders: null }, { expectedOrders: 25 }]), 65);
+});
+
+test("price and label gaps cover every dish on the menu, even one with no orders yet", () => {
+  const item = { id: "Tail", name: "Tail", category: "Fish", unitCost: 0, unit: "each", priceUpdatedAt: now, allergenReviewedAt: null, allergens: null };
+  const lobster: CustomMenuRecipe = { id: "Lobster", name: "Lobster", yieldQty: 1, yieldUnit: "each", components: [], items: [{ quantity: 1, unit: "each", item }] };
+  const plan = buildCustomMenuPlan({ style: "A_LA_CARTE", guestCount: 0, pricePerGuest: null, targetFcp: 30 }, [
+    line("lobster", lobster.id, { portionQty: 1, portionUnit: "each" }),
+    line("bun", null, { itemId: "Bun", item: { ...item, id: "Bun", name: "Bun" } }),
+  ], [lobster], now);
+  assert.deepEqual(plan.priceGaps.unpriced, ["Bun", "Tail"]);
+  assert.deepEqual(plan.priceGaps.unreviewed, ["Bun", "Tail"]);
 });

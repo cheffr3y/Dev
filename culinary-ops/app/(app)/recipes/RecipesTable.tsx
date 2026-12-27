@@ -19,15 +19,13 @@ export type RecipeRow = {
   costUnit: string;
   menuPrice: number | null;
   fcp: number | null;
-  unpricedNames?: string[];
-  staleNames?: string[];
   unpriced: number; // ingredients in the tree with no price on file
   stale: number; // priced ingredients not re-costed within the window
   complete: boolean; // shared cost-completeness rule (buildCostStatus)
   blockers: string[];
 };
 
-export function RecipesTable({ rows }: { rows: RecipeRow[] }) {
+export function RecipesTable({ rows, gaps }: { rows: RecipeRow[]; gaps: { unpriced: string[]; stale: string[] } }) {
   const { params, update } = useWorkspaceUrl();
   const query = params.get("q") ?? "";
   const category = params.get("category");
@@ -62,7 +60,7 @@ export function RecipesTable({ rows }: { rows: RecipeRow[] }) {
 
   return (
     <div className="recipe-catalog">
-      <CostIntegrityBanner compact unpriced={[...new Set(rows.flatMap(row => row.unpricedNames ?? []))].sort()} stale={[...new Set(rows.flatMap(row => row.staleNames ?? []))].sort()} />
+      <CostIntegrityBanner compact scope="in recipes" unpriced={gaps.unpriced} stale={gaps.stale} />
       {/* Filter controls */}
       <div className="mb-4 space-y-3">
         <div className="recipe-catalog-toolbar flex flex-wrap items-end gap-3">

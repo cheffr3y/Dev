@@ -6,6 +6,7 @@ import { buildCostStatus, buildPriceGapMap, costPerYieldUnit, costUnitLabel, foo
 import { Button, Card, Field, Input, LinkButton, PageHeader, Select } from "@/components/ui";
 import { createRecipe } from "./actions";
 import { RecipesTable } from "./RecipesTable";
+import { dishGapNames } from "@/lib/ingredients/ingredient-scope";
 import { RECIPE_CATEGORIES } from "@/lib/ingredients/categories";
 
 export default async function RecipesPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
@@ -33,7 +34,8 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
     })),
   );
 
-  const nameByItemId = new Map(recipes.flatMap(recipe => recipe.items.map(({ item }) => [item.id, item.name] as const)));
+  // One entry per ingredient record used in a recipe, so the count matches Cleanup's price lists.
+  const gaps = dishGapNames(recipes, recipes.map(recipe => ({ recipeId: recipe.id })));
   const rows = recipes.map((r) => {
     const status = costStatus.get(r.id)!;
     const cost = status.total;
@@ -52,8 +54,6 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
       fcp: status.complete ? foodCostPct(perUnit, r.menuPrice) : null,
       complete: status.complete,
       blockers: status.blockers,
-      unpricedNames: [...(gap?.unpriced ?? [])].map(id => nameByItemId.get(id) ?? id),
-      staleNames: [...(gap?.stale ?? [])].map(id => nameByItemId.get(id) ?? id),
       unpriced: gap?.unpriced.size ?? 0,
       stale: gap?.stale.size ?? 0,
     };
@@ -102,7 +102,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
         </details>
       )}
 
-      <RecipesTable rows={rows} />
+      <RecipesTable rows={rows} gaps={{ unpriced: gaps.unpriced, stale: gaps.stale }} />
 
       <p className="mt-3 text-xs text-zinc-400">
         Food cost % targets: <span className="text-good-600">≤30% good</span> ·{" "}

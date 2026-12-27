@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { Sidebar } from "./Sidebar";
+import type { NavCounts } from "@/lib/navigation/nav";
 import { Brand } from "./Brand";
 import { cn } from "./ui";
 
@@ -15,7 +16,7 @@ const noopSubscribe = () => () => {};
 // open and close; `inert` keeps it out of the tab order while hidden. It is
 // portaled to <body> because the header's backdrop-blur makes the header the
 // containing block for fixed descendants, which would clip the overlay.
-export function MobileNav({ role, cleanupCount = 0 }: { role: string; cleanupCount?: number }) {
+export function MobileNav({ role, counts = {} }: { role: string; counts?: NavCounts }) {
   const [open, setOpen] = useState(false);
   const mounted = useSyncExternalStore(
     noopSubscribe,
@@ -151,7 +152,7 @@ export function MobileNav({ role, cleanupCount = 0 }: { role: string; cleanupCou
                 </button>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                <Sidebar role={role} cleanupCount={cleanupCount} onNavigate={() => setOpen(false)} />
+                <Sidebar role={role} counts={counts} onNavigate={() => setOpen(false)} />
               </div>
             </div>
           </div>,

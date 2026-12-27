@@ -3,9 +3,11 @@
 
 export type Role = "ADMIN" | "MANAGER" | "STAFF";
 export type NavIcon = "today" | "kitchen" | "recipes" | "events" | "ordering" | "admin";
-// badge "cleanup": this page carries the count of ingredients used in recipes that need a
-// label check or a price (cleanupBadgeWhere); its sidebar job shows the same count.
-export type NavPage = { href: string; label: string; adminOnly?: boolean; managerOnly?: boolean; badge?: "cleanup" };
+// Counts beside a page. "invoices" is urgent: red, and repeated on its sidebar job, which opens
+// that page. "cleanup" is a long-running backlog: neutral, and only beside Cleanup itself.
+export type NavBadge = "invoices" | "cleanup";
+export type NavCounts = Partial<Record<NavBadge, number>>;
+export type NavPage = { href: string; label: string; adminOnly?: boolean; managerOnly?: boolean; badge?: NavBadge };
 export type NavGroup = { key: string; label: string; icon: NavIcon; pages: NavPage[]; adminOnly?: boolean; managerOnly?: boolean; footer?: boolean };
 
 export const NAV: NavGroup[] = [
@@ -38,7 +40,7 @@ export const NAV: NavGroup[] = [
   },
   {
     key: "ordering", label: "Ordering", icon: "ordering", pages: [
-      { href: "/invoices", label: "Invoices", managerOnly: true },
+      { href: "/invoices", label: "Invoices", managerOnly: true, badge: "invoices" },
       { href: "/items", label: "Ingredients" },
       { href: "/cleanup", label: "Cleanup", badge: "cleanup" },
       { href: "/vendors", label: "Vendors" },
@@ -52,6 +54,16 @@ export const NAV: NavGroup[] = [
     ],
   },
 ];
+
+export function badgeText(badge: NavBadge, count: number): string {
+  if (badge === "invoices") return `${count} ${count === 1 ? "invoice needs" : "invoices need"} attention`;
+  return `${count} ${count === 1 ? "ingredient" : "ingredients"} used in recipes ${count === 1 ? "needs" : "need"} a label check or a price`;
+}
+
+// The red number on a sidebar job. Staff never see it: Invoices is filtered out of their pages.
+export function urgentCount(group: NavGroup, counts: NavCounts): number {
+  return group.pages.some((page) => page.badge === "invoices") ? counts.invoices ?? 0 : 0;
+}
 
 function allowed(entry: { adminOnly?: boolean; managerOnly?: boolean }, role: string) {
   if (entry.adminOnly) return role === "ADMIN";
