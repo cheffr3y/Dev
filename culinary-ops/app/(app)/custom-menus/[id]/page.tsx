@@ -76,7 +76,7 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
       </form>}
     </div>
 
-    <CostIntegrityBanner unpriced={plan.priceGaps.unpriced} stale={plan.priceGaps.stale} unreviewed={plan.priceGaps.unreviewed} reviewStale={plan.priceGaps.reviewStale} />
+    <CostIntegrityBanner scope="on this menu" unpriced={plan.priceGaps.unpriced} stale={plan.priceGaps.stale} unreviewed={plan.priceGaps.unreviewed} reviewStale={plan.priceGaps.reviewStale} />
     {plan.issueCount > 0 && <aside role="status" className="mb-4 rounded-lg border border-watch-300 bg-watch-50 p-3 text-sm text-watch-900">
       {needsGuests
         ? <><strong>This menu has 0 guests, so per-guest dishes can&apos;t be costed.</strong> Set the guest count in <a href="#menu-details" className="underline">Menu details</a>, or switch to <strong>À la carte</strong> above to cost each plate and price it on its own.</>

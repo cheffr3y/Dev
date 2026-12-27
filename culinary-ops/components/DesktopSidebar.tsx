@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { Brand } from "./Brand";
 import { Sidebar } from "./Sidebar";
+import type { NavCounts } from "@/lib/navigation/nav";
 import { cn } from "./ui";
 
 const STORAGE_KEY = "mise-sidebar-collapsed";
@@ -25,7 +26,7 @@ function getSnapshot() {
   }
 }
 
-export function DesktopSidebar({ role, cleanupCount = 0 }: { role: string; cleanupCount?: number }) {
+export function DesktopSidebar({ role, counts = {} }: { role: string; counts?: NavCounts }) {
   const collapsed = useSyncExternalStore(subscribe, getSnapshot, () => false);
   function toggle() {
     collapsedFallback = !collapsed;
@@ -46,7 +47,7 @@ export function DesktopSidebar({ role, cleanupCount = 0 }: { role: string; clean
         <Brand compact={collapsed} />
       </div>
       <div id="desktop-navigation" className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
-        <Sidebar role={role} collapsed={collapsed} cleanupCount={cleanupCount} />
+        <Sidebar role={role} collapsed={collapsed} counts={counts} />
       </div>
       <div className="shrink-0 border-t border-white/10 p-3">
         <button

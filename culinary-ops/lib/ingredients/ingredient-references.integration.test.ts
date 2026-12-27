@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { prisma } from "../db/prisma";
 import { ingredientReplacementPreview, ingredientUsageSelect, replaceIngredientRecipes } from "./ingredient-replacement";
-import { inUseIngredientWhere } from "../dashboard/morning-pulse";
+import { inUseIngredientWhere } from "./ingredient-scope";
 
 const url = new URL(process.env.DATABASE_URL || "postgresql://invalid");
 assert.equal(process.env.PREP_DISPOSABLE_DB, "1"); assert.equal(url.hostname, "127.0.0.1"); assert.equal(url.pathname, "/prep_workflow_test");

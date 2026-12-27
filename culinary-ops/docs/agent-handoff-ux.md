@@ -2,7 +2,7 @@
 
 **This is the active work list.** `ROADMAP.md` is inactive; don't take work from it unless Jeff asks.
 
-Source: Jeff's improvement brief from a live inspection of the app (December 27, 2026). Every item in the brief is here under its original number. File references were checked against commit `8b206cf`. Nothing here has been built yet.
+Source: Jeff's improvement brief from a live inspection of the app (December 27, 2026). Every item in the brief is here under its original number. File references were checked against commit `8b206cf`. Batch 1 is built; Batches 2 and 3 are not started.
 
 How to read each item:
 - **Cause** was confirmed by reading the code, unless marked *likely* or *seen live only*.
@@ -59,6 +59,13 @@ Run the full CI suite list before opening a pull request. Some suites depend on 
 
 ## Batch 1: trust and logic
 
+**Built December 27, 2026** on branch `claude/magical-thompson-i3k8ck`. Not merged or live yet. What differs from the plan below:
+- **0.1:** An event linked to an À la carte menu no longer asks for guests either. When an event and its linked plan fall on the same day, the event's row is the one shown.
+- **0.2:** Found another cause: Today counted unchecked labels by ingredient name, so two ingredients with the same name counted once. Custom menus now check every dish for missing prices and labels, including dishes with no orders entered yet.
+- **0.4:** The Invoices tab and hover menu show the red number too. The Ordering part of 3.2 is done.
+
+The shared rules are in `lib/ingredients/ingredient-scope.ts` and `lib/dashboard/week-load.ts`. Use them for any new count.
+
 ### 0.1 Today is wrong about À la carte custom menus
 
 **Problem.** Today says "guests not entered" for an À la carte menu that has expected orders on its dishes. The same confirmed menu is missing from "This week's event & banquet load".
@@ -68,11 +75,11 @@ Run the full CI suite list before opening a pull request. Some suites depend on 
 - `lib/dashboard/morning-pulse-data.ts` loads banquets, events and festivals, but not custom menus.
 
 **Do**
-- [ ] Add `style` and `items.expectedOrders` to the work-list query. Use `menuStyle` and the constants in `lib/menus/custom-menu.ts` instead of comparing raw strings.
-- [ ] `A_LA_CARTE`: never ask for guests. If no dish has expected orders, show "expected orders not entered" instead.
-- [ ] `PER_GUEST`: keep today's rule. `TICKETED`: require a guest count.
-- [ ] Add dated `CONFIRMED` custom menus to the weekly load. Show guests for Per guest and Ticketed; show total expected orders for À la carte, labelled "orders". Don't add orders to the guest total.
-- [ ] An Event can link to a Custom Menu or Banquet (`customMenuId`, `banquetId`). Show a linked pair once and count its guests once.
+- [x] Add `style` and `items.expectedOrders` to the work-list query. Use `menuStyle` and the constants in `lib/menus/custom-menu.ts` instead of comparing raw strings.
+- [x] `A_LA_CARTE`: never ask for guests. If no dish has expected orders, show "expected orders not entered" instead.
+- [x] `PER_GUEST`: keep today's rule. `TICKETED`: require a guest count.
+- [x] Add dated `CONFIRMED` custom menus to the weekly load. Show guests for Per guest and Ticketed; show total expected orders for À la carte, labelled "orders". Don't add orders to the guest total.
+- [x] An Event can link to a Custom Menu or Banquet (`customMenuId`, `banquetId`). Show a linked pair once and count its guests once.
 
 **Corrected.** "Next 72 hours" already includes custom menus. The brief's example was more than 72 hours away, so it was correctly absent. No change is needed there.
 
@@ -90,11 +97,11 @@ Run the full CI suite list before opening a pull request. Some suites depend on 
 - **Grammar:** `components/CostAudit.tsx:32`.
 
 **Do**
-- [ ] Put the scopes in one shared module and use it on `/`, `/recipes`, `/cleanup` and `/custom-menus/[id]`. Count by ingredient ID.
-- [ ] Where scopes should differ, say so in the label: "in recipes", "on this menu", "on this week's dishes".
-- [ ] Include raw custom-menu ingredients in Today's price and allergen gaps.
-- [ ] Make Cleanup's integrity card match Today's, or correct its text.
-- [ ] Fix singular and plural for every count in `CostAudit.tsx`, not just the stale-price one.
+- [x] Put the scopes in one shared module and use it on `/`, `/recipes`, `/cleanup` and `/custom-menus/[id]`. Count by ingredient ID.
+- [x] Where scopes should differ, say so in the label: "in recipes", "on this menu", "on this week's dishes".
+- [x] Include raw custom-menu ingredients in Today's price and allergen gaps.
+- [x] Make Cleanup's integrity card match Today's, or correct its text.
+- [x] Fix singular and plural for every count in `CostAudit.tsx`, not just the stale-price one.
 
 **Done when** a test with one ingredient used only on a custom menu, and two ingredients with the same name, gives matching numbers wherever the label is the same.
 
@@ -105,11 +112,11 @@ Run the full CI suite list before opening a pull request. Some suites depend on 
 **Cause.** `Sidebar.tsx` puts `cleanupCount` on whichever group contains Cleanup (`hasCleanup`). `app/(app)/layout.tsx` loads only that count. The tabs in `components/SectionTabs.tsx` don't support badges.
 
 **Do**
-- [ ] Load the number of invoices in `NEEDS_ATTENTION` in the layout, for managers and admins only. Staff can't open Invoices, so they get no red badge.
-- [ ] Show that number in red on Ordering. Hide it at zero.
-- [ ] Show the Cleanup count as a neutral badge on the Cleanup tab and in the sidebar's hover menu.
-- [ ] Update `MobileNav` as well; it receives the same prop.
-- [ ] Remove the "Separately, N ingredients… the number beside Ordering" note from `app/(app)/page.tsx:88`, along with its unused query.
+- [x] Load the number of invoices in `NEEDS_ATTENTION` in the layout, for managers and admins only. Staff can't open Invoices, so they get no red badge.
+- [x] Show that number in red on Ordering. Hide it at zero.
+- [x] Show the Cleanup count as a neutral badge on the Cleanup tab and in the sidebar's hover menu.
+- [x] Update `MobileNav` as well; it receives the same prop.
+- [x] Remove the "Separately, N ingredients… the number beside Ordering" note from `app/(app)/page.tsx:88`, along with its unused query.
 
 **Tests to update:** `morning-pulse` (around line 65 it compares Today's note with the badge) and `url-state` (Ordering link name).
 
@@ -126,11 +133,11 @@ Run the full CI suite list before opening a pull request. Some suites depend on 
 It doesn't filter Today or the banquet, event and proposal lists.
 
 **Do**
-- [ ] In `components/VenueSwitcher.tsx`, change the visible label from "Working at" to "Default venue", and the accessible name to match.
-- [ ] Add a short tooltip: "Used for Schedule, Monthly Tracker and new records. Today shows every venue."
-- [ ] Keep "All venues" in Today's subtitle.
-- [ ] Show the venue name on Schedule and Monthly Tracker wherever it isn't already clear.
-- [ ] Don't add an "All venues" choice to the picker, and don't change `getActiveVenue`, the saved choice or the Today loaders.
+- [x] In `components/VenueSwitcher.tsx`, change the visible label from "Working at" to "Default venue", and the accessible name to match.
+- [x] Add a short tooltip: "Used for Schedule, Monthly Tracker and new records. Today shows every venue."
+- [x] Keep "All venues" in Today's subtitle.
+- [x] Show the venue name on Schedule and Monthly Tracker wherever it isn't already clear.
+- [x] Don't add an "All venues" choice to the picker, and don't change `getActiveVenue`, the saved choice or the Today loaders.
 
 **Tests to update:** `venue-switcher` finds the picker by "Working at venue". Keep its check that Today still says "All venues" after a venue is picked.
 
@@ -168,7 +175,7 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ### 3.2 Names that don't match the visible text
 
-- [ ] **Ordering link** (`Sidebar.tsx`): name it "Ordering" and move the count explanation to `aria-describedby`. Do this with 0.4.
+- [x] **Ordering link** (`Sidebar.tsx`): name it "Ordering" and move the count explanation to `aria-describedby`. Do this with 0.4.
 - [ ] **Search button** (`CommandSearch.tsx`): use "Search or run an action…" as the name. Keep an `aria-label`, because the text is hidden on small screens.
 - [ ] **Invoice submit** (`InvoiceArchive.tsx`): remove `aria-label="Store invoice"` so the name is "Scan & review".
 

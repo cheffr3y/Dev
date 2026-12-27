@@ -2,8 +2,10 @@ import { launchBrowser, browserBaseUrl } from "../harness.mjs";
 // Run through MORNING_PULSE_BROWSER_SMOKE=1 PREP_BROWSER_SMOKE=1 bash scripts/test-prep-postgres.sh.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
+import { PrismaClient } from "@prisma/client";
+import { pulseDates } from "../../../lib/dashboard/morning-pulse.ts";
 
-const base = browserBaseUrl();
+const base = browserBaseUrl(), db = new PrismaClient();
 const output = process.env.PULSE_REVIEW_DIR || "/tmp/morning-pulse-review";
 await mkdir(output, { recursive: true });
 const browser = await launchBrowser();
@@ -61,10 +63,8 @@ try {
   await admin.getByText("50.0%", { exact: true }).first().waitFor();
   await admin.getByText(/dish(es)? needs? price/).first().waitFor();
   await admin.screenshot({ path: `${output}/dashboard-desktop.png`, fullPage: true });
-  // Roadmap 3.4: Today's label-check note and the sidebar count (on Ordering, which holds Cleanup) agree.
-  const badgeLabel = await admin.locator("aside").getByRole("link", { name: /^Ordering: \d+ ingredients/ }).getAttribute("aria-label");
-  const badgeCount = Number(badgeLabel.match(/Ordering: (\d+)/)[1]);
-  assert.match(await admin.locator("main").innerText(), new RegExp(`Separately, ${badgeCount} ingredients? used in recipes`));
+  // The Cleanup backlog is no longer explained on Today; it sits beside Cleanup.
+  assert.equal(await admin.locator("main").getByText(/number beside Ordering/).count(), 0);
   await admin.getByRole("link", { name: "Review ingredient integrity" }).click();
   await admin.waitForURL(/\/cleanup#integrity/);
   const integrity = admin.locator("#integrity");
@@ -143,8 +143,73 @@ try {
   await mobile.getByRole("combobox", { name: "Search actions, recipes & ingredients", exact: true }).fill("cleanup");
   await mobile.getByRole("option").filter({ hasText: "Open Cleanup" }).click();
   await mobile.waitForURL(/\/cleanup$/);
+
+  // Counts and alerts agree across screens. These records are removed again in the finally block.
+  const day = pulseDates().start, other = "pulse-other-venue";
+  await db.item.createMany({ data: [
+    { id: "agree-bun", name: "Agree Bun", unit: "each", unitCost: 0 }, // only on a custom menu
+    { id: "agree-butter-1", name: "Agree Butter", unit: "lb", unitCost: 0 }, { id: "agree-butter-2", name: "Agree Butter", unit: "lb", unitCost: 0 },
+  ] });
+  await db.recipe.create({ data: { id: "agree-dish", name: "Agree Dish", prodCode: "AGREE", yieldQty: 1, yieldUnit: "each", items: { create: [1, 2].map(n => ({ itemId: `agree-butter-${n}`, quantity: 1, unit: "lb" })) } } });
+  const menu = (id, name, data, lines) => db.customMenu.create({ data: { id, name, date: day, status: "CONFIRMED", venueId: other, ...data, items: { create: lines } } });
+  const dish = { recipeId: "agree-dish", portionQty: 1, portionUnit: "each" };
+  await menu("agree-orders", "Agree Orders Menu", { style: "A_LA_CARTE" }, [{ ...dish, expectedOrders: 40 }, { itemId: "agree-bun", portionQty: 1, portionUnit: "each", expectedOrders: 25 }]);
+  await menu("agree-blank", "Agree Blank Menu", { style: "A_LA_CARTE" }, [dish]);
+  await menu("agree-ticket", "Agree Ticket Menu", { style: "TICKETED" }, [dish]);
+  await menu("agree-draft", "Agree Draft Menu", { style: "PER_GUEST", guestCount: 10, status: "DRAFT" }, [dish]);
+  await db.event.create({ data: { id: "agree-event", name: "Agree Linked Event", venueId: other, date: day, customMenuId: "agree-orders" } });
+  await db.invoiceDocument.create({ data: { id: "agree-invoice", filename: "agree.pdf", fileHash: "agree-invoice", mime: "application/pdf", data: new Uint8Array([1]), preview: new Uint8Array([1]), originalBytes: 1, storedBytes: 1, pages: 1, createdBy: "fixture", reviewState: "NEEDS_ATTENTION" } });
+  const count = async locator => Number((await locator.innerText()).match(/\d+/)[0]);
+
+  await admin.emulateMedia({ media: null });
+  await admin.goto(base);
+  await needs.getByRole("link", { name: /Agree Blank Menu: expected orders not entered/ }).waitFor();
+  await needs.getByRole("link", { name: /Agree Ticket Menu: guests not entered/ }).waitFor();
+  for (const name of [/Agree Orders Menu: /, /Agree Blank Menu: guests/, /Agree Linked Event: /]) assert.equal(await needs.getByRole("link", { name }).count(), 0, `${name} has nothing missing`);
+  await next72.getByText("Custom menu", { exact: false }).filter({ hasText: "65 expected orders" }).first().waitFor();
+  // The card lists the first seven rows by date then name, so "Agree …" rows sort to the top of today.
+  await week.getByRole("link", { name: /Agree Linked Event.*65 expected orders/ }).waitFor();
+  assert.equal(await week.getByText("Agree Orders Menu", { exact: true }).count(), 0, "a linked menu isn't listed twice");
+  assert.equal(await week.getByText("Agree Draft Menu", { exact: true }).count(), 0, "drafts stay out of the weekly load");
+  await week.getByRole("link", { name: /Agree Blank Menu.*expected orders not entered/ }).waitFor();
+  await admin.screenshot({ path: `${output}/today-agree.png`, fullPage: true });
+  await needs.getByText(/Agree Butter \(2 records\)/).first().waitFor();
+  const integrityTotal = await count(admin.locator("main p", { hasText: "missing a price, unit or vendor" }).last());
+
+  // The red number is the invoices that need attention, on the page the link opens.
+  const ordering = admin.locator("aside").getByRole("link", { name: "Ordering", exact: true });
+  const red = Number((await ordering.innerText()).match(/\d+/)[0]);
+  assert.equal(red, await db.invoiceDocument.count({ where: { reviewState: "NEEDS_ATTENTION" } }));
+  assert.match(await ordering.evaluate(link => document.getElementById(link.getAttribute("aria-describedby")).textContent), /^\d+ invoices? needs? attention$/);
+  await ordering.click();
+  await admin.waitForURL(/\/invoices$/);
+  assert.equal(await count(admin.getByRole("navigation", { name: "Invoice status filters", exact: true }).getByRole("link", { name: /Needs attention/ })), red);
+  const cleanupTab = admin.getByRole("navigation", { name: "Ordering pages", exact: true }).getByRole("link", { name: "Cleanup", exact: true });
+  const backlog = await count(cleanupTab);
+  await admin.screenshot({ path: `${output}/ordering-badges.png` });
+  await cleanupTab.click();
+  await admin.waitForURL(/\/cleanup$/);
+  await admin.getByText(new RegExp(`\\b${backlog} ingredients? used in recipes needs? a label check or a price`)).filter({ visible: true }).first().waitFor();
+  assert.equal(await count(admin.getByRole("heading", { name: /^Missing a price, unit or vendor \(/ })), integrityTotal, "Cleanup and Today share one integrity count");
+  const noPrice = await count(admin.getByRole("heading", { name: /^No price \(/ }));
+  await admin.goto(`${base}/recipes`);
+  await admin.getByText(new RegExp(`\\b${noPrice} ingredients in recipes have no price`)).waitFor();
+  await admin.goto(`${base}/custom-menus/agree-orders`);
+  await admin.getByText(/3 ingredients on this menu have no price/).waitFor();
+  await admin.getByText(/3 ingredients on this menu need their allergens/).waitFor();
+
+  const staff = await login("staff");
+  const staffOrdering = staff.locator("aside").getByRole("link", { name: "Ordering", exact: true });
+  assert.equal((await staffOrdering.innerText()).trim(), "Ordering", "staff can't open Invoices, so they get no red number");
+  console.log("À la carte alerts, the weekly load, badges and shared counts agree across Today, Invoices, Cleanup, Recipes and the menu.");
   assert.deepEqual(errors, []);
   console.log(`Role restrictions, mobile layout and touch action passed. Browser artifacts: ${output}`);
 } finally {
+  await db.event.deleteMany({ where: { id: "agree-event" } });
+  await db.customMenu.deleteMany({ where: { id: { startsWith: "agree-" } } });
+  await db.recipe.deleteMany({ where: { id: "agree-dish" } });
+  await db.item.deleteMany({ where: { id: { startsWith: "agree-" } } });
+  await db.invoiceDocument.deleteMany({ where: { id: "agree-invoice" } });
+  await db.$disconnect();
   await browser.close();
 }

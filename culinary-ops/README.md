@@ -52,7 +52,7 @@ Use **⌘K / Ctrl+K** to search recipes/ingredients or run actions: print this w
 
 Roles are read from the database on every request, so a role change or removed account takes effect on the user's next click. Inventory is kept by the accounting team outside this app; the old Inventory and Order Guide pages are retired (their data is kept). Menu rollouts still generate their own vendor order guide.
 
-Today, Schedule and Monthly Tracker use your home venue (a visible venue switcher is roadmap item 2.1); recipes and ingredients are shared company-wide.
+Today shows every venue. Schedule and Monthly Tracker use the **Default venue** picked in the header (your home venue until you change it), and new records start with it; recipes and ingredients are shared company-wide.
 
 ---
 

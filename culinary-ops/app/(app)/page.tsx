@@ -5,30 +5,21 @@ import { loadMorningPulse } from "@/lib/dashboard/morning-pulse-data";
 import { addDays, fmtShortDate } from "@/lib/banquets/banquet-week";
 import { pct } from "@/lib/recipes/costing";
 import { Badge, Card, CardHeader, LinkButton, PageHeader } from "@/components/ui";
-import { guestLabel } from "@/lib/banquets/guest-count";
-import { prisma } from "@/lib/db/prisma";
-import { cleanupBadgeWhere } from "@/lib/cleanup/cleanup-badge";
+import { buildWeekLoad } from "@/lib/dashboard/week-load";
 import { loadWorkList } from "@/lib/dashboard/work-list-data";
 import type { WorkItem } from "@/lib/dashboard/work-list";
 
 export default async function DashboardPage() {
   const user = await requirePrepUser();
-  // Today always shows every venue (Jeff, 2026-11-29); the Working-at picker scopes other pages.
+  // Today always shows every venue (Jeff, 2026-11-29 and 2026-12-27); the Default venue picker never filters it.
   // The closeout queue is not loaded: Daily Prep is hidden since the commissary closed (2026-11-29).
   const pulse = await loadMorningPulse(null, false);
   const { integrity, margins, dates } = pulse;
-  const [cleanupCount, work] = await Promise.all([
-    prisma.item.count({ where: cleanupBadgeWhere() }),
-    // Roadmap 4.9: the ranked "needs you now" list and the next 72 hours.
-    loadWorkList(null, hasRole(user, "MANAGER")),
-  ]);
-  const load = [
-    ...pulse.banquets.map(row => ({ ...row, kind: "Banquet", href: `/banquets/${row.id}`, detail: `${guestLabel(row.guestCount, "pax")} · ${row.venue.code}` })),
-    ...pulse.events.map(row => ({ ...row, kind: "Event", href: `/events/${row.id}`, detail: `${guestLabel(row.guestCount, "pax")} · ${row.venue.code}` })),
-    ...pulse.festivals.map(row => ({ ...row, kind: "Festival", href: `/festivals/${row.id}`, detail: `${row.expectedAttendance} expected attendees` })),
-  ].sort((a, b) => a.date.getTime() - b.date.getTime() || a.name.localeCompare(b.name));
-  const guests = [...pulse.banquets, ...pulse.events].reduce((sum, row) => sum + row.guestCount, 0);
-  const missingGuests = [...pulse.banquets, ...pulse.events].filter(row => row.guestCount <= 0).length;
+  // Roadmap 4.9: the ranked "needs you now" list and the next 72 hours.
+  const work = await loadWorkList(null, hasRole(user, "MANAGER"));
+  const { rows: load, guests, missingGuests } = buildWeekLoad({ banquets: pulse.banquets, events: pulse.events, menus: pulse.customMenus, festivals: pulse.festivals });
+  const kinds = ([["Banquet", "banquets"], ["Event", "events"], ["Custom menu", "custom menus"], ["Festival", "festivals"]] as const)
+    .map(([kind, many]) => { const n = load.filter(row => row.kind === kind).length; return `${n} ${n === 1 ? kind.toLowerCase() : many}`; });
 
   return (
     <div>
@@ -47,7 +38,7 @@ export default async function DashboardPage() {
             <h3 className="text-xs uppercase tracking-[0.04em] text-zinc-500 font-semibold">Next 72 hours</h3>
             {work.next72.length ? <ul className="mt-2 space-y-2 text-sm">{work.next72.map(plan => <li key={`${plan.kind}-${plan.id}`}>
               <Link href={plan.href} className="hover:underline"><span className="font-medium text-ink">{plan.name}</span></Link>
-              <span className="block text-xs text-zinc-500">{plan.kind} · {fmtShortDate(plan.date)}{plan.guestCount != null && plan.guestCount > 0 ? ` · ${plan.guestCount} guests` : ""}</span>
+              <span className="block text-xs text-zinc-500">{plan.kind} · {fmtShortDate(plan.date)}{plan.guestCount != null && plan.guestCount > 0 ? ` · ${plan.guestCount} guests` : ""}{plan.orders ? ` · ${plan.orders.toLocaleString("en-US")} expected orders` : ""}</span>
             </li>)}</ul> : <p className="mt-2 text-sm text-zinc-500">Nothing scheduled.</p>}
           </section>
         </div>
@@ -57,18 +48,18 @@ export default async function DashboardPage() {
         <Card aria-label="This week’s load">
           <CardHeader><h2>This week’s event & banquet load</h2></CardHeader>
           <div className="p-4">
-            <p className="text-3xl font-semibold tabular-nums text-ink">{load.length}<span className="ml-2 text-sm font-normal text-zinc-500">scheduled · {guests} banquet / event pax{missingGuests ? ` (${missingGuests} without a guest count)` : ""}</span></p>
-            <p className="mt-2 text-xs text-zinc-500">{fmtShortDate(dates.start)} – {fmtShortDate(addDays(dates.end, -1))} · {pulse.banquets.length} {pulse.banquets.length === 1 ? "banquet" : "banquets"} · {pulse.events.length} {pulse.events.length === 1 ? "event" : "events"} · {pulse.festivals.length} {pulse.festivals.length === 1 ? "festival" : "festivals"}</p>
+            <p className="text-3xl font-semibold tabular-nums text-ink">{load.length}<span className="ml-2 text-sm font-normal text-zinc-500">scheduled · {guests} pax{missingGuests ? ` (${missingGuests} without a guest count)` : ""}</span></p>
+            <p className="mt-2 text-xs text-zinc-500">{fmtShortDate(dates.start)} – {fmtShortDate(addDays(dates.end, -1))} · {kinds.join(" · ")}</p>
           </div>
           {load.length ? <ul className="divide-y divide-hairline">
             {load.slice(0, 7).map(row => <li key={`${row.kind}-${row.id}`}>
               <Link href={row.href} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-stone">
-                <span className="min-w-0"><span className="block font-medium text-ink">{row.name}</span><span className="text-xs text-zinc-500">{row.kind} · {row.detail}</span></span>
+                <span className="min-w-0"><span className="block font-medium text-ink">{row.name}</span><span className="text-xs text-zinc-500">{[row.kind, row.detail].filter(Boolean).join(" · ")}</span></span>
                 <span className="shrink-0 text-xs tabular-nums text-zinc-500">{fmtShortDate(row.date)}</span>
               </Link>
             </li>)}
           </ul> : <p className="px-4 pb-4 text-sm text-zinc-500">No active events scheduled in the next seven days.</p>}
-          {load.length > 7 && <p className="p-4 text-xs text-zinc-500">Showing the next 7 of {load.length}. <Link href="/banquets" className="underline">Banquets</Link> · <Link href="/events" className="underline">Events</Link> · <Link href="/festivals" className="underline">Festivals</Link></p>}
+          {load.length > 7 && <p className="p-4 text-xs text-zinc-500">Showing the next 7 of {load.length}. <Link href="/banquets" className="underline">Banquets</Link> · <Link href="/events" className="underline">Events</Link> · <Link href="/custom-menus" className="underline">Custom Menus</Link> · <Link href="/festivals" className="underline">Festivals</Link></p>}
         </Card>
 
         <Card>
@@ -85,7 +76,6 @@ export default async function DashboardPage() {
             </dl>
             <p className="text-xs text-zinc-500">Company-wide · {integrity.inUse} ingredients used in recipes, custom menus or festival counts. Each ingredient counts once in the total.</p>
             <LinkButton href={hasRole(user, "MANAGER") ? "/cleanup#integrity" : "/items?flag=integrity"} variant="secondary">Review ingredient integrity →</LinkButton>
-            {cleanupCount > 0 && <p className="text-xs text-zinc-500">Separately, {cleanupCount} {cleanupCount === 1 ? "ingredient" : "ingredients"} used in recipes {cleanupCount === 1 ? "needs" : "need"} a label check or a price — the number beside Ordering in the sidebar. Open <Link href="/cleanup" className="underline">Cleanup</Link>.</p>}
           </div>
         </Card>
 

@@ -26,7 +26,8 @@
 // a one-ingredient virtual recipe yielding one of the requested unit.
 
 import { buildBanquetPlan, type BanquetLine, type BanquetRecipeRow } from "../banquets/banquet";
-import { componentBatchFactor, priceGapNames } from "../recipes/costing";
+import { componentBatchFactor } from "../recipes/costing";
+import { dishGapNames } from "../ingredients/ingredient-scope";
 import { convertQty, unitLabel } from "../recipes/units";
 import { ALLERGENS, effectiveAllergens, guestAllergenLabels, parseAllergens, type AllergenNode } from "../recipes/allergens";
 import { effectiveDiet, parseDiet, type DietNode, type EffectiveDiet } from "../recipes/diet";
@@ -69,6 +70,18 @@ export function countsOrders(style: string | null | undefined, role: string | nu
   return menu === "A_LA_CARTE" || (menu === "TICKETED" && dishRole(role) !== "INCLUDED");
 }
 
+// Whether a menu's amounts depend on a headcount: ticketed dinners always; à la carte never (its amounts
+// follow expected orders); per guest only when some dish has no fixed total.
+export function needsGuestCount(menu: { style?: string | null; items: Array<{ totalQty: number | null }> }): boolean {
+  const style = menuStyle(menu.style);
+  if (style !== "PER_GUEST") return style === "TICKETED";
+  return menu.items.some((line) => !(line.totalQty != null && line.totalQty > 0));
+}
+
+export function expectedOrdersTotal(items: Array<{ expectedOrders?: number | null }>): number {
+  return items.reduce((sum, line) => sum + Math.max(0, line.expectedOrders ?? 0), 0);
+}
+
 export const CUSTOM_MENU_SECTIONS = ["Passed", "Starters", "Mains", "Sides", "Sauces & Condiments", "Bread", "Dessert", "Beverages"];
 
 export type CustomMenuHeader = {
@@ -85,6 +98,7 @@ export type CustomMenuRawItem = IngredientMeasure & {
   unit: string;
   unitCost: number;
   priceUpdatedAt: Date | null;
+  allergenReviewedAt?: Date | null;
   diet?: string | null;
   allergens: string | null;
 };
@@ -377,22 +391,11 @@ export function buildCustomMenuPlan(
   const priced = rows.filter((row) => row.fcp != null);
   const ticket = ticketed ? buildTicketPlan(menu, rows) : null;
   const costedIds = [...new Set(costable.map((c) => c.line.recipeId))];
-  // A ticket is priced before any picks come in, so its price gaps cover every portion.
-  const gapIds = ticketed ? [...new Set([...costedIds, ...portionCostable.map((c) => c.line.recipeId)])] : costedIds;
   const costedRecipeIds = costedIds.filter((id) => !id.startsWith(RAW_PREFIX));
 
-  const nameByItemId = new Map<string, string>();
-  for (const recipe of allRecipes) for (const { item } of recipe.items) nameByItemId.set(item.id, item.name);
-  const priceGaps = priceGapNames(
-    allRecipes.map((recipe) => ({
-      id: recipe.id,
-      items: recipe.items.map(({ item }) => ({ itemId: item.id, unitCost: item.unitCost, priceUpdatedAt: item.priceUpdatedAt, allergenReviewedAt: item.allergenReviewedAt })),
-      components: recipe.components,
-    })),
-    gapIds,
-    nameByItemId,
-    now,
-  );
+  // Every dish on the menu counts, even one without an amount yet: its plate cost and
+  // allergen line print either way. Today uses the same rule for this week's dishes.
+  const priceGaps = dishGapNames(recipes, lines, now);
 
   return {
     rows,

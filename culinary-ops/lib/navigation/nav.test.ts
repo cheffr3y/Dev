@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activePage, navFor } from "./nav";
+import { activePage, badgeText, navFor, urgentCount } from "./nav";
 
 test("staff see no admin group or manager-only pages", () => {
   const staff = navFor("STAFF");
@@ -31,4 +31,14 @@ test("Daily prep, Closeout and Prep reports are hidden from every role (no commi
     // Old links still open the page; they just don't light a sidebar job.
     assert.equal(activePage(navFor(role), "/prep-orders/closeout"), null);
   }
+});
+
+test("the red number on Ordering is invoices needing attention, never the Cleanup backlog", () => {
+  const ordering = (role: string) => navFor(role).find((group) => group.key === "ordering")!;
+  assert.equal(urgentCount(ordering("MANAGER"), { invoices: 3, cleanup: 40 }), 3);
+  assert.equal(urgentCount(ordering("MANAGER"), { invoices: 0, cleanup: 40 }), 0);
+  assert.equal(urgentCount(ordering("STAFF"), { invoices: 3, cleanup: 40 }), 0, "staff can't open Invoices");
+  assert.equal(ordering("MANAGER").pages[0].badge, "invoices", "the job opens the page its number is about");
+  assert.equal(badgeText("invoices", 1), "1 invoice needs attention");
+  assert.match(badgeText("cleanup", 2), /^2 ingredients used in recipes need /);
 });

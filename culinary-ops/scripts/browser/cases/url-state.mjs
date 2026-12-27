@@ -26,15 +26,15 @@ try {
   // Short sidebar by job: Ordering opens its first page; its pages show as tabs.
   assert.deepEqual(await nav.getByRole("link").evaluateAll(links => links.map(link => link.textContent.replace(/\d+$/, "").trim())),
     ["Today", "Kitchen", "Recipes & Menus", "Events", "Ordering", "Admin"]);
-  // Ordering carries the Cleanup count, which changes its accessible name to "Ordering: N ingredients …".
-  await nav.getByRole("link", { name: /^Ordering/ }).click();
+  // A count beside Ordering is a description; the link's name stays the word you see.
+  await nav.getByRole("link", { name: "Ordering", exact: true }).click();
   await page.waitForURL(`${base}/invoices`);
   await page.getByRole("heading", { name: "Invoices", exact: true }).waitFor();
   await page.waitForLoadState("networkidle");
   assert.equal((await nav.locator('[aria-current="page"]').textContent()).replace(/\d+$/, ""), "Ordering");
   const tabs = page.getByRole("navigation", { name: "Ordering pages", exact: true });
-  assert.deepEqual(await tabs.getByRole("link").allTextContents(), ["Invoices", "Ingredients", "Cleanup", "Vendors", "Monthly Tracker"]);
-  assert.equal(await tabs.locator('[aria-current="page"]').textContent(), "Invoices");
+  assert.deepEqual((await tabs.getByRole("link").allTextContents()).map(text => text.replace(/\d+\+?$/, "")), ["Invoices", "Ingredients", "Cleanup", "Vendors", "Monthly Tracker"]);
+  assert.equal((await tabs.locator('[aria-current="page"]').textContent()).replace(/\d+\+?$/, ""), "Invoices");
   await page.screenshot({ path: `${output}/desktop-invoices.png`, caret: "initial" });
   // Hovering a job shows its pages; a page can be opened straight from there.
   await nav.getByRole("link", { name: "Events", exact: true }).hover();
@@ -199,7 +199,7 @@ try {
     const roleDrawer = rolePage.getByRole("dialog", { name: "Navigation", exact: true });
     await roleDrawer.waitFor();
     assert.equal(await roleDrawer.getByRole("link", { name: "Admin", exact: true }).count(), role === "manager" ? 1 : 0);
-    await roleDrawer.getByRole("link", { name: /^Ordering/ }).click();
+    await roleDrawer.getByRole("link", { name: "Ordering", exact: true }).click();
     await rolePage.waitForURL(`${base}/${role === "manager" ? "invoices" : "items"}`);
     const roleTabs = rolePage.getByRole("navigation", { name: "Ordering pages", exact: true });
     assert.equal(await roleTabs.getByRole("link", { name: "Inventory", exact: true }).count(), 0);
