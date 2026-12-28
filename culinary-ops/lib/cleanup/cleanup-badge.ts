@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { ALLERGEN_REVIEW_DAYS } from "../recipes/costing";
 
-// The sidebar Cleanup badge: ingredients used in a recipe that need a label
+// The Cleanup tab badge: ingredients used in a recipe that need a label
 // check (never reviewed / over ALLERGEN_REVIEW_DAYS) or have no price.
 // Same rules as the Cleanup page, kept to one cheap count query.
 export function cleanupBadgeWhere(now = new Date()): Prisma.ItemWhereInput {

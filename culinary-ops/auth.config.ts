@@ -1,5 +1,5 @@
 import type { NextAuthConfig } from "next-auth";
-import { safeReturnTo } from "./lib/auth/login-return";
+import { loginPath, safeReturnTo } from "./lib/auth/login-return";
 
 // Edge-safe config (no DB/bcrypt). Shared by middleware and the full
 // Node-runtime auth in auth.ts.
@@ -16,12 +16,9 @@ export const authConfig = {
         if (isLoggedIn) return Response.redirect(new URL(safeReturnTo(nextUrl.searchParams.get("returnTo")), nextUrl));
         return true;
       }
-      if (!isLoggedIn && (pathname === "/prep-orders/closeout/scan" || pathname === "/smoking" || pathname.startsWith("/smoking/") || pathname.startsWith("/production/preservation"))) {
-        const login = new URL("/login", nextUrl);
-        login.searchParams.set("returnTo", `${pathname}${nextUrl.search}`);
-        return Response.redirect(login);
-      }
-      return isLoggedIn;
+      // Saying no here would let next-auth build the address, and the page being asked for would be lost.
+      if (!isLoggedIn) return Response.redirect(new URL(loginPath(pathname, nextUrl.search), nextUrl));
+      return true;
     },
     jwt({ token, user }) {
       if (user) {

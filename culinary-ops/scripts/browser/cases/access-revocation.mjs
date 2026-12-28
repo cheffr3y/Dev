@@ -30,10 +30,12 @@ try {
   await db.user.update({ where: { id: user.id }, data: { role: "STAFF" } });
   await page.goto(`${base}/admin/users`);
   assert.equal(new URL(page.url()).pathname, "/", "A demoted admin is sent away from admin pages immediately");
-  assert.equal(await page.getByRole("link", { name: "Admin", exact: true }).count(), 0, "The sidebar reflects the current role");
+  await page.getByRole("button", { name: "Your account", exact: true }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "Venues & Rooms", exact: true }).count(), 0, "The account menu reflects the current role");
   const action = await page.request.post(`${base}/api/operating-calendar`, { data: {} });
   assert.equal(action.status(), 403, "Manager APIs refuse the demoted account");
-  console.log("Demoted admin lost admin pages, sidebar entry and manager APIs on the next request.");
+  console.log("Demoted admin lost admin pages, menu entry and manager APIs on the next request.");
 
   // Removal: a deleted account's cookie is cleared and the person lands on login, with no redirect loop.
   await db.user.delete({ where: { id: user.id } });

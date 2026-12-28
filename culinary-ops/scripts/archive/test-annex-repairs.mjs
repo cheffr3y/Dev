@@ -17,23 +17,23 @@ function run(...args) {
   return result.stdout;
 }
 try {
-  const nuts = await p.item.create({ data: { name: "Nut, Hazelnut", sku: "06481", gcode: "G000000512", allergens: "milk", unit: "oz" } });
-  await p.item.create({ data: { name: "Nut, Hazelnut", sku: "06481", gcode: "G000000512", unit: "oz" } });
-  const caviar = await p.item.create({ data: { name: "Caviar, Paddlefish", unit: "g", unitCost: .85 } });
+  const nuts = await p.item.create({ data: { name: "Test Hazelnut", sku: "00001", gcode: "G000000001", allergens: "milk", unit: "oz" } });
+  await p.item.create({ data: { name: "Test Hazelnut", sku: "00001", gcode: "G000000001", unit: "oz" } });
+  const topping = await p.item.create({ data: { name: "Test Topping", unit: "g", unitCost: .5 } });
   const specs = [
-    ["BSA", "Plated, Lobster Louie", "Chef's existing Louie method"],
-    ["PPF", "Plated, 6 piece", null], ["PBG", "Plated, Blistered Carrot", null],
-    ["PCB", "Plated, Corned Beef Steak Frites", null], ["CAW", "Carrot Top Pesto", null],
-    ["GCS", "Golden Chicken Stock", "Roast bones — Roast at 425°F.\n— Migrated notes —\nRecipe type: batch"],
-    ["SVC", "Sous Vide Carrots", "Peel carrots – 5 min\nBag carrots – 2 min\n— Migrated notes —\nRecipe type: batch"],
-    ["GRG", "Green Goddess", "Blend — Blend mayonnaise and crème fraîche until smooth."],
+    ["BSA", "Plated, Test Shrimp", "Chef's existing method"],
+    ["PPF", "Plated, Test Bites", null], ["PBG", "Plated, Test Roots", null],
+    ["PCB", "Plated, Test Beef", null], ["CAW", "Test Herb Sauce", null],
+    ["GCS", "Test Stock", "Roast bones — Roast at 425°F.\n— Migrated notes —\nRecipe type: batch"],
+    ["SVC", "Test Root Batch", "Peel roots – 5 min\nBag roots – 2 min\n— Migrated notes —\nRecipe type: batch"],
+    ["GRG", "Test Green Dressing", "Blend — Blend mayonnaise and crème fraîche until smooth."],
   ];
   const recipes = new Map();
   for (const [prodCode, name, instructions] of specs) recipes.set(prodCode, await p.recipe.create({ data: { prodCode, name, instructions, yieldQty: 1, yieldUnit: "serving", ...(prodCode === "BSA" ? { prepMinutes: 99 } : {}) } }));
-  await p.recipeItem.create({ data: { recipeId: recipes.get("CAW").id, itemId: nuts.id, quantity: 2.8, unit: "oz" } });
-  await p.recipeItem.create({ data: { recipeId: recipes.get("PPF").id, itemId: caviar.id, quantity: 2.1, unit: "g", note: ".35g per nugget" } });
+  await p.recipeItem.create({ data: { recipeId: recipes.get("CAW").id, itemId: nuts.id, quantity: 2, unit: "oz" } });
+  await p.recipeItem.create({ data: { recipeId: recipes.get("PPF").id, itemId: topping.id, quantity: 1.5, unit: "g", note: "old note" } });
   await p.recipeComponent.create({ data: { parentId: recipes.get("PBG").id, childId: recipes.get("CAW").id, quantity: 2, unit: "fl oz" } });
-  const rollout = await p.menuRollout.create({ data: { name: "Annex Small Plates", items: { create: ["BSA", "PPF", "PBG", "PCB"].map(code => ({ recipeId: recipes.get(code).id, menuDescription: "Old copy" })) } } });
+  const rollout = await p.menuRollout.create({ data: { name: "Test Small Plates", items: { create: ["BSA", "PPF", "PBG", "PCB"].map(code => ({ recipeId: recipes.get(code).id, menuDescription: "Old copy" })) } } });
   assert.match(run(), /"mode": "preview"/);
   assert.equal((await p.item.findUniqueOrThrow({ where: { id: nuts.id } })).allergens, "milk");
   const snapshot = join(output, "before.json");
@@ -46,11 +46,11 @@ try {
   for (const recipe of updated) {
     assert.doesNotMatch(recipe.instructions || "", /Migrated notes|Recipe type: batch|crème fraîche/);
     if (["PPF", "PBG", "PCB", "CAW"].includes(recipe.prodCode)) assert.ok(recipe.prepMinutes > 0 && recipe.cookMinutes > 0);
-    if (recipe.prodCode === "BSA") { assert.equal(recipe.instructions, "Chef's existing Louie method"); assert.equal(recipe.prepMinutes, 99); assert.equal(recipe.version, 1); }
+    if (recipe.prodCode === "BSA") { assert.equal(recipe.instructions, "Chef's existing method"); assert.equal(recipe.prepMinutes, 99); assert.equal(recipe.version, 1); }
   }
-  assert.equal((await p.recipeItem.findUniqueOrThrow({ where: { recipeId_itemId: { recipeId: recipes.get("PPF").id, itemId: caviar.id } } })).quantity, 3.5);
-  assert.match((await p.menuRolloutItem.findUniqueOrThrow({ where: { rolloutId_recipeId: { rolloutId: rollout.id, recipeId: recipes.get("PPF").id } } })).menuDescription, /^Luxury/);
-  assert.match((await p.menuRolloutItem.findUniqueOrThrow({ where: { rolloutId_recipeId: { rolloutId: rollout.id, recipeId: recipes.get("PCB").id } } })).menuDescription, /Chuck Flap \/ Boneless Short Rib/);
+  assert.equal((await p.recipeItem.findUniqueOrThrow({ where: { recipeId_itemId: { recipeId: recipes.get("PPF").id, itemId: topping.id } } })).quantity, 3);
+  assert.match((await p.menuRolloutItem.findUniqueOrThrow({ where: { rolloutId_recipeId: { rolloutId: rollout.id, recipeId: recipes.get("PPF").id } } })).menuDescription, /^Test bites/);
+  assert.match((await p.menuRolloutItem.findUniqueOrThrow({ where: { rolloutId_recipeId: { rolloutId: rollout.id, recipeId: recipes.get("PCB").id } } })).menuDescription, /^Test beef/);
   const count = await p.recipeChange.count();
   const second = run("--apply", `--snapshot=${join(output, "second.json")}`);
   assert.match(second, /"recipes": \[\]/);
@@ -59,6 +59,6 @@ try {
   await p.menuRollout.delete({ where: { id: rollout.id } });
   await p.recipeComponent.deleteMany({ where: { parentId: { in: [...recipes.values()].map(recipe => recipe.id) } } });
   await p.recipe.deleteMany({ where: { id: { in: [...recipes.values()].map(recipe => recipe.id) } } });
-  await p.item.deleteMany({ where: { OR: [{ name: "Nut, Hazelnut", sku: "06481", gcode: "G000000512" }, { id: caviar.id }] } });
+  await p.item.deleteMany({ where: { OR: [{ name: "Test Hazelnut", sku: "00001", gcode: "G000000001" }, { id: topping.id }] } });
   console.log("Annex record repair preview, backup, inheritance, preservation, versioning, and idempotence passed.");
 } finally { await p.$disconnect(); await rm(output, { recursive: true, force: true }); }

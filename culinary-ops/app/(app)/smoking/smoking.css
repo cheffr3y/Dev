@@ -25,6 +25,7 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--color-zinc-500);
+    @media screen { font-size: 0.8125rem; letter-spacing: normal; text-transform: none; }
   }
   :where(.smoking) .smoke-card {
     padding: 22px;
@@ -131,6 +132,7 @@
     padding: 14px;
     border-left: 3px solid #6bbca7;
     background: #6bbca70c;
+    @media screen { border-left-color: var(--color-data); background: var(--color-panel); }
     margin: 16px 0;
   }
   :where(.smoking) .smoke-reading {

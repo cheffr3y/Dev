@@ -60,8 +60,8 @@ async function pickRecipe(form, recipe) {
 try {
   manager = await login("manager");
   // HMR is a page inside the Recipes & Menus job: open the job, then its tab.
-  await manager.locator("aside").getByRole("link", { name: "Recipes & Menus", exact: true }).click();
-  await manager.getByRole("navigation", { name: "Recipes & Menus pages", exact: true }).getByRole("link", { name: "Home Meal Replacement", exact: true }).click();
+  await manager.locator("header").getByRole("link", { name: "Recipes", exact: true }).click();
+  await manager.getByRole("navigation", { name: "Recipes pages", exact: true }).getByRole("link", { name: "Home Meal Replacement", exact: true }).click();
   await manager.waitForURL(/\/to-go$/);
   const header = manager.locator("#new-to-go-rollup");
   await manager.getByRole("button", { name: "+ New HMR Rollout", exact: true }).click();

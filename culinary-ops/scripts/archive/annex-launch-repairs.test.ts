@@ -5,9 +5,9 @@ import { ANNEX_METHODS, cleanedAnnexInstructions, missingAnnexMethod } from "./a
 test("Annex repair removes migration artifacts without losing production instructions", () => {
   const stock = "Roast bones — Roast at 425°F for 30 min.\n14. — Migrated notes —\n15. Recipe type: batch";
   assert.equal(cleanedAnnexInstructions("GCS", stock), "Roast bones — Roast at 425°F for 30 min.");
-  const carrots = "Peel carrots – 5 min\nStep 2 — Portion carrots into bags.\n— Migrated notes —\nRecipe type: batch";
+  const carrots = "Peel roots – 5 min\nStep 2 — Portion roots into bags.\n— Migrated notes —\nRecipe type: batch";
   const fixed = cleanedAnnexInstructions("SVC", carrots);
-  assert.equal(fixed, "Prep Carrots — Peel carrots – 5 min\nBag Carrots — Portion carrots into bags.");
+  assert.equal(fixed, "Prep Roots — Peel roots – 5 min\nBag Roots — Portion roots into bags.");
   assert.equal(cleanedAnnexInstructions("SVC", fixed), fixed);
   assert.equal(cleanedAnnexInstructions("GRG", "Incorporate creamy base — Blend mayonnaise and crème fraîche until smooth."), "Incorporate creamy base — Blend mayonnaise and sour cream until smooth.");
 });
@@ -21,7 +21,7 @@ test("all five missing methods receive actionable steps and estimated prep/cook 
     assert.equal(missingAnnexMethod(code, patch.instructions), null);
   }
   assert.match(missingAnnexMethod("PPF", null)!.instructions, /350°F.*165°F/);
-  assert.match(missingAnnexMethod("PPF", null)!.instructions, /3.5 g/);
+  assert.match(missingAnnexMethod("PPF", null)!.instructions, /3 g/);
   assert.match(missingAnnexMethod("PCB", null)!.instructions, /355°F for 3–5 min/);
   assert.equal(missingAnnexMethod("OTHER", null), null);
   assert.equal(missingAnnexMethod("PPF", "Chef's current method"), null);

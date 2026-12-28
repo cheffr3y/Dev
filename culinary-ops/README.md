@@ -2,9 +2,9 @@
 
 *Built for the back of house.* · [angryshallot.com](https://angryshallot.com)
 
-> Formerly called **Mise**. The identity (shallot mark, aubergine / mauve /
-> paprika / olive / porcelain palette, Fraunces + Inter type) lives in
-> `app/styles/tokens.css`, `components/Brand.tsx`, and `app/icon.svg`.
+> Formerly called **Mise**. The screen look (aubergine top bar, white
+> pages, Geist type) lives in `app/styles/tokens.css`; printed packets keep the older
+> porcelain and Fraunces look in `app/styles/paper.css`. The mark is in `components/Brand.tsx`, and `app/icon.svg`.
 
 A single operational hub for multi-venue culinary teams: standardized **recipes & builds** with live costing, purchasing lists with on-hand counts, invoice review, and **event planning** with auto-generated prep and shopping lists.
 
@@ -25,7 +25,7 @@ Built with Next.js (App Router), TypeScript, Prisma, and PostgreSQL. Role-based 
 | **Festivals** | Forecast sales from attendance and menu mix, scale recipes and nested sub-recipes, build prep/order guides, and produce a live **proposal P&L** with labor, fees, event expenses, break-even revenue, and target-margin pricing. **Print Packet** combines proposed menu costing, allergens, scaled recipes, and a prep pull list. |
 | **Custom Menus** | One-off menus for a single occasion (internal events, pop-ups, tastings, ticketed dinners with a choice of courses). Add saved recipes, sub-recipes or raw ingredients (e.g. buns) by portion per guest or fixed total; see food cost per guest and food cost %. Prints a **full packet** (menu with descriptions, costing rollup, allergen grid, scaled recipes, pull list) or a **kitchen / client copy** with no dollars. See [custom menus](docs/custom-menus.md). |
 | **Banquets** | Transcribe a **Banquet Event Order (BEO)**: the header (contact, service window, room, special instructions, setup) plus food lines that link each recipe to its **ordered count**. Every dish scales by the ordered amount into one **aggregated prep / pull sheet** (sub-recipes exploded to raw items, summed by category), with a printable kitchen prep sheet. Customer pricing & beverage/additional charges are out of scope — this is the kitchen side of the BEO. |
-| **Prep Orders** *(hidden)* | Shared Daily Prep for chef ordering and printing; an admin-only daily worksheet for actuals, ingredient deductions, closeout, and CSV/Excel accounting exports. Hidden from the sidebar, Today and search since 2026-11-29 (the commissary closed); pages, data and printed QR links still work. |
+| **Prep Orders** *(hidden)* | Shared Daily Prep for chef ordering and printing; an admin-only daily worksheet for actuals, ingredient deductions, closeout, and CSV/Excel accounting exports. Hidden from the menu, Today and search since 2026-11-29 (the commissary closed); pages, data and printed QR links still work. |
 | **Preservation** | Net-weight/yield tracking for dehydration, freeze-drying, curing and fermentation, reviewed input-cost concentration, explicit catalog price posting, retained history and printable QR batch labels. See [preservation batches](docs/preservation-batches.md). |
 | **Smoking** | Multi-product smoker runs, thermometer photos, browser-local OCR/manual summaries, checkpoints, actual yields, audited review, history and printable QR lot sheets. |
 | **Monthly Tracker** | Calendar of daily gross sales, labor dollars and invoice-dated food purchases, with reviewed invoice-to-ingredient matching, supplier price history and monthly CSV. Manager/admin access. |
@@ -111,7 +111,7 @@ Generate an auth secret with `openssl rand -hex 32`.
 ```
 app/
   login/                 Auth screen + sign-in action
-  (app)/                 Authenticated shell (sidebar, venue switcher)
+  (app)/                 Authenticated shell (top bar, section tabs, venue switcher)
     page.tsx             Dashboard
     recipes/             List, detail, costing, actions
     items/               Ingredients
@@ -123,7 +123,7 @@ app/
     vendors/ venues/     Supplier & location management
     admin/users/         User & role management (admin)
 lib/                     Domain folders; see docs/repository-structure.md
-components/              UI primitives, sidebar, venue switcher
+components/              UI primitives, top bar, section tabs, account menu, venue switcher
 prisma/                  schema.prisma + seed.ts
 scripts/dev-setup.sh     Local Postgres bootstrap
 scripts/browser/         Shared browser runner, harness and workflow cases

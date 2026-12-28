@@ -92,7 +92,7 @@ export function RecipesTable({ rows, gaps }: { rows: RecipeRow[]; gaps: { unpric
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter by name, category, station…"
             aria-label="Filter recipes"
-            className="w-full rounded-sm border border-zinc-300 bg-canvas py-2 pl-9 pr-9 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
+            className="w-full min-h-11 rounded-lg border border-field-line bg-canvas print:min-h-0 print:rounded-sm print:border-zinc-300 py-2 pl-9 pr-9 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
           />
           {query && (
             <button
@@ -117,7 +117,7 @@ export function RecipesTable({ rows, gaps }: { rows: RecipeRow[]; gaps: { unpric
           </Select>
         </label>
       <label className="grid gap-1 text-xs text-zinc-500">Sort recipes
-        <select aria-label="Sort recipes" className="rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink" value={sort} onChange={event => update({ sort: event.target.value === "category" ? null : event.target.value })}>
+        <select aria-label="Sort recipes" className="min-h-11 rounded-lg border border-field-line bg-canvas print:min-h-0 print:rounded-sm print:border-zinc-300 px-3 py-2 text-sm text-ink" value={sort} onChange={event => update({ sort: event.target.value === "category" ? null : event.target.value })}>
           <option value="category">Category</option><option value="name">Name</option><option value="cost">Highest batch cost</option>
         </select>
       </label>

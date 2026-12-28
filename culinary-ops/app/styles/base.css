@@ -5,4 +5,26 @@
     font-feature-settings: "liga" 1, "calt" 1;
     -webkit-font-smoothing: antialiased;
   }
+  @media screen {
+    .ops-theme {
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+    /* A preview keeps the text size it prints at. */
+    .ops-theme :is(.atelier-packet, .atelier-event, .print-sheet, .schedule-print, .paper-preview, .recipe-print, .to-go-packet) {
+      font-variant-numeric: normal;
+    }
+    .ops-theme :is(.recipe-print, .atelier-packet, .to-go-packet, .paper-preview, .schedule-print) {
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+    :focus-visible {
+      outline: 2px solid var(--color-data);
+      outline-offset: 2px;
+    }
+    .on-brand :focus-visible {
+      outline-color: var(--color-surface);
+    }
+  }
 }

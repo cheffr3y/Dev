@@ -155,7 +155,7 @@ export function ComboPicker({
       <input type="hidden" name={name} value={selectedId} />
       <div
         className={
-          "flex items-center gap-2 rounded-sm border border-zinc-300 bg-canvas px-3 focus-within:border-form-focus focus-within:ring-1 focus-within:ring-form-focus " +
+          "flex items-center gap-2 min-h-11 rounded-lg border border-field-line bg-canvas print:min-h-0 print:rounded-sm print:border-zinc-300 px-3 focus-within:border-form-focus focus-within:ring-1 focus-within:ring-form-focus " +
           (disabled ? "opacity-50" : "")
         }
       >

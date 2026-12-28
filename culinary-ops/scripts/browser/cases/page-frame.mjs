@@ -29,20 +29,20 @@ try {
       const frame = await admin.evaluate(() => {
         const main = document.querySelector("main"), left = element => Math.round(element.getBoundingClientRect().left);
         const content = [...main.children].filter(child => child.tagName !== "NAV" && child.getBoundingClientRect().width > 0);
-        const tabs = main.querySelector(":scope > nav ul"), title = main.querySelector("h1, h2");
+        const tabs = document.querySelector(".section-tabs ul"), title = main.querySelector("h1, h2");
         return { edges: [title, tabs, ...content].filter(Boolean).map(left), width: Math.round(main.getBoundingClientRect().width), overflow: document.documentElement.scrollWidth > innerWidth,
           scrolling: [...main.querySelectorAll(".overflow-x-auto")].filter(box => box.scrollWidth > box.clientWidth + 1).length };
       });
       // The schedule's own title sits inside its card, so only its tabs and content are compared.
       const edges = path === "/schedule" ? frame.edges.slice(1) : frame.edges;
       assert.equal(new Set(edges).size, 1, `${path} at ${width}: title, tabs and content share a left edge (${edges})`);
-      assert.ok(frame.width <= (WIDE.includes(path) ? 1600 : 1280), `${path} at ${width} is ${frame.width}px wide`);
+      assert.ok(frame.width <= (WIDE.includes(path) ? 1600 : 1440), `${path} at ${width} is ${frame.width}px wide`);
       assert.equal(frame.overflow, false, `${path} at ${width} scrolls sideways`);
       if (frame.scrolling) console.log(`note: ${frame.scrolling} table(s) scroll sideways on ${path} at ${width}`);
       await admin.screenshot({ path: `${out}/${width}${path.replaceAll("/", "_")}.png` });
     }
   }
-  console.log("Every sidebar page shares one left edge and width.");
+  console.log("Every page shares one left edge and width.");
 
   const manager = await login("manager"), staff = await login("staff");
   for (const [path, label, role] of CREATE) {

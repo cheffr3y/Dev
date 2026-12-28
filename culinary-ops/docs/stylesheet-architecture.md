@@ -6,7 +6,7 @@
 | --- | --- |
 | `framework` | Tailwind's own theme, reset, and generated utilities, nested beneath application styles |
 | `theme` | Tailwind theme registration emitted from the application's top-level `@theme` directives |
-| `tokens` | Root paper palette and shared schedule variables |
+| `tokens` | Screen typefaces and page colors (`tokens.css`), the paper palette and typefaces (`paper.css`), and shared schedule variables |
 | `base` | Body defaults and font rendering |
 | `utilities` | Application typography helpers (`tabular-nums`, `font-display`) |
 | `components` | Workspace colors, paper previews, operational tables, document components, inspectors, and calendar layouts |
@@ -18,7 +18,17 @@ CSS reverses layer priority for `!important`. Keep new important declarations ra
 
 `smoking/smoking.css` participates in `components`. All `.smoke-*` selectors are scoped under `:where(.smoking)`; the scope adds no specificity. This matters because Next.js may retain route styles after navigation. Existing `.smoking` element selectors already have a workspace boundary. Mobile controls retain their 16px input type and 44px button minimum.
 
-Use the typed primitives in `components/ui.tsx` for shared surfaces, badges, table scroll regions, and form controls. `TableScroll` requires a region label and is keyboard focusable. `Input`, `Select`, and `Textarea` share their field styling; `StatCard` uses `Card` for its surface.
+## Screen and paper
+
+The screen and the printed packets have separate looks, and the same class names serve both.
+
+- `tokens.css` names every screen color and type size once: `brand`, `data`, `ink`, `muted`, `surface`, `panel`, `selected`, `control`, `line`, `line-strong`, `field-line`, `danger-*`, `warn-*`, and `text-title`, `text-figure`, `text-section`. The older names (`aubergine`, `canvas`, `zinc-*`, `safety-*`, `watch-*` and so on) are aliases of these on screen.
+- `paper.css` pins the older names back to the warm paper palette, Fraunces, Inter and IBM Plex Mono, for print and for the packet previews shown on screen.
+- Two variants are for use inside `app/styles/`: `@variant workspace` (working pages on screen, never a packet preview) and `@variant paper-root`. Route stylesheets are compiled on their own, so they use `@media screen` instead.
+- When a shared component changes on screen, keep its old size and color for print with `print:` classes, and compare the printed pages before and after.
+- `.uppercase` has no effect on working pages, so labels read in sentence case. It still applies on paper.
+
+Use the typed primitives in `components/ui.tsx` for shared surfaces, badges, table scroll regions, and form controls. `TableScroll` requires a region label and is keyboard focusable. `Input`, `Select`, and `Textarea` share their field styling; `StatCard` is one plain figure and `KeyFigures` is a row of them. `Notice`, `TwoPane`, `ValueBars` and `FoodCostBar` (`components/Bars.tsx`), `SegmentedControl` and `WhatIfSlider` are the other shared pieces; build pages from them rather than drawing new ones.
 
 ## Validation
 

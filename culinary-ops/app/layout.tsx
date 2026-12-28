@@ -15,6 +15,16 @@ const serif = localFont({
   adjustFontFallback: "Times New Roman",
 });
 
+const geist = localFont({
+  variable: "--font-geist",
+  src: "./fonts/geist-normal-100-900-latin.woff2",
+  weight: "100 900",
+  style: "normal",
+  display: "swap",
+  fallback: ["Arial", "sans-serif"],
+});
+
+// Paper only: printed packets keep Inter and IBM Plex Mono (app/styles/paper.css).
 const sans = localFont({
   variable: "--font-sans-fallback",
   src: "./fonts/inter-normal-100-900-latin.woff2",
@@ -48,7 +58,7 @@ export const metadata: Metadata = {
 // viewport-fit=cover lets the mobile nav drawer pad itself with
 // env(safe-area-inset-*) on notched phones.
 export const viewport: Viewport = {
-  themeColor: "#4B1F3B",
+  themeColor: "#45213A",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -62,7 +72,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${serif.variable} ${sans.variable} ${mono.variable} h-full antialiased`}
+      className={`${geist.variable} ${serif.variable} ${sans.variable} ${mono.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">{children}</body>
     </html>

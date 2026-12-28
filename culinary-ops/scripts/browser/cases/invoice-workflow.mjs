@@ -9,9 +9,9 @@ await mkdir(output,{recursive:true});
 try {
   const vendor=await db.vendor.create({data:{name:"Spreadsheet QA Supplier"}});
   const wrongVendor=await db.vendor.create({data:{name:"Spreadsheet Wrong Supplier"}});
-  const roll=await db.item.create({data:{name:"Spreadsheet Diamond Rolls",unit:"oz",unitCost:.3,vendorId:vendor.id}});
+  const roll=await db.item.create({data:{name:"Spreadsheet Test Rolls",unit:"oz",unitCost:.3,vendorId:vendor.id}});
   const pepper=await db.item.create({data:{name:"Spreadsheet White Pepper",unit:"oz",unitCost:1,vendorId:vendor.id}});
-  for(const [item,code,description,packQty] of [[roll,"104028","PAR BAKED ASSORTED DIAMOND ROLL",136.5],[pepper,"SPP101","WHITE PEPPER",80]]) {
+  for(const [item,code,description,packQty] of [[roll,"100200","PAR BAKED ASSORTED TEST ROLL",136.5],[pepper,"SPP101","WHITE PEPPER",80]]) {
     await db.invoiceItemAlias.create({data:{vendorId:vendor.id,itemId:item.id,rawCode:code,normalizedOcrText:description,tokens:description.split(" "),defaultUnit:"cs",defaultPackQty:packQty,defaultPackUnit:"oz"}});
   }
   const context=await browser.newContext({viewport:{width:1600,height:1100}});// Act like an older phone/browser without Map.getOrInsertComputed: invoice PDFs must still read (pdf.js legacy build).
@@ -20,23 +20,23 @@ try {
   await page.goto(`${base}/login`);await page.getByLabel("Email").fill("admin@local.test");await page.getByLabel("Password").fill("local-smoke-only");await page.getByRole("button",{name:"Sign in",exact:true}).click();await page.waitForURL(`${base}/`);
   const pdf=await PDFDocument.create(),font=await pdf.embedFont(StandardFonts.Courier),sheet=pdf.addPage([1000,600]);
   ["INVOICE DATE 11/02/2026","SHIP TO: Clipboard Kitchen","W. MEQUON RD ORDER TAKER 555.00","QUANTITY ITEM DESCRIPTION PRICE EXTENDED PRICE",
-    "1 CS 1 CS 104028 PAR BAKED ASSORTED DIAMOND ROLL 52.44 CS 52.44","105/1.3OZ PK","1 CS 1 CS SPP101 WHITE PEPPER 49.89 CS 49.89","1/5 LB CS","FUEL SURCHARGE 7.00","TOTAL $109.33 USD"].forEach((text,index)=>sheet.drawText(text,{x:25,y:560-index*35,size:14,font}));
+    "1 CS 1 CS 100200 PAR BAKED ASSORTED TEST ROLL 48.25 CS 48.25","105/1.3OZ PK","1 CS 1 CS SPP101 WHITE PEPPER 49.89 CS 49.89","1/5 LB CS","FUEL SURCHARGE 7.00","TOTAL $105.14 USD"].forEach((text,index)=>sheet.drawText(text,{x:25,y:560-index*35,size:14,font}));
   const second=pdf.addPage([1000,600]);second.drawText("PAGE 2 OF 2",{x:25,y:560,size:14,font});
   await page.goto(`${base}/invoices`);await page.getByRole("button",{name:"+ Add Invoices",exact:true}).click();await page.getByLabel("Invoice vendor",{exact:true}).selectOption(vendor.id);
   await page.getByLabel("Invoice PDF or photo",{exact:true}).setInputFiles({name:"spreadsheet-products.pdf",mimeType:"application/pdf",buffer:Buffer.from(await pdf.save())});
   await page.getByRole("button",{name:"Scan & review →",exact:true}).click();await page.waitForURL(/\/invoices\?.*id=/);
   const id=new URL(page.url()).searchParams.get("id"),review=page.getByRole("region",{name:"Invoice purchase review",exact:true}),table=review.getByRole("table",{name:"Editable invoice lines"});
-  const rows=table.locator("tbody tr"),rollRow=rows.filter({has:page.locator('input[value="104028"]')}),pepperRow=rows.filter({has:page.locator('input[value="SPP101"]')});
+  const rows=table.locator("tbody tr"),rollRow=rows.filter({has:page.locator('input[value="100200"]')}),pepperRow=rows.filter({has:page.locator('input[value="SPP101"]')});
   // In-browser OCR is CPU-bound and much slower on shared CI machines.
   await review.getByRole("button",{name:"Approve All Matched Lines (2)",exact:true}).waitFor({timeout:180000});
   assert.equal(await rows.count(),2,"Fees and address garbage are hidden by default");
-  assert.equal(await rollRow.getByLabel("OCR description",{exact:true}).inputValue(),"PAR BAKED ASSORTED DIAMOND ROLL");
-  assert.equal(await rollRow.getByLabel("Line total ($)",{exact:true}).inputValue(),"52.44");
+  assert.equal(await rollRow.getByLabel("OCR description",{exact:true}).inputValue(),"PAR BAKED ASSORTED TEST ROLL");
+  assert.equal(await rollRow.getByLabel("Line total ($)",{exact:true}).inputValue(),"48.25");
   assert.equal(await review.getByLabel("Invoice date",{exact:true}).inputValue(),"2026-11-02");
   assert.equal(await review.getByLabel("Invoice venue",{exact:true}).inputValue(),"clipboard-venue");
   // Read from the real page image: the date is filled in and marked, and the total waits to be used.
   await review.getByText("From the scan. Check it.",{exact:true}).waitFor();
-  await review.getByRole("group",{name:"Details read from the scan",exact:true}).getByText("total $109.33",{exact:false}).waitFor();
+  await review.getByRole("group",{name:"Details read from the scan",exact:true}).getByText("total $105.14",{exact:false}).waitFor();
   assert.equal(await review.getByLabel("Invoice total ($)",{exact:true}).inputValue(),"","a guess is never filled in as confirmed");
   assert.equal(await review.getByRole("checkbox",{name:/verified.*USD/i}).count(),0);
   // Roadmap 2.8: the supplier picked at upload can be corrected until a line is approved.
@@ -50,7 +50,7 @@ try {
   assert.equal((await db.invoiceDocument.findUniqueOrThrow({where:{id}})).vendorId,vendor.id);
   await review.getByRole("button",{name:"Approve All Matched Lines (2)",exact:true}).waitFor();
   assert.equal(await rollRow.getByText("Alias",{exact:true}).count(),1,"switching back re-matches the supplier's learned names");
-  await review.getByLabel("Invoice total ($)",{exact:true}).fill("102.33");await review.getByText("Matches invoice",{exact:true}).waitFor();
+  await review.getByLabel("Invoice total ($)",{exact:true}).fill("98.14");await review.getByText("Matches invoice",{exact:true}).waitFor();
   await rollRow.getByLabel("Pack / unit size",{exact:true}).focus();await page.keyboard.press("Enter");
   assert.equal(await pepperRow.getByLabel("Pack / unit size",{exact:true}).evaluate(el=>el===document.activeElement),true);
   await page.keyboard.press("ArrowUp");assert.equal(await rollRow.getByLabel("Pack / unit size",{exact:true}).evaluate(el=>el===document.activeElement),true);
@@ -101,7 +101,7 @@ try {
   await page.getByRole("link", { name: /spreadsheet-products\.pdf/ }).click();
   await rollRow.waitFor();
   assert.equal(await amount.inputValue(), "52.45", "Returning to the filtered inbox saves the latest draft");
-  await amount.fill("52.44");
+  await amount.fill("48.25");
   await page.setViewportSize({width:1600,height:1100});
   // A lost response replays the same transaction, rather than inserting duplicate lines or learning twice.
   await page.route("**/api/invoice-purchases/batch",async route=>{await route.fetch();await route.abort();},{times:1});
@@ -110,10 +110,10 @@ try {
   await review.getByRole("button",{name:"Approve All Matched Lines (2)",exact:true}).click();
   await review.getByText("Invoice approved. Food spending and ingredient prices updated.",{exact:true}).waitFor();
   assert.equal(await db.invoicePurchaseLine.count({where:{invoiceDocumentId:id}}),2);
-  assert.equal((await db.operatingFoodExpense.findUniqueOrThrow({where:{invoiceDocumentId:id}})).amountCents,10233);
+  assert.equal((await db.operatingFoodExpense.findUniqueOrThrow({where:{invoiceDocumentId:id}})).amountCents,9814);
   assert.equal((await db.invoiceDocument.findUniqueOrThrow({where:{id}})).reviewState,"COMPLETE");
   await page.waitForFunction(()=>document.querySelector('[aria-label="Invoice supplier"]')?.disabled===true);
-  assert.equal((await db.invoiceItemAlias.findFirstOrThrow({where:{vendorId:vendor.id,rawCode:"104028"}})).hitCount,2);
+  assert.equal((await db.invoiceItemAlias.findFirstOrThrow({where:{vendorId:vendor.id,rawCode:"100200"}})).hitCount,2);
   // Existing purchases and new manual entries use the same grid and header.
   await review.getByRole("button",{name:"+ Add Line",exact:true}).click();
   const manual=rows.last();
@@ -128,7 +128,7 @@ try {
   await pepperRow.getByLabel("Line total ($)",{exact:true}).fill("45");
   await review.getByRole("button",{name:"Approve All Matched Lines (2)",exact:true}).click();
   await review.getByText("Invoice approved. Food spending and ingredient prices updated.",{exact:true}).waitFor();
-  assert.equal((await db.operatingFoodExpense.findUniqueOrThrow({where:{invoiceDocumentId:id}})).amountCents,9744);
+  assert.equal((await db.operatingFoodExpense.findUniqueOrThrow({where:{invoiceDocumentId:id}})).amountCents,9325);
   assert.equal(await db.invoicePurchaseLine.count({where:{invoiceDocumentId:id}}),2);
   // Roadmap 2.8: reading a stored invoice refreshes the grid in place, without reloading the page.
   const stored=await db.invoiceDocument.findUniqueOrThrow({where:{id}});

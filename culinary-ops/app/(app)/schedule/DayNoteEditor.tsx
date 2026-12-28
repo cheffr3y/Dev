@@ -78,7 +78,7 @@ export function DayNoteEditor({
   }
 
   const field =
-    "w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus";
+    "w-full min-h-11 rounded-lg border border-field-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus";
 
   return (
     <>

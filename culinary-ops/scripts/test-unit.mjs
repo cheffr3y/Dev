@@ -8,7 +8,7 @@ async function discover(directory) {
     /(?<!\.integration)\.test\.tsx?$/.test(entry.name) ? [join(directory, entry.name)] : []));
   return files.flat();
 }
-const files = (await Promise.all(["lib", "app", "scripts/archive"].map(discover))).flat().sort();
+const files = (await Promise.all(["lib", "app", "components", "scripts/archive"].map(discover))).flat().sort();
 if (!files.length) throw new Error("No unit tests discovered.");
 const child = spawn(process.execPath, ["--import", "tsx", "--test", ...files], { stdio: "inherit" });
 process.once("SIGINT", () => child.kill("SIGINT"));

@@ -93,14 +93,14 @@ export function MethodEditor({ initialSteps }: { initialSteps: string[] }) {
                 onChange={(e) => update(step.id, { action: e.target.value })}
                 placeholder="Action"
                 aria-label={`Step ${i + 1} action`}
-                className="recipe-method-action w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm font-semibold text-ink placeholder:font-normal placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus sm:w-32 sm:shrink-0"
+                className="recipe-method-action w-full min-h-11 rounded-lg border border-field-line bg-canvas print:min-h-0 print:rounded-sm print:border-zinc-300 px-3 py-2 text-sm font-semibold text-ink placeholder:font-normal placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus sm:w-32 sm:shrink-0"
               />
               <input
                 value={step.detail}
                 onChange={(e) => update(step.id, { detail: e.target.value })}
                 placeholder={`Step ${i + 1} details…`}
                 aria-label={`Step ${i + 1} details`}
-                className="w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
+                className="w-full min-h-11 rounded-lg border border-field-line bg-canvas print:min-h-0 print:rounded-sm print:border-zinc-300 px-3 py-2 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
               />
             </div>
             <div className="recipe-method-controls flex shrink-0 flex-col">

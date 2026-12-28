@@ -23,9 +23,10 @@ try {
       <div class="smoke-card" id="outside">Unrelated route</div>
     </div>`);
     const value = (id, property) => page.locator(`#${id}`).evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), property);
-    // After the rebrand, cards are the canvas token (#fffcf8) floating on the porcelain workspace.
-    assert.equal(await value("card", "background-color"), "rgb(255, 252, 248)");
-    assert.equal(await value("cell", "padding-top"), "2px", "Operational density overrides utility padding");
+    // On screen a card is white on white, told apart by its border; the warm paper tint is for print only.
+    assert.equal(await value("card", "background-color"), "rgb(255, 255, 255)");
+    assert.equal(await value("cell", "padding-top"), "4px", "Table rows set their own padding over a utility");
+    assert.equal(await page.locator("#cell").evaluate(cell => Math.round(cell.getBoundingClientRect().height)), 46);
     assert.equal(await value("header", "position"), "sticky");
     assert.equal(await value("paper", "background-color"), "rgb(255, 255, 255)");
     assert.equal(await value("smoke", "padding-top"), width === 390 ? "16px" : "22px");
@@ -43,7 +44,7 @@ try {
     assert.equal(await value("header", "position"), "static");
     await page.close();
   }
-  console.log("Production cascade: porcelain workspace cards, paper previews, dense tables, mobile smoking controls, route isolation and print resets passed.");
+  console.log("Production cascade: white workspace cards, paper previews, dense tables, mobile smoking controls, route isolation and print resets passed.");
 } finally {
   await browser.close();
 }

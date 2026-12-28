@@ -55,7 +55,7 @@ export function PrepLineCard({
             step="0.01"
             min="0.01"
             defaultValue={num(line.requestedQty)}
-            className="w-24 rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm"
+            className="w-24 min-h-11 rounded-lg border border-field-line bg-canvas print:min-h-0 print:rounded-sm print:border-zinc-300 px-3 py-2 text-sm"
           />
           {/* Unit locked to the recipe's base measurement family. */}
           <select
@@ -65,7 +65,7 @@ export function PrepLineCard({
                 ? line.requestedUnit
                 : defaultUnitFor(line.recipeYieldUnit)
             }
-            className="w-28 rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm"
+            className="w-28 min-h-11 rounded-lg border border-field-line bg-canvas print:min-h-0 print:rounded-sm print:border-zinc-300 px-3 py-2 text-sm"
           >
             {allowedUnitsFor(line.recipeYieldUnit).map((u) => (
               <option key={u} value={u}>

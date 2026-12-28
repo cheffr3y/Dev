@@ -1,36 +1,18 @@
-// The app's navigation: a short list of jobs in the sidebar, each opening its
-// first page; the pages inside a job show as tabs across the top.
+// The app's navigation: a short list of sections in the top bar, each opening its
+// first page; the pages inside a section show as tabs below the bar.
 
 export type Role = "ADMIN" | "MANAGER" | "STAFF";
-export type NavIcon = "today" | "kitchen" | "recipes" | "events" | "ordering" | "admin";
-// Counts beside a page. "invoices" is urgent: red, and repeated on its sidebar job, which opens
+// Counts beside a page. "invoices" is urgent: repeated on its section in the top bar, which opens
 // that page. "cleanup" is a long-running backlog: neutral, and only beside Cleanup itself.
 export type NavBadge = "invoices" | "cleanup";
 export type NavCounts = Partial<Record<NavBadge, number>>;
 export type NavPage = { href: string; label: string; adminOnly?: boolean; managerOnly?: boolean; badge?: NavBadge };
-export type NavGroup = { key: string; label: string; icon: NavIcon; pages: NavPage[]; adminOnly?: boolean; managerOnly?: boolean; footer?: boolean };
+export type NavGroup = { key: string; label: string; pages: NavPage[]; adminOnly?: boolean; managerOnly?: boolean; account?: boolean };
 
 export const NAV: NavGroup[] = [
-  { key: "today", label: "Today", icon: "today", pages: [{ href: "/", label: "Today" }] },
+  { key: "today", label: "Today", pages: [{ href: "/", label: "Today" }] },
   {
-    // Daily prep, Closeout and Prep reports are hidden (Jeff, 2026-11-29: no commissary any more).
-    // Their pages, data and printed QR links still work; they're just not offered here.
-    key: "kitchen", label: "Kitchen", icon: "kitchen", pages: [
-      { href: "/production", label: "Production" },
-      { href: "/smoking", label: "Smoking" },
-      { href: "/schedule", label: "Schedule" },
-    ],
-  },
-  {
-    key: "recipes", label: "Recipes & Menus", icon: "recipes", pages: [
-      { href: "/recipes", label: "Recipes" },
-      { href: "/specials", label: "Specials" },
-      { href: "/menus", label: "Menus" },
-      { href: "/to-go", label: "Home Meal Replacement" },
-    ],
-  },
-  {
-    key: "events", label: "Events", icon: "events", pages: [
+    key: "events", label: "Events", pages: [
       { href: "/custom-menus", label: "Custom Menus" },
       { href: "/banquets", label: "Banquets" },
       { href: "/events", label: "Events" },
@@ -39,7 +21,24 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    key: "ordering", label: "Ordering", icon: "ordering", pages: [
+    key: "recipes", label: "Recipes", pages: [
+      { href: "/recipes", label: "Recipes" },
+      { href: "/specials", label: "Specials" },
+      { href: "/menus", label: "Menus" },
+      { href: "/to-go", label: "Home Meal Replacement" },
+    ],
+  },
+  {
+    // Daily prep, Closeout and Prep reports are hidden (Jeff, 2026-11-29: no commissary any more).
+    // Their pages, data and printed QR links still work; they're just not offered here.
+    key: "kitchen", label: "Kitchen", pages: [
+      { href: "/production", label: "Production" },
+      { href: "/smoking", label: "Smoking" },
+      { href: "/schedule", label: "Schedule" },
+    ],
+  },
+  {
+    key: "ordering", label: "Ordering", pages: [
       { href: "/invoices", label: "Invoices", managerOnly: true, badge: "invoices" },
       { href: "/items", label: "Ingredients" },
       { href: "/cleanup", label: "Cleanup", badge: "cleanup" },
@@ -48,7 +47,8 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    key: "admin", label: "Admin", icon: "admin", managerOnly: true, footer: true, pages: [
+    // Shown in the account menu, not the bar itself.
+    key: "admin", label: "Admin", managerOnly: true, account: true, pages: [
       { href: "/venues", label: "Venues & Rooms" },
       { href: "/admin/users", label: "Users", adminOnly: true },
     ],
@@ -60,7 +60,7 @@ export function badgeText(badge: NavBadge, count: number): string {
   return `${count} ${count === 1 ? "ingredient" : "ingredients"} used in recipes ${count === 1 ? "needs" : "need"} a label check or a price`;
 }
 
-// The red number on a sidebar job. Staff never see it: Invoices is filtered out of their pages.
+// The number beside Ordering in the top bar. Staff never see it: Invoices is filtered out of their pages.
 export function urgentCount(group: NavGroup, counts: NavCounts): number {
   return group.pages.some((page) => page.badge === "invoices") ? counts.invoices ?? 0 : 0;
 }

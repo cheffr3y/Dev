@@ -143,7 +143,7 @@ export function ShiftEditor({
   }
 
   const timeField =
-    "w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus";
+    "w-full min-h-11 rounded-lg border border-field-line bg-canvas print:min-h-0 print:rounded-sm print:border-zinc-300 px-3 py-2 text-sm text-ink focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus";
 
   return (
     <div
@@ -264,7 +264,7 @@ export function ShiftEditor({
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
                   placeholder={cook.role ?? "e.g. Grill, Prep, Lead"}
-                  className="w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
+                  className="w-full min-h-11 rounded-lg border border-field-line bg-canvas print:min-h-0 print:rounded-sm print:border-zinc-300 px-3 py-2 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
                 />
                 <datalist id="role-suggestions">
                   {roleSuggestions.map((r) => (
@@ -285,7 +285,7 @@ export function ShiftEditor({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder={kind === "OFF" ? "e.g. requested off, vacation" : "e.g. close, AM prep only"}
-              className="w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
+              className="w-full min-h-11 rounded-lg border border-field-line bg-canvas print:min-h-0 print:rounded-sm print:border-zinc-300 px-3 py-2 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
             />
           </label>
 

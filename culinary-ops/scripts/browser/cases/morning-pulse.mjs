@@ -103,7 +103,7 @@ try {
   // Escape returns focus to the search button.
   await open(admin, "print this week's");
   await admin.keyboard.press("Escape");
-  assert.equal(await admin.getByRole("button", { name: "Search or run an action…", exact: true }).evaluate(el => document.activeElement === el), true);
+  assert.equal(await admin.getByRole("button", { name: "Search or jump to", exact: true }).evaluate(el => document.activeElement === el), true);
 
   // Stub the browser dialog, then verify the action actually calls print once.
   await admin.addInitScript(() => { window.__pulsePrints = 0; window.print = () => { window.__pulsePrints++; }; });
@@ -141,7 +141,7 @@ try {
   const mobile = await login("staff", { width: 390, height: 844 });
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
   await mobile.screenshot({ path: `${output}/dashboard-mobile.png`, fullPage: true });
-  await mobile.getByRole("button", { name: "Search or run an action…", exact: true }).click();
+  await mobile.getByRole("button", { name: "Search or jump to", exact: true }).click();
   await mobile.getByRole("combobox", { name: "Search actions, recipes & ingredients", exact: true }).fill("cleanup");
   await mobile.getByRole("option").filter({ hasText: "Open Cleanup" }).click();
   await mobile.waitForURL(/\/cleanup$/);
@@ -179,7 +179,7 @@ try {
   const integrityTotal = await count(admin.locator("main p", { hasText: "missing a price, unit or vendor" }).last());
 
   // The red number is the invoices that need attention, on the page the link opens.
-  const ordering = admin.locator("aside").getByRole("link", { name: "Ordering", exact: true });
+  const ordering = admin.locator("header").getByRole("link", { name: "Ordering", exact: true });
   const red = Number((await ordering.innerText()).match(/\d+/)[0]);
   assert.equal(red, await db.invoiceDocument.count({ where: { reviewState: "NEEDS_ATTENTION" } }));
   assert.match(await ordering.evaluate(link => document.getElementById(link.getAttribute("aria-describedby")).textContent), /^\d+ invoices? needs? attention$/);
@@ -201,7 +201,7 @@ try {
   await admin.getByText(/3 ingredients on this menu need their allergens/).waitFor();
 
   const staff = await login("staff");
-  const staffOrdering = staff.locator("aside").getByRole("link", { name: "Ordering", exact: true });
+  const staffOrdering = staff.locator("header").getByRole("link", { name: "Ordering", exact: true });
   assert.equal((await staffOrdering.innerText()).trim(), "Ordering", "staff can't open Invoices, so they get no red number");
   console.log("À la carte alerts, the weekly load, badges and shared counts agree across Today, Invoices, Cleanup, Recipes and the menu.");
   assert.deepEqual(errors, []);
