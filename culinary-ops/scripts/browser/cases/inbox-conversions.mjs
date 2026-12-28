@@ -75,7 +75,7 @@ try {
   await nextLink.click();
   try{await page.waitForURL(url=>url.searchParams.get("id")===nextId,{timeout:30000});}
   catch(error){throw new Error(`Review next invoice did not open ${nextId}. At ${page.url()}. Draft status: "${await page.getByLabel("Invoice draft status",{exact:true}).innerText().catch(()=>"(none)")}". Failed responses / console: ${trail.join(" | ")||"none"}`,{cause:error});}
-  await page.goto(`${base}/invoices?state=COMPLETE`);const inbox=page.getByRole("region",{name:"Invoice inbox",exact:true});await inbox.getByRole("link",{name:"soigne-ten-lines.pdf",exact:true}).waitFor();assert.equal(await inbox.getByRole("link",{name:"soigne-next.pdf",exact:true}).count(),0);
+  await page.goto(`${base}/invoices?state=COMPLETE`);const inbox=page.getByRole("region",{name:"Invoice inbox",exact:true});await inbox.getByRole("link",{name:/soigne-ten-lines\.pdf/}).waitFor();assert.equal(await inbox.getByRole("link",{name:/soigne-next\.pdf/}).count(),0);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.screenshot({path:`${output}/inbox-mobile.png`,fullPage:true});
   const staffContext=await browser.newContext(),staff=await staffContext.newPage();await login(staff,"staff");
   assert.equal((await staff.request.post(`${base}/api/ingredient-measurements`,{data:{}})).status(),403);assert.equal((await staff.request.post(`${base}/api/invoice-review-complete`,{data:{}})).status(),403);await staffContext.close();

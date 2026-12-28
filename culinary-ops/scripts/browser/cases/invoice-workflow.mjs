@@ -94,7 +94,7 @@ try {
   await amount.fill("52.45");
   await page.getByRole("link", { name: /Back to invoice inbox/ }).click();
   await page.waitForURL(`${base}/invoices?${filter}#invoice-inbox`);
-  await page.getByRole("link", { name: "spreadsheet-products.pdf", exact: true }).click();
+  await page.getByRole("link", { name: /spreadsheet-products\.pdf/ }).click();
   await rollRow.waitFor();
   assert.equal(await amount.inputValue(), "52.45", "Returning to the filtered inbox saves the latest draft");
   await amount.fill("52.44");

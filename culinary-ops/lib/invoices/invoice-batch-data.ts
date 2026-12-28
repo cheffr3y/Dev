@@ -5,6 +5,7 @@ import { saveInvoicePurchase } from "./invoice-purchases-data";
 import { saveOperatingRecord } from "../accounting/operating-calendar-data";
 import { localInvoiceDraftSchema } from "./invoice-parser";
 import { refreshInvoiceReview } from "./inbox-data";
+import { recordInvoiceVendor } from "./invoice-vendor";
 
 export async function saveInvoiceBatch(db: PrismaClient, userId: string, input: unknown) {
   const batch = invoiceBatchSchema.parse(input);
@@ -41,6 +42,7 @@ export async function saveInvoiceBatch(db: PrismaClient, userId: string, input: 
     if (batch.commit) {
       const resolved = new Set([...updated.purchaseLines.flatMap(line=>line.ocrLineKey?[line.ocrLineKey]:[]),...updated.ocrDecisions.map(row=>row.lineKey)]);
       if (source?.lines.some(line=>!resolved.has(line.key))) throw new Error("Review or ignore every remaining OCR row before committing the invoice.");
+      await recordInvoiceVendor(tx, doc.id, batch.vendorId);
       const first = updated.purchaseLines[0];
       if (first) {
       const amount = updated.purchaseLines.filter(line=>line.countsAsFood).reduce((sum,line)=>sum+line.amountCents,0);

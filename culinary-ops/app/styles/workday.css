@@ -21,7 +21,7 @@
     .closeout-item summary { color: var(--color-zinc-500); }
     .closeout-keyboard { margin-top: -0.5rem; }
     .closeout-destination-fields label { max-width: 10rem; }
-    @media (min-width: 768px) { .ops-theme .recipe-catalog table :is(th, td) { padding-block: 0.65rem; } }
+    @media (min-width: 768px) { .ops-theme :is(.recipe-catalog, .invoice-list) table :is(th, td) { padding-block: 0.65rem; } }
     @media (max-width: 767px) { .ops-theme .recipe-catalog .data-table-scroll.overflow-x-auto { max-height: none; overflow: visible; } }
     .recipe-catalog-toolbar :is(label, .recipe-catalog-category) { min-width: 10rem; }
     @media (max-width: 639px) {

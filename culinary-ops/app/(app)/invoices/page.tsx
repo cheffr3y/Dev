@@ -4,10 +4,13 @@ import { loadInvoicePurchases } from "@/lib/invoices/invoice-purchases-data";
 import { InvoicePurchaseReview } from "@/components/InvoicePurchaseReview";
 import Link from "next/link";
 import Form from "next/form";
+import type { Prisma } from "@prisma/client";
 import { requirePrepUser } from "@/lib/auth/prep-session";
 import { prisma } from "@/lib/db/prisma";
-import { Badge, Button, Card, Input, PageHeader, Select } from "@/components/ui";
+import { Badge, Button, Input, PageHeader, Select } from "@/components/ui";
 import { InvoiceArchive } from "./InvoiceArchive";
+import { InvoiceRows } from "./InvoiceRows";
+import { inboxRow, inboxRowSelect, invoiceFromVendor } from "@/lib/invoices/inbox-rows";
 import { reviewDraftSchema } from "@/lib/invoices/review-draft";
 import { InvoiceDiscard } from "@/components/InvoiceDiscard";
 import { InvoiceDraftLink, InvoiceDraftProvider } from "@/components/InvoiceDraftProvider";
@@ -16,13 +19,15 @@ import { InvoiceCompletion, type InvoiceCompletionData } from "@/components/Invo
 import { invoiceStateLabels, invoiceStates, type InvoiceState } from "@/lib/invoices/inbox";
 import { affectedRecipes } from "@/lib/ingredients/measurement-impact";
 import { measurementSelect } from "@/lib/ingredients/measurements";
-import { money } from "@/lib/recipes/costing";
 
 export default async function InvoicePage({ searchParams }: { searchParams: Promise<{ id?: string; q?: string; vendor?: string; sort?: string; state?: string; page?: string; discarded?: string; new?: string }> }) {
   const user = await requirePrepUser("MANAGER");
   const { id, discarded, q = "", vendor = "", sort = "newest", state = "ALL", page = "1", new: adding } = await searchParams;
   const filter = invoiceStates.includes(state as InvoiceState) ? state as InvoiceState : null;
-  const where = { reviewState: { not: "DISCARDED" }, ...(vendor ? { vendorId: vendor } : {}), ...(q ? { OR: [{ filename: { contains: q, mode: "insensitive" as const } }, { invoiceNumber: { contains: q, mode: "insensitive" as const } }, { vendor: { name: { contains: q, mode: "insensitive" as const } } }] } : {}) };
+  const where: Prisma.InvoiceDocumentWhereInput = { reviewState: { not: "DISCARDED" }, AND: [
+    ...(vendor ? [invoiceFromVendor({ id: vendor })] : []),
+    ...(q ? [{ OR: [{ filename: { contains: q, mode: "insensitive" as const } }, { invoiceNumber: { contains: q, mode: "insensitive" as const } }, invoiceFromVendor({ name: { contains: q, mode: "insensitive" } })] }] : []),
+  ] };
   const counts = await prisma.invoiceDocument.groupBy({ by: ["reviewState"], where, _count: true });
   const total = counts.reduce((sum, row) => sum + (!filter || row.reviewState === filter ? row._count : 0), 0);
   const pages = Math.max(1, Math.ceil(total / 25)), currentPage = Math.min(pages, Math.max(1, Number.isSafeInteger(Number(page)) ? Number(page) : 1));
@@ -34,9 +39,7 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
     return `/invoices${params.size ? `?${params}` : ""}${patch.id ? "#invoice-review" : "#invoice-inbox"}`;
   }
   const [documents, vendors, selected] = await Promise.all([
-    prisma.invoiceDocument.findMany({ where: listWhere, orderBy: [{ createdAt: order }, { id: order }], take: 25, skip: (currentPage - 1) * 25,
-      select: { id: true, filename: true, vendor: { select: { name: true } }, invoiceNumber: true, reviewState: true, candidateLineCount: true, reviewedCandidateCount: true, lineRevision: true,
-        foodExpense: { select: { voided: true, amountCents: true, invoiceLineRevision: true } }, _count: { select: { purchaseLines: { where: { voided: false, countsAsFood: true } } } } } }),
+    prisma.invoiceDocument.findMany({ where: listWhere, orderBy: [{ createdAt: order }, { id: order }], take: 25, skip: (currentPage - 1) * 25, select: inboxRowSelect }),
     prisma.vendor.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
     id ? prisma.invoiceDocument.findFirst({ where: { id, reviewState: { not: "DISCARDED" } }, select: { id: true, filename: true, mime: true, pages: true, vendor: { select: { name: true } }, vendorId: true, lineRevision: true, ocrRevision: true, invoiceNumber: true, notes: true, reviewState: true } }) : null,
   ]);
@@ -47,6 +50,8 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
     prisma.invoiceReviewDraft.findUnique({ where: { userId_documentId: { userId: user.id, documentId: selected.id } } }),
     prisma.invoiceItemAlias.findMany({where:{vendorId:selected.vendorId,isIgnored:false,itemId:{not:null}},orderBy:[{hitCount:"desc"},{updatedAt:"desc"}],select:{itemId:true,rawCode:true,defaultUnit:true,defaultPackQty:true,defaultPackUnit:true}}),
   ]) : null;
+  // Saved lines carry a vendor even when the invoice itself was uploaded without one.
+  const vendorId = selected?.vendorId ?? review?.[0].find(line => !line.voided)?.vendorId ?? null, vendorName = vendors.find(value => value.id === vendorId)?.name;
   const parsedDraft = reviewDraftSchema.safeParse(review?.[4]?.payload);
   const initialDraft = review?.[4] && parsedDraft.success ? { revision: review[4].revision, payload: parsedDraft.data } : null;
   const spending = review?.[3];
@@ -64,7 +69,7 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
     for (const change of changes) { const key = `${change.itemId}:${change.unit}`, previous = priceGroups.get(key); priceGroups.set(key, { id: change.itemId, name: review[2].find(item => item.id === change.itemId)?.name ?? "Archived ingredient", unit: change.unit, before: previous?.before ?? change.beforeCost, after: change.afterCost }); }
     const changed = [...priceGroups.values()].filter(change => change.before !== change.after);
     const active = review[0].filter(line => !line.voided), food = active.filter(line => line.countsAsFood);
-    completion = { id: selected.id, reviewState: selected.reviewState, lineRevision: selected.lineRevision, ocrRevision: selected.ocrRevision, saved: active.length, voided: review[0].length - active.length, ignored,
+    completion = { id: selected.id, vendorId, reviewState: selected.reviewState, lineRevision: selected.lineRevision, ocrRevision: selected.ocrRevision, saved: active.length, voided: review[0].length - active.length, ignored,
       foodTotal: food.reduce((sum, line) => sum + line.amountCents, 0), accounting: !food.length ? "not_needed" : !expense || expense.voided || expense.invoiceLineRevision == null ? "unconfirmed" : expense.invoiceReviewPending ? "changed" : "current",
       changes: changed, recipes: affectedRecipes(graph, changed.map(change => change.id)).map(recipe => ({ id: recipe.id, name: recipe.name })), nextHref: next ? href({ id: next.id, page: null, state: null }) : null };
   }
@@ -75,7 +80,7 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
       {id && <input type="hidden" name="id" value={id} />}{filter && <input type="hidden" name="state" value={filter} />}
       <label className="col-span-2 min-w-0 text-sm md:col-span-1">
         Search invoices
-        <Input key={q} name="q" defaultValue={q} placeholder="Filename, supplier or invoice #" />
+        <Input key={q} name="q" defaultValue={q} placeholder="Vendor, invoice # or filename" />
       </label>
       <label className="min-w-0 text-sm">
         Vendor
@@ -87,12 +92,12 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
       <label className="min-w-0 text-sm">
         Order
         <Select aria-label="Invoice order" key={sort} name="sort" defaultValue={sort}>
-          <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
+          <option value="newest">Newest upload</option><option value="oldest">Oldest upload</option>
         </Select>
       </label>
       <Button type="submit" variant="secondary" className="col-span-2 md:col-span-1">Filter invoices</Button>
     </Form>
-    <Card className="overflow-hidden"><table className="block w-full text-left text-sm md:table"><thead className="hidden md:table-header-group"><tr><th className="p-3">Invoice</th><th>Review</th><th>Progress</th><th>Accounting</th></tr></thead><tbody className="block md:table-row-group">{documents.map(document => <tr key={document.id} className="grid grid-cols-2 border-t border-hairline md:table-row"><td className="col-span-2 min-w-0 break-words p-3 md:max-w-64"><Link className="text-action underline" href={href({ id: document.id })}>{document.filename}</Link><p className="mt-1 text-xs text-zinc-500">{document.vendor?.name ?? "Unassigned vendor"}{document.invoiceNumber ? ` · ${document.invoiceNumber}` : ""}</p></td><td className="min-w-0 px-3 pb-3 md:p-3"><span className="mb-1 block text-xs text-zinc-500 md:hidden">Review</span><Badge color={document.reviewState === "COMPLETE" ? "green" : document.reviewState === "NEEDS_ATTENTION" ? "amber" : "blue"}>{invoiceStateLabels[document.reviewState as InvoiceState] ?? "Needs review"}</Badge></td><td className="min-w-0 px-3 pb-3 md:p-3"><span className="mb-1 block text-xs text-zinc-500 md:hidden">Progress</span>{document.candidateLineCount ? `${document.reviewedCandidateCount} / ${document.candidateLineCount} lines resolved` : "Manual review / recognition pending"}</td><td className="col-span-2 px-3 pb-3 md:p-3"><span className="mb-1 block text-xs text-zinc-500 md:hidden">Accounting</span>{document.foodExpense && !document.foodExpense.voided ? <><span className="tabular-nums">{money(document.foodExpense.amountCents / 100)}</span><span className="block text-xs text-zinc-500">{document.foodExpense.invoiceLineRevision === document.lineRevision ? "Confirmed" : "Reconfirmation needed"}</span></> : document._count.purchaseLines === 0 && ["COMPLETE", "READY"].includes(document.reviewState) ? "No food lines" : "Not confirmed"}</td></tr>)}</tbody></table>{!documents.length && <p className="p-5 text-sm text-zinc-500">No invoices match this view.</p>}</Card>
+    <InvoiceRows rows={documents.map(document => ({ ...inboxRow(document), href: href({ id: document.id }) }))} />
     {pages > 1 && <nav aria-label="Invoice pages" className="flex justify-between text-sm">{currentPage > 1 ? <Link href={href({ page: String(currentPage - 1) })}>← Previous page</Link> : <span />}{currentPage < pages && <Link href={href({ page: String(currentPage + 1) })}>Next page →</Link>}</nav>}
   </section>;
   return <div className={selected ? "page-wide space-y-5" : "space-y-5"}>
@@ -108,7 +113,7 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
           <InvoiceDraftLink href={href()} className="text-sm text-action underline">← Back to invoice inbox</InvoiceDraftLink>
           <h1 className="mt-2 break-words text-xl font-semibold">{selected.filename}</h1>
           <p className="mt-1 break-words text-sm text-zinc-500">
-            {selected.vendor?.name ?? "Unassigned vendor"}{selected.invoiceNumber ? ` · Invoice #${selected.invoiceNumber}` : ""}
+            {vendorName ?? "No vendor yet"}{selected.invoiceNumber ? ` · Invoice #${selected.invoiceNumber}` : ""}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3"><Badge color={selected.reviewState === "COMPLETE" ? "green" : selected.reviewState === "NEEDS_ATTENTION" ? "amber" : "blue"}>

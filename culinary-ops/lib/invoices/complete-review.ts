@@ -1,8 +1,9 @@
 import type { PrismaClient } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import { refreshInvoiceReview } from "./inbox-data";
+import { recordInvoiceVendor } from "./invoice-vendor";
 
-export async function completeInvoiceReview(db: PrismaClient, actorId: string, id: string, lineRevision: number, ocrRevision: number) {
+export async function completeInvoiceReview(db: PrismaClient, actorId: string, id: string, lineRevision: number, ocrRevision: number, vendorId?: string | null) {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       return await db.$transaction(async tx => {
@@ -13,7 +14,11 @@ export async function completeInvoiceReview(db: PrismaClient, actorId: string, i
         if (doc.lineRevision !== lineRevision || doc.ocrRevision !== ocrRevision) throw new Error("Invoice changed. Reload and review its latest lines before finishing.");
         const state = await refreshInvoiceReview(tx, id);
         if (!state.ready) throw new Error("Resolve all candidate lines or enter the invoice manually before finishing review.");
-        if (state.reviewState !== "COMPLETE") await tx.invoiceDocument.update({ where: { id }, data: { reviewState: "COMPLETE", reviewCompletedAt: new Date(), reviewedBy: actorId, reviewedLineRevision: lineRevision, reviewedOcrRevision: ocrRevision } });
+        // Already finished: leave it alone, even if it has no supplier.
+        if (state.reviewState !== "COMPLETE") {
+          await recordInvoiceVendor(tx, id, vendorId);
+          await tx.invoiceDocument.update({ where: { id }, data: { reviewState: "COMPLETE", reviewCompletedAt: new Date(), reviewedBy: actorId, reviewedLineRevision: lineRevision, reviewedOcrRevision: ocrRevision } });
+        }
         return { ok: true as const };
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {
