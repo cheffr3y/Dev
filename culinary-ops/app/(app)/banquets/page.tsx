@@ -1,10 +1,11 @@
+import { Drawer, DrawerButton } from "@/components/Drawer";
 import { VenueOptions } from "@/components/VenueOptions";
 import Link from "next/link";
 import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
 import { getVenues, getActiveVenue } from "@/lib/venues/venue";
 import { isoDate, startOfUtcWeek, addDays, fmtWeekRange } from "@/lib/banquets/banquet-week";
-import { Badge, Button, Card, EmptyState, Field, Input, LinkButton, PageHeader, Select } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Field, DateInput, Input, LinkButton, PageHeader, Select } from "@/components/ui";
 import { createBanquet } from "./actions";
 import { STATUS_COLOR } from "@/lib/banquets/event-status";
 import { businessDate, chicagoToday, isUpcomingPlan } from "@/lib/prep/prep-dates";
@@ -43,7 +44,7 @@ export default async function BanquetsPage() {
 
   return (
     <div>
-      <PageHeader title="Banquets" subtitle="Transcribe BEOs and scale every dish to the ordered count." />
+      <PageHeader title="Banquets" subtitle="Transcribe BEOs and scale every dish to the ordered count." action={canEdit && <DrawerButton drawer="new-banquet">+ New Banquet</DrawerButton>} />
 
       {printWeekStart && (
         <Card className="mb-5 p-4">
@@ -69,9 +70,7 @@ export default async function BanquetsPage() {
       )}
 
       {canEdit && (
-        <details className="mb-5">
-          <summary className="cursor-pointer text-sm font-medium text-action">+ New banquet (from a BEO)</summary>
-          <Card className="mt-2 p-4">
+        <Drawer id="new-banquet" title="New banquet from a BEO">
             {/* Just enough to file the BEO — name + date. The rest (guests, service
                 window, contact, setup, instructions) lives on the banquet itself
                 and is filled in on the next screen straight from the sheet. */}
@@ -81,7 +80,7 @@ export default async function BanquetsPage() {
                   <Input name="name" required placeholder="Miller Wedding" />
                 </Field>
                 <Field label="Date">
-                  <Input name="date" type="date" required />
+                  <DateInput name="date" required />
                 </Field>
                 <Field label="Venue">
                   <Select name="venueId" defaultValue={active?.id ?? venues[0]?.id}>
@@ -94,8 +93,7 @@ export default async function BanquetsPage() {
                 <Button type="submit">Create & add food lines →</Button>
               </div>
             </form>
-          </Card>
-        </details>
+        </Drawer>
       )}
 
       {upcoming.length === 0 ? (
@@ -151,7 +149,7 @@ function DaySections({ heading, banquets, className }: { heading: string; banque
                     year: "numeric",
                     timeZone: "UTC",
                   })}
-                  {group.length > 1 && <span className="ml-2 text-xs font-normal text-zinc-400">{group.length} events</span>}
+                  {group.length > 1 && <span className="ml-2 text-xs font-normal text-zinc-500">{group.length} events</span>}
                 </h3>
                 <div className="flex items-center gap-3">
                   <Link href={`/banquets/week/${isoDate(startOfUtcWeek(date))}`} className="text-xs font-medium text-action hover:underline">

@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/components/ui";
 import type { ReactNode } from "react";
 import { useSave } from "./useSmokeSave";
 import type { Payload } from "./smoke-form-data";
@@ -28,7 +29,7 @@ export function SaveForm({
     >
       <fieldset disabled={pending}>{children}</fieldset>
       <div className="smoke-actions">
-        <button disabled={pending}>{pending ? "Saving…" : button}</button>
+        <Button type="submit" disabled={pending}>{pending ? "Saving…" : button}</Button>
         <p role="status">{message}</p>
       </div>
     </form>

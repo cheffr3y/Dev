@@ -1,9 +1,9 @@
-import Link from "next/link";
+import { Drawer, DrawerButton } from "@/components/Drawer";
 import { WorkspaceInspector } from "@/components/WorkspaceInspector";
 import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
 import { buildCostStatus, buildPriceGapMap, costPerYieldUnit, costUnitLabel, foodCostPct } from "@/lib/recipes/costing";
-import { Button, Card, Field, Input, LinkButton, PageHeader, Select } from "@/components/ui";
+import { Button, Field, Input, LinkButton, PageHeader, Select } from "@/components/ui";
 import { createRecipe } from "./actions";
 import { RecipesTable } from "./RecipesTable";
 import { dishGapNames } from "@/lib/ingredients/ingredient-scope";
@@ -64,13 +64,11 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
       <PageHeader
         title="Recipes & Builds"
         subtitle="Standardized recipes with ingredient costing and margins."
-        action={<><Link href="/specials" className="text-action underline">Cost a special →</Link>{canEdit && <LinkButton href="/recipes/import">Paste a recipe</LinkButton>}</>}
+        action={<><LinkButton href="/specials" variant="secondary">Cost a special</LinkButton>{canEdit && <><LinkButton href="/recipes/import" variant="secondary">Paste a recipe</LinkButton><DrawerButton drawer="new-recipe">+ New Recipe</DrawerButton></>}</>}
       />
 
       {canEdit && (
-        <details id="new-recipe" className="mb-5 scroll-mt-20" open={params.new === "1"}>
-          <summary className="cursor-pointer text-sm font-medium text-action">+ New recipe</summary>
-          <Card className="mt-2 p-4">
+        <Drawer id="new-recipe" title="New recipe" openOnLoad={params.new === "1"}>
             <form action={createRecipe} className="space-y-3">
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                 <Field label="Name">
@@ -98,15 +96,14 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
               </div>
               <Button type="submit">Create & add ingredients →</Button>
             </form>
-          </Card>
-        </details>
+        </Drawer>
       )}
 
       <RecipesTable rows={rows} gaps={{ unpriced: gaps.unpriced, stale: gaps.stale }} />
 
-      <p className="mt-3 text-xs text-zinc-400">
+      <p className="mt-3 text-xs text-zinc-500">
         Food cost % targets: <span className="text-good-600">≤30% good</span> ·{" "}
-        <span className="text-watch-600">30–38% watch</span> · <span className="text-safety-600">&gt;38% high</span>
+        <span className="text-watch-700">30–38% watch</span> · <span className="text-safety-600">&gt;38% high</span>
       </p>
     </div></WorkspaceInspector>
   );

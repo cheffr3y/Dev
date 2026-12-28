@@ -151,7 +151,7 @@ function RosterList({ cooks, canEdit, muted }: { cooks: CookRow[]; canEdit: bool
           )}
 
           {cook._count.shifts > 0 && !cook.active && (
-            <p className="mt-2 text-xs text-zinc-400">Deleting removes this cook and their {cook._count.shifts} shift record(s).</p>
+            <p className="mt-2 text-xs text-zinc-500">Deleting removes this cook and their {cook._count.shifts} shift record(s).</p>
           )}
         </Card>
       ))}

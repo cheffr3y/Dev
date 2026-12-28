@@ -81,9 +81,11 @@ try {
   await input.fill("new recipe");
   await admin.keyboard.press("Enter");
   await admin.waitForURL(/recipes\?new=1#new-recipe/);
-  assert.equal(await admin.locator("#new-recipe").getAttribute("open"), "");
   await admin.locator('#new-recipe input[name="name"]').waitFor({ state: "visible" });
-  await admin.locator("#new-recipe summary").click();
+  assert.equal(await admin.locator("#new-recipe").getAttribute("open"), "");
+  // Closing drops ?new=1, so a refresh does not reopen it; ⌘K reopens it on the page.
+  await admin.keyboard.press("Escape");
+  await admin.waitForURL(`${base}/recipes`);
   await open(admin, "new recipe");
   await admin.keyboard.press("Enter");
   await admin.locator('#new-recipe input[name="name"]').waitFor({ state: "visible" });
@@ -101,7 +103,7 @@ try {
   // Escape returns focus to the search button.
   await open(admin, "print this week's");
   await admin.keyboard.press("Escape");
-  assert.equal(await admin.getByRole("button", { name: "Search actions, recipes & ingredients", exact: true }).evaluate(el => document.activeElement === el), true);
+  assert.equal(await admin.getByRole("button", { name: "Search or run an action…", exact: true }).evaluate(el => document.activeElement === el), true);
 
   // Stub the browser dialog, then verify the action actually calls print once.
   await admin.addInitScript(() => { window.__pulsePrints = 0; window.print = () => { window.__pulsePrints++; }; });
@@ -139,7 +141,7 @@ try {
   const mobile = await login("staff", { width: 390, height: 844 });
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
   await mobile.screenshot({ path: `${output}/dashboard-mobile.png`, fullPage: true });
-  await mobile.getByRole("button", { name: "Search actions, recipes & ingredients", exact: true }).click();
+  await mobile.getByRole("button", { name: "Search or run an action…", exact: true }).click();
   await mobile.getByRole("combobox", { name: "Search actions, recipes & ingredients", exact: true }).fill("cleanup");
   await mobile.getByRole("option").filter({ hasText: "Open Cleanup" }).click();
   await mobile.waitForURL(/\/cleanup$/);

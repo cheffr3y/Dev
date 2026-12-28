@@ -163,7 +163,7 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
           <Card>
             <CardHeader>Aggregated prep list — raw items</CardHeader>
             {plan.shoppingList.itemCount === 0 ? (
-              <p className="p-4 text-sm text-zinc-400">Nothing to pull yet.</p>
+              <p className="p-4 text-sm text-zinc-500">Nothing to pull yet.</p>
             ) : (
               <div className="p-4">
                 <div className="space-y-5">
@@ -180,7 +180,7 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
                               <td className="py-1.5 text-right tabular-nums text-zinc-600">
                                 {it.amounts.map((a, j) => (
                                   <div key={j}>
-                                    {num(a.qty)} <span className="text-zinc-400">{a.unit}</span>
+                                    {num(a.qty)} <span className="text-zinc-500">{a.unit}</span>
                                   </div>
                                 ))}
                               </td>
@@ -191,7 +191,7 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
                     </section>
                   ))}
                 </div>
-                <p className="mt-4 text-xs text-zinc-400">
+                <p className="mt-4 text-xs text-zinc-500">
                   {plan.shoppingList.itemCount} ingredient{plan.shoppingList.itemCount === 1 ? "" : "s"} · sub-recipes
                   broken down to raw items · est. food cost {money(plan.totalCost)}.
                 </p>
@@ -201,7 +201,7 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
         </div>
       )}
 
-      <p className="mt-8 text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+      <p className="mt-8 text-[10px] uppercase tracking-[0.14em] text-zinc-500">
         Printed {printedOn} · Scaled from final prep portions (forecast + buffer) · angryshallot
       </p>
     </div>

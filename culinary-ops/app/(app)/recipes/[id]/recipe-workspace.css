@@ -7,7 +7,7 @@
       background: var(--color-cream);
       color-scheme: light;
       border-radius: 0.75rem;
-      padding: 1rem;
+      padding: 0;
       min-width: 0;
     }
     .recipe-editor-workspace [hidden] { display: none !important; }
@@ -48,10 +48,10 @@
     .recipe-formula-table tbody tr:hover { background: var(--color-zinc-50); }
     .recipe-formula-table tfoot { background: var(--color-zinc-50); font-size: 0.75rem; font-weight: 600; }
     .recipe-type-badge { border: 1px solid var(--color-zinc-300); border-radius: 3px; padding: 1px 4px; font-family: var(--font-mono); font-size: 8px; color: var(--color-zinc-600); white-space: nowrap; }
-    .recipe-cost-share { display: block; height: 3px; width: 3.5rem; margin: 0.5rem 0 0 auto; background: var(--color-zinc-200); border-radius: 99px; overflow: hidden; }
-    .recipe-cost-share > span { display: block; height: 100%; background: var(--color-paprika); }
+    .recipe-cost-share { display: block; height: 4px; width: 3.5rem; margin: 0.5rem 0 0 auto; background: var(--color-zinc-300); border-radius: 99px; overflow: hidden; }
+    .recipe-cost-share > span { display: block; height: 100%; background: var(--color-primary); }
     .recipe-row-actions { position: relative; min-width: 4.75rem; }
-    .recipe-row-actions > form { margin-top: 0.4rem; }
+    .recipe-row-actions > form { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--color-hairline); }
     .recipe-row-actions details[open] { min-width: 16rem; }
     .recipe-row-actions details[open] .recipe-sub-form { padding-top: 0.75rem; }
     .recipe-quick-add { border-top: 1px solid var(--color-hairline); background: var(--color-zinc-50); padding: 0.75rem; border-radius: 0 0 7px 7px; }
@@ -65,8 +65,8 @@
     .recipe-compliance-fields > div > .space-y-3 > * { margin: 0; }
     .recipe-compliance-fields fieldset { grid-row: span 2; }
     @media (hover: hover) and (pointer: fine) {
-      .recipe-row-actions > form, .recipe-row-actions > details:not([open]), .recipe-method-controls { opacity: 0.35; transition: opacity 120ms; }
-      .recipe-formula-table tr:is(:hover, :focus-within) .recipe-row-actions > *, .recipe-method-step:is(:hover, :focus-within) .recipe-method-controls { opacity: 1; }
+      .recipe-method-controls { opacity: 0.35; transition: opacity 120ms; }
+      .recipe-method-step:is(:hover, :focus-within) .recipe-method-controls { opacity: 1; }
     }
     @media (max-width: 1100px) {
       .recipe-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }

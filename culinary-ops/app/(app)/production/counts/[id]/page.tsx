@@ -91,7 +91,7 @@ export default async function PurchaseCountPage({ params, searchParams }: { para
     </div>;
   }
 
-  return <PrintController label="Print / Save as PDF"><div className="mx-auto max-w-4xl">
+  return <PrintController label="Print / Save as PDF"><div className="max-w-4xl">
     <PageHeader title="On-hand count" subtitle={`${range} · ${selected.length} job${selected.length === 1 ? "" : "s"} · started ${count.createdAt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" })}`} />
     <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
       <Link className="text-gold underline" href={backToList}>← Purchasing list</Link>

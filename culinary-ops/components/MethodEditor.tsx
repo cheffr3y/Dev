@@ -72,13 +72,13 @@ export function MethodEditor({ initialSteps }: { initialSteps: string[] }) {
             }
           >
             <span
-              className="cursor-grab select-none px-1 pt-2 text-zinc-400 hover:text-zinc-600"
+              className="cursor-grab select-none px-1 pt-2 text-zinc-500 hover:text-zinc-600"
               aria-hidden
               title="Drag to reorder"
             >
               ⠿
             </span>
-            <span className="w-6 shrink-0 pt-2 text-right font-mono text-xs tabular-nums text-zinc-400">
+            <span className="w-6 shrink-0 pt-2 text-right font-mono text-xs tabular-nums text-zinc-500">
               {String(i + 1).padStart(2, "0")}
             </span>
             {/* Combined value the form actually submits. */}
@@ -89,14 +89,14 @@ export function MethodEditor({ initialSteps }: { initialSteps: string[] }) {
                 onChange={(e) => update(step.id, { action: e.target.value })}
                 placeholder="Action"
                 aria-label={`Step ${i + 1} action`}
-                className="recipe-method-action w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm font-semibold text-ink placeholder:font-normal placeholder:text-zinc-400 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus sm:w-32 sm:shrink-0"
+                className="recipe-method-action w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm font-semibold text-ink placeholder:font-normal placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus sm:w-32 sm:shrink-0"
               />
               <input
                 value={step.detail}
                 onChange={(e) => update(step.id, { detail: e.target.value })}
                 placeholder={`Step ${i + 1} details…`}
                 aria-label={`Step ${i + 1} details`}
-                className="w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink placeholder:text-zinc-400 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
+                className="w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
               />
             </div>
             <div className="recipe-method-controls flex shrink-0 flex-col">
@@ -108,7 +108,7 @@ export function MethodEditor({ initialSteps }: { initialSteps: string[] }) {
               onClick={() => remove(step.id)}
               title="Delete step"
               aria-label={`Delete step ${i + 1}`}
-              className="recipe-method-controls shrink-0 rounded-sm p-2 text-zinc-400 transition-colors hover:bg-safety-50 hover:text-safety-600"
+              className="recipe-method-controls shrink-0 rounded-sm p-2 text-zinc-500 transition-colors hover:bg-safety-50 hover:text-safety-600"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-4 w-4">
                 <path d="M6 7h12M9 7V5h6v2m-1 0v12H8V7m2 3v6m4-6v6" strokeLinecap="round" strokeLinejoin="round" />

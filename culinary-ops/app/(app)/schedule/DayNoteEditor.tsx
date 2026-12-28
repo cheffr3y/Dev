@@ -78,7 +78,7 @@ export function DayNoteEditor({
   }
 
   const field =
-    "w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink placeholder:text-zinc-400 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus";
+    "w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus";
 
   return (
     <>
@@ -114,7 +114,7 @@ export function DayNoteEditor({
                 </h2>
                 <p className="text-xs uppercase tracking-[0.08em] text-zinc-500 font-semibold">{dateIso}</p>
               </div>
-              <button type="button" onClick={() => setOpen(false)} className="text-zinc-400 hover:text-ink" aria-label="Close">
+              <button type="button" onClick={() => setOpen(false)} className="text-zinc-500 hover:text-ink" aria-label="Close">
                 ✕
               </button>
             </div>
@@ -128,7 +128,7 @@ export function DayNoteEditor({
                       <button
                         type="button"
                         onClick={() => removeAt(i)}
-                        className="text-zinc-400 hover:text-safety-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                        className="text-zinc-500 hover:text-safety-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         aria-label={`Remove event ${i + 1}`}
                       >
                         Remove

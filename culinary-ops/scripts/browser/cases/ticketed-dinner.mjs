@@ -27,7 +27,7 @@ try {
 
   await page.goto(`${base}/custom-menus`);
   const create = page.locator("form").filter({ has: page.getByRole("button", { name: "Create custom menu →" }) });
-  if (!await create.isVisible()) await page.getByText("+ New custom menu", { exact: true }).click();
+  await page.getByRole("button", { name: "+ New Custom Menu", exact: true }).click();
   await create.getByRole("radio", { name: /^Ticketed dinner/ }).check();
   await create.getByLabel("Menu name").fill(`Supper club ${stamp}`);
   await create.getByLabel("Guests", { exact: true }).fill("20");

@@ -92,7 +92,7 @@ export default async function BanquetCookPacketPage({ params }: { params: Promis
       {banquet.menuItems.length === 0 ? (
         <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-12 text-center">
           <p className="text-sm font-medium text-zinc-600">No dishes to build.</p>
-          <p className="mt-1 text-sm text-zinc-400">Add food lines to the banquet to build the cook packet.</p>
+          <p className="mt-1 text-sm text-zinc-500">Add food lines to the banquet to build the cook packet.</p>
         </div>
       ) : (
         <div className="recipe-packet-content">
@@ -120,7 +120,7 @@ export default async function BanquetCookPacketPage({ params }: { params: Promis
 
           <RecipeReferences references={references} byId={byId} />
 
-          <p className="no-print mt-10 border-t border-zinc-200 pt-4 text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+          <p className="no-print mt-10 border-t border-zinc-200 pt-4 text-[10px] uppercase tracking-[0.14em] text-zinc-500">
             Printed <LocalTime date={new Date()} mode="date" /> · Each dish scaled to its ordered count · angryshallot
           </p>
         </div>

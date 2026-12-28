@@ -20,6 +20,12 @@ try {
     prep: await db.prepOrder.create({ data: { submittedByUserId: admin.id, destinationVenueId: venue.id, forDate: date } }),
     cook: await db.cook.create({ data: { name: `${tag} Cook`, venueId: venue.id } }),
   };
+  // A recipe line is deleted on the spot too, so it asks like every other delete.
+  const inUse = await db.item.create({ data: { name: `${tag} Flour`, unit: "lb", unitCost: 1 } }); created.push(() => db.item.delete({ where: { id: inUse.id } }));
+  const child = await db.recipe.create({ data: { name: `${tag} Sauce`, prodCode: `CS${Date.now() % 1000000}`, category: "Sauce", yieldQty: 1, yieldUnit: "lb" } }); created.push(() => db.recipe.delete({ where: { id: child.id } }));
+  const dish = await db.recipe.create({ data: { name: `${tag} Dish`, prodCode: `CD${Date.now() % 1000000}`, category: "Entrée", yieldQty: 1, yieldUnit: "each",
+    items: { create: { itemId: inUse.id, quantity: 1, unit: "lb" } }, components: { create: { childId: child.id, quantity: 1, unit: "lb" } } }, include: { items: true, components: true } });
+  created.push(() => db.recipe.delete({ where: { id: dish.id } }));
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   await context.addCookies([{ name: "activeVenue", value: venue.id, url: base }]);
   const page = await context.newPage();
@@ -40,6 +46,8 @@ try {
     { name: "banquet", url: `/banquets/${records.banquet.id}`, button: () => page.getByRole("button", { name: "Delete banquet", exact: true }), exists: () => db.banquet.findUnique({ where: { id: records.banquet.id } }) },
     { name: "festival", url: `/festivals/${records.festival.id}`, button: () => page.getByRole("button", { name: "Delete festival", exact: true }), exists: () => db.festival.findUnique({ where: { id: records.festival.id } }) },
     { name: "cook", url: "/schedule/cooks", button: () => page.locator("form").filter({ has: page.locator(`input[name="id"][value="${records.cook.id}"]`) }).getByRole("button", { name: "Delete", exact: true }), exists: () => db.cook.findUnique({ where: { id: records.cook.id } }) },
+    { name: "recipe ingredient", url: `/recipes/${dish.id}`, button: () => page.getByRole("button", { name: `Remove ${inUse.name}`, exact: true }), exists: () => db.recipeItem.findUnique({ where: { id: dish.items[0].id } }) },
+    { name: "sub-recipe", url: `/recipes/${dish.id}`, button: () => page.getByRole("button", { name: `Remove ${child.name}`, exact: true }), exists: () => db.recipeComponent.findUnique({ where: { id: dish.components[0].id } }) },
   ];
   for (const item of cases) {
     await page.goto(base + item.url);

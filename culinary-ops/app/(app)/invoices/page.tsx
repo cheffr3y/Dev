@@ -1,3 +1,4 @@
+import { DrawerButton } from "@/components/Drawer";
 import { getVenues } from "@/lib/venues/venue";
 import { loadInvoicePurchases } from "@/lib/invoices/invoice-purchases-data";
 import { InvoicePurchaseReview } from "@/components/InvoicePurchaseReview";
@@ -17,9 +18,9 @@ import { affectedRecipes } from "@/lib/ingredients/measurement-impact";
 import { measurementSelect } from "@/lib/ingredients/measurements";
 import { money } from "@/lib/recipes/costing";
 
-export default async function InvoicePage({ searchParams }: { searchParams: Promise<{ id?: string; q?: string; vendor?: string; sort?: string; state?: string; page?: string; discarded?: string }> }) {
+export default async function InvoicePage({ searchParams }: { searchParams: Promise<{ id?: string; q?: string; vendor?: string; sort?: string; state?: string; page?: string; discarded?: string; new?: string }> }) {
   const user = await requirePrepUser("MANAGER");
-  const { id, discarded, q = "", vendor = "", sort = "newest", state = "ALL", page = "1" } = await searchParams;
+  const { id, discarded, q = "", vendor = "", sort = "newest", state = "ALL", page = "1", new: adding } = await searchParams;
   const filter = invoiceStates.includes(state as InvoiceState) ? state as InvoiceState : null;
   const where = { reviewState: { not: "DISCARDED" }, ...(vendor ? { vendorId: vendor } : {}), ...(q ? { OR: [{ filename: { contains: q, mode: "insensitive" as const } }, { invoiceNumber: { contains: q, mode: "insensitive" as const } }, { vendor: { name: { contains: q, mode: "insensitive" as const } } }] } : {}) };
   const counts = await prisma.invoiceDocument.groupBy({ by: ["reviewState"], where, _count: true });
@@ -94,11 +95,12 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
     <Card className="overflow-hidden"><table className="block w-full text-left text-sm md:table"><thead className="hidden md:table-header-group"><tr><th className="p-3">Invoice</th><th>Review</th><th>Progress</th><th>Accounting</th></tr></thead><tbody className="block md:table-row-group">{documents.map(document => <tr key={document.id} className="grid grid-cols-2 border-t border-hairline md:table-row"><td className="col-span-2 min-w-0 break-words p-3 md:max-w-64"><Link className="text-action underline" href={href({ id: document.id })}>{document.filename}</Link><p className="mt-1 text-xs text-zinc-500">{document.vendor?.name ?? "Unassigned vendor"}{document.invoiceNumber ? ` · ${document.invoiceNumber}` : ""}</p></td><td className="min-w-0 px-3 pb-3 md:p-3"><span className="mb-1 block text-xs text-zinc-500 md:hidden">Review</span><Badge color={document.reviewState === "COMPLETE" ? "green" : document.reviewState === "NEEDS_ATTENTION" ? "amber" : "blue"}>{invoiceStateLabels[document.reviewState as InvoiceState] ?? "Needs review"}</Badge></td><td className="min-w-0 px-3 pb-3 md:p-3"><span className="mb-1 block text-xs text-zinc-500 md:hidden">Progress</span>{document.candidateLineCount ? `${document.reviewedCandidateCount} / ${document.candidateLineCount} lines resolved` : "Manual review / recognition pending"}</td><td className="col-span-2 px-3 pb-3 md:p-3"><span className="mb-1 block text-xs text-zinc-500 md:hidden">Accounting</span>{document.foodExpense && !document.foodExpense.voided ? <><span className="tabular-nums">{money(document.foodExpense.amountCents / 100)}</span><span className="block text-xs text-zinc-500">{document.foodExpense.invoiceLineRevision === document.lineRevision ? "Confirmed" : "Reconfirmation needed"}</span></> : document._count.purchaseLines === 0 && ["COMPLETE", "READY"].includes(document.reviewState) ? "No food lines" : "Not confirmed"}</td></tr>)}</tbody></table>{!documents.length && <p className="p-5 text-sm text-zinc-500">No invoices match this view.</p>}</Card>
     {pages > 1 && <nav aria-label="Invoice pages" className="flex justify-between text-sm">{currentPage > 1 ? <Link href={href({ page: String(currentPage - 1) })}>← Previous page</Link> : <span />}{currentPage < pages && <Link href={href({ page: String(currentPage + 1) })}>Next page →</Link>}</nav>}
   </section>;
-  return <div className="space-y-5">
-    {!selected && <PageHeader title="Invoices" subtitle="Review purchases, protect ingredient costs, and keep accounting clear." action={<Link href="#invoice-upload" className="text-sm text-action underline">Add invoices →</Link>} />}
-    {discarded === "1" && !selected && <p role="status" className="text-sm">Invoice discarded. Upload an invoice below to start fresh.</p>}
+  return <div className={selected ? "page-wide space-y-5" : "space-y-5"}>
+    {!selected && <PageHeader title="Invoices" subtitle="Review purchases, protect ingredient costs, and keep accounting clear." action={<DrawerButton drawer="invoice-upload">+ Add Invoices</DrawerButton>} />}
+    {discarded === "1" && !selected && <p role="status" className="text-sm">Invoice discarded. Use + Add Invoices to start fresh.</p>}
+    {/* Same place in both views: opening the first upload must not stop the rest of the queue. */}
+    <InvoiceArchive key="invoice-upload" vendors={vendors} openOnLoad={adding === "1"} />
     {!selected && inbox}
-    <div id="invoice-upload"><InvoiceArchive vendors={vendors} compact={!!selected} /></div>
     {id && !selected && <p role="alert" className="text-sm">Invoice not found.</p>}
     {selected && review && <div id="invoice-review" className="scroll-mt-20"><InvoiceDraftProvider key={selected.id} documentId={selected.id} sourceRevision={selected.ocrRevision} initial={initialDraft} done={selected.reviewState === "COMPLETE"}>
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -109,9 +111,9 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
             {selected.vendor?.name ?? "Unassigned vendor"}{selected.invoiceNumber ? ` · Invoice #${selected.invoiceNumber}` : ""}
           </p>
         </div>
-        <Badge color={selected.reviewState === "COMPLETE" ? "green" : selected.reviewState === "NEEDS_ATTENTION" ? "amber" : "blue"}>
+        <div className="flex flex-wrap items-center gap-3"><Badge color={selected.reviewState === "COMPLETE" ? "green" : selected.reviewState === "NEEDS_ATTENTION" ? "amber" : "blue"}>
           {invoiceStateLabels[selected.reviewState as InvoiceState] ?? "Needs review"}
-        </Badge>
+        </Badge><DrawerButton drawer="invoice-upload" variant="secondary">+ Add Invoices</DrawerButton></div>
       </header>
       {completion && <InvoiceCompletion data={completion} />}
       <InvoiceWorkspace document={selected}><InvoicePurchaseReview defaultVenueId={user.homeVenueId} invoice={{ id: selected.id, filename: selected.filename, vendor: selected.vendor?.name ?? null, invoiceNumber: selected.invoiceNumber }} vendorId={selected.vendorId} lineRevision={selected.lineRevision} lines={review[0]} expense={expense} vendors={vendors} venues={review[1].map(venue => ({ id: venue.id, name: venue.name }))} items={review[2].map(item => {const learned=review[5].find(alias=>alias.itemId===item.id);return { ...item, label: item.name, meta: `${item.unit} · ${item.vendor?.name ?? "No catalog vendor"}`, keywords: [item.sku, item.gcode, item.vendor?.name].filter(Boolean).join(" "),invoiceDefaults:learned?{unit:learned.defaultUnit,packQty:learned.defaultPackQty,packUnit:learned.defaultPackUnit,rawCode:learned.rawCode}:null };})} /></InvoiceWorkspace>

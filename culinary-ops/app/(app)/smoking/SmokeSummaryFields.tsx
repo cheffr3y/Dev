@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Authenticated source documents bypass public image optimization. */
 "use client";
+import { Button, DateInput, Input, Select } from "@/components/ui";
 import { useEffect, useRef, useState } from "react";
 import type { SmokeActual } from "@/lib/smoking/smoking";
 import type { RunView } from "@/lib/smoking/view";
@@ -18,7 +19,7 @@ export function MeasureFields({
     <div className="smoke-pair">
       <label>
         {label} quantity
-        <input
+        <Input
           name={`${name}Qty`}
           type="number"
           step="any"
@@ -29,7 +30,7 @@ export function MeasureFields({
       </label>
       <label>
         {label} unit
-        <input
+        <Input
           name={`${name}Unit`}
           defaultValue={value?.unit ?? ""}
           maxLength={40}
@@ -124,7 +125,7 @@ export function SummaryFields({
         <div>
           <label>
             Source photo
-            <select
+            <Select
               aria-label="Source photo"
               name="photoId"
               value={draft.photoId ?? ""}
@@ -137,22 +138,21 @@ export function SummaryFields({
                   {p.metadata.filename}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <div className="smoke-actions">
-            <button
-              type="button"
+            <Button type="button" variant="secondary"
               disabled={
                 !photo || busy || photo.metadata.mime === "application/pdf"
               }
               onClick={recognize}
             >
               Read photo locally
-            </button>
+            </Button>
             {busy && (
-              <button type="button" onClick={() => controller.current?.abort()}>
+              <Button type="button" variant="secondary" onClick={() => controller.current?.abort()}>
                 Cancel recognition
-              </button>
+              </Button>
             )}
           </div>
           <p role="status">{message}</p>
@@ -177,7 +177,7 @@ export function SummaryFields({
         <div className="smoke-grid">
           <label>
             Device title / preset
-            <input
+            <Input
               name="sourceTitle"
               value={draft.sourceTitle}
               onChange={(e) => update("sourceTitle", e.target.value)}
@@ -186,8 +186,7 @@ export function SummaryFields({
           </label>
           <label>
             Source date
-            <input
-              type="date"
+            <DateInput
               name="sourceDate"
               value={draft.sourceDate ?? ""}
               onChange={(e) => update("sourceDate", e.target.value || null)}
@@ -200,7 +199,7 @@ export function SummaryFields({
                 : k === "peak"
                   ? "Reported peak"
                   : "Reported cooking duration (minutes)"}
-              <input
+              <Input
                 type="number"
                 name={k}
                 step={k === "durationMinutes" ? "1" : "any"}
@@ -216,7 +215,7 @@ export function SummaryFields({
           ))}
           <label>
             Reported temperature unit
-            <select
+            <Select
               aria-label="Reported temperature unit"
               name="reportedUnit"
               value={draft.temperatureUnit ?? ""}
@@ -227,11 +226,11 @@ export function SummaryFields({
               <option value="">Unknown</option>
               <option>F</option>
               <option>C</option>
-            </select>
+            </Select>
           </label>
           <label>
             Summary probe name
-            <input
+            <Input
               name="summaryProbe"
               value={draft.probeName}
               onChange={(e) => update("probeName", e.target.value)}
@@ -240,7 +239,7 @@ export function SummaryFields({
           </label>
           <label>
             Summary probe type
-            <select
+            <Select
               aria-label="Summary probe type"
               name="summaryProbeKind"
               value={draft.probeKind}
@@ -249,7 +248,7 @@ export function SummaryFields({
               <option value="UNKNOWN">Unknown</option>
               <option value="FOOD">Food</option>
               <option value="AMBIENT">Ambient</option>
-            </select>
+            </Select>
           </label>
           <input name="summaryOrigin" type="hidden" value={draft.origin} />
           <label className="smoke-check smoke-wide">

@@ -64,6 +64,7 @@ try {
   await manager.getByRole("navigation", { name: "Recipes & Menus pages", exact: true }).getByRole("link", { name: "Home Meal Replacement", exact: true }).click();
   await manager.waitForURL(/\/to-go$/);
   const header = manager.locator("#new-to-go-rollup");
+  await manager.getByRole("button", { name: "+ New HMR Rollout", exact: true }).click();
   assert.equal(await header.getByLabel("Start with", { exact: true }).inputValue(), "blank");
   await header.getByLabel("Name", { exact: true }).fill("November HMR Proposal");
   await header.getByLabel("Venue", { exact: true }).selectOption(venue.id);

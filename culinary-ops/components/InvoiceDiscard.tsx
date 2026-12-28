@@ -19,7 +19,7 @@ export function InvoiceDiscard({ documentId, filename, lineRevision, ocrRevision
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "Could not discard this invoice.");
       abandon(); dialog.current?.close();
-      router.replace("/invoices?discarded=1#invoice-upload"); router.refresh();
+      router.replace("/invoices?discarded=1"); router.refresh();
     } catch (error) { setError(error instanceof Error ? error.message : "Could not discard this invoice."); setBusy(false); }
   }
   return <div className="mb-4 flex justify-end">

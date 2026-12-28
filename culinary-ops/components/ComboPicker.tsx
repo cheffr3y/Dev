@@ -136,7 +136,7 @@ export function ComboPicker({
                 }
               >
                 <span className="font-medium text-ink">{o.label}</span>
-                {o.meta && <span className="shrink-0 text-xs text-zinc-400">{o.meta}</span>}
+                {o.meta && <span className="shrink-0 text-xs text-zinc-500">{o.meta}</span>}
               </button>
             </li>
           ))}
@@ -176,7 +176,7 @@ export function ComboPicker({
           }}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
-          className="w-full bg-transparent py-2 text-sm text-ink placeholder:text-zinc-400 focus:outline-none disabled:cursor-not-allowed"
+          className="w-full bg-transparent py-2 text-sm text-ink placeholder:text-zinc-500 focus:outline-none disabled:cursor-not-allowed"
           autoComplete="off"
         />
       </div>

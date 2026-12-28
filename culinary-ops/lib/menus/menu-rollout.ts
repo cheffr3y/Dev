@@ -5,12 +5,13 @@ import { buildBanquetPlan, type BanquetRecipeRow } from "../banquets/banquet";
 import { effectiveAllergens } from "../recipes/allergens";
 
 export const ROLLOUT_STATUSES = ["ACTIVE", "REVIEW", "DRAFT", "ARCHIVED"] as const;
+// `label` is the printed title; `short` is the on-screen link.
 export const PACKET_MODES = [
-  { mode: "all", label: "All-in-One Launch Book" },
-  { mode: "costing", label: "01 // Costing & Margin Dossier" },
-  { mode: "order-guide", label: "02 // Vendor Order Guide" },
-  { mode: "allergens", label: "03 // FOH & BOH Allergen & Study Matrix" },
-  { mode: "recipes", label: "04 // Complete Recipe & Sub-Recipe Bible" },
+  { mode: "all", label: "All-in-One Launch Book", short: "Launch Book" },
+  { mode: "costing", label: "01 // Costing & Margin Dossier", short: "Costing" },
+  { mode: "order-guide", label: "02 // Vendor Order Guide", short: "Order Guide" },
+  { mode: "allergens", label: "03 // FOH & BOH Allergen & Study Matrix", short: "Allergens" },
+  { mode: "recipes", label: "04 // Complete Recipe & Sub-Recipe Bible", short: "Recipes" },
 ] as const;
 export type PacketMode = typeof PACKET_MODES[number]["mode"];
 export function packetMode(raw: string | string[] | undefined): PacketMode {

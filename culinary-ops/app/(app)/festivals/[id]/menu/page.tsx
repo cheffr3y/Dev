@@ -126,7 +126,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
                   <tbody className="divide-y divide-zinc-100">
                     {tent.menuItems.length === 0 && (
                       <tr>
-                        <td colSpan={canEdit ? 9 : 8} className="px-4 py-5 text-center text-zinc-400">
+                        <td colSpan={canEdit ? 9 : 8} className="px-4 py-5 text-center text-zinc-500">
                           No items in this tent yet.
                         </td>
                       </tr>

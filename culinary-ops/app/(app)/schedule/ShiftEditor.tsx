@@ -168,7 +168,7 @@ export function ShiftEditor({
           <button
             type="button"
             onClick={requestClose}
-            className="rounded-full p-1 text-zinc-400 hover:bg-zinc-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            className="rounded-full p-1 text-zinc-500 hover:bg-zinc-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             aria-label="Close"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-5 w-5">
@@ -233,7 +233,7 @@ export function ShiftEditor({
 
               {/* Quick presets — subtle, single row. */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs uppercase tracking-[0.08em] text-zinc-400 font-semibold">Quick set</span>
+                <span className="text-xs uppercase tracking-[0.08em] text-zinc-500 font-semibold">Quick set</span>
                 {SHIFT_PRESETS.map((p) => (
                   <button
                     key={p.label}
@@ -253,7 +253,7 @@ export function ShiftEditor({
               {duration > 0 && (
                 <p className="text-xs text-zinc-500">
                   Duration <span className="font-semibold tabular-nums text-ink">{fmtHours(duration)}h</span>
-                  {isOvernight && <span className="text-zinc-400"> · overnight</span>}
+                  {isOvernight && <span className="text-zinc-500"> · overnight</span>}
                 </p>
               )}
 
@@ -264,7 +264,7 @@ export function ShiftEditor({
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
                   placeholder={cook.role ?? "e.g. Grill, Prep, Lead"}
-                  className="w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink placeholder:text-zinc-400 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
+                  className="w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
                 />
                 <datalist id="role-suggestions">
                   {roleSuggestions.map((r) => (
@@ -285,7 +285,7 @@ export function ShiftEditor({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder={kind === "OFF" ? "e.g. requested off, vacation" : "e.g. close, AM prep only"}
-              className="w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink placeholder:text-zinc-400 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
+              className="w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
             />
           </label>
 

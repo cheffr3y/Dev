@@ -109,7 +109,7 @@ export default async function SchedulePrintPage({ params }: { params: Promise<{ 
         </header>
 
         {cookList.length === 0 ? (
-          <p className="py-8 text-center text-sm text-zinc-400">No cooks on the roster yet.</p>
+          <p className="py-8 text-center text-sm text-zinc-500">No cooks on the roster yet.</p>
         ) : (
           <table className="w-full table-fixed border-collapse text-[13px]">
             <ScheduleColgroup days={days} />

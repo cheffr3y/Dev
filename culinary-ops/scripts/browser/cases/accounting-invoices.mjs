@@ -36,7 +36,7 @@ try{
  const beforeDocuments=await db.invoiceDocument.count(),beforeBatches=await db.productionBatch.count(),beforePrices=JSON.stringify(await db.item.findMany({select:{id:true,unitCost:true},orderBy:{id:"asc"}}));
  await page.goto(`${base}/invoices`);
  assert.equal(await page.getByText(/OPENAI_API_KEY/).count(),0);assert.equal(await page.getByRole("button",{name:"Preview selected price changes",exact:true}).count(),0);
- await page.getByLabel("Invoice PDF or photo",{exact:true}).setInputFiles(`${output}/invoice-scan.pdf`);await page.getByRole("button",{name:"Store invoice",exact:true}).click();await page.waitForURL(/\/invoices\?.*id=/);
+ await page.getByRole("button",{name:"+ Add Invoices",exact:true}).click();await page.getByLabel("Invoice PDF or photo",{exact:true}).setInputFiles(`${output}/invoice-scan.pdf`);await page.getByRole("button",{name:"Scan & review →",exact:true}).click();await page.waitForURL(/\/invoices\?.*id=/);
  const pdf=await db.invoiceDocument.findFirstOrThrow({where:{filename:"invoice-scan.pdf"}});assert.equal(pdf.pages,2);assert.ok(pdf.storedBytes<pdf.originalBytes);
  const image=page.getByLabel("invoice-scan.pdf, page 1",{exact:true});await image.waitFor();await page.waitForFunction(()=>document.querySelector('canvas[aria-label="invoice-scan.pdf, page 1"]')?.width > 300);
  await page.getByRole("region",{name:"Invoice source document",exact:true}).getByRole("status").waitFor({state:"hidden"});
@@ -56,14 +56,15 @@ try{
    loseResponse=false;await route.fetch();await route.abort("failed");
   }else await route.continue();
  });
- await page.getByText("＋ Add invoices · PDF or photo",{exact:true}).click();
+ await page.getByRole("button",{name:"+ Add Invoices",exact:true}).click();
  await page.getByLabel("Notes (optional)",{exact:true}).fill("Queue snapshot");
  await page.getByLabel("Invoice PDF or photo",{exact:true}).setInputFiles([
   {name:"queue-lost.pdf",mimeType:"application/pdf",buffer:Buffer.concat([bytes,Buffer.from("\n%lost-response")])},
   {name:"queue-next.pdf",mimeType:"application/pdf",buffer:Buffer.concat([bytes,Buffer.from("\n%next-file")])},
  ]);
- await page.getByRole("button",{name:"Store invoice",exact:true}).click();
- await page.getByLabel("Notes (optional)",{exact:true}).fill("Changed after queueing");
+ await page.getByRole("button",{name:"Scan & review →",exact:true}).click();
+ // The drawer closes on submit; the queue carries on, with its progress on the page.
+ await page.getByRole("button",{name:"+ Add Invoices",exact:true}).click();await page.getByLabel("Notes (optional)",{exact:true}).fill("Changed after queueing");await page.keyboard.press("Escape");
  const queue=page.getByRole("list",{name:"File queue",exact:true});
  const lost=queue.locator("li").filter({hasText:"queue-lost.pdf"}),next=queue.locator("li").filter({hasText:"queue-next.pdf"});
  await lost.getByRole("alert").waitFor();

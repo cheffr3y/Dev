@@ -38,7 +38,7 @@ function AllergenColumn({
 }) {
   return (
     <div>
-      <p className="mb-1.5 text-xs uppercase tracking-[0.06em] text-zinc-400 font-semibold">{label}</p>
+      <p className="mb-1.5 text-xs uppercase tracking-[0.06em] text-zinc-500 font-semibold">{label}</p>
       <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
         {allergens.map((a) => {
           const via = inherited.get(a.key);
@@ -65,12 +65,12 @@ function AllergenColumn({
               <span className="min-w-0 truncate">
                 {a.label}
                 {isInherited && (
-                  <span className="ml-1 text-xs uppercase tracking-[0.02em] text-zinc-400 font-semibold">
+                  <span className="ml-1 text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">
                     via {via}
                   </span>
                 )}
                 {!isInherited && a.key === "gluten" && own.has("wheat") && (
-                  <span className="ml-1 text-xs uppercase tracking-[0.02em] text-zinc-400 font-semibold">
+                  <span className="ml-1 text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">
                     with wheat
                   </span>
                 )}

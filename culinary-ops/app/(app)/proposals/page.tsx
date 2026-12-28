@@ -1,9 +1,10 @@
+import { Drawer, DrawerButton } from "@/components/Drawer";
 import Link from "next/link";
 import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
 import { getVenues, getActiveVenue } from "@/lib/venues/venue";
 import { VenueOptions } from "@/components/VenueOptions";
-import { Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Field, DateInput, Input, PageHeader, Select } from "@/components/ui";
 import { readPlan, STAGE_COLOR, STAGE_LABEL, stageOf } from "@/lib/proposals/proposal";
 import { buildProposalNumbers } from "@/lib/proposals/proposal-math";
 import { money, pct } from "@/lib/recipes/costing";
@@ -24,16 +25,14 @@ export default async function ProposalsPage() {
 
   return (
     <div>
-      <PageHeader title="Event Proposals" subtitle="One page for leadership: what the event is, the menu and what it makes. Cooks work from the Custom Menu; the full 12-section decision pack is there when a gate review needs it." />
+      <PageHeader title="Event Proposals" subtitle="One page for leadership: what the event is, the menu and what it makes. Cooks work from the Custom Menu; the full 12-section decision pack is there when a gate review needs it." action={canEdit && <DrawerButton drawer="new-proposal">+ New Proposal</DrawerButton>} />
 
       {canEdit && (
-        <details className="mb-5">
-          <summary className="cursor-pointer text-sm font-medium text-action">+ New proposal</summary>
-          <Card className="mt-2 p-4">
+        <Drawer id="new-proposal" title="New proposal">
             <form action={createProposal} className="space-y-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <Field label="Event name"><Input name="title" required maxLength={200} placeholder="Sweethearts Supper Club" /></Field>
-                <Field label="Date"><Input name="date" type="date" /></Field>
+                <Field label="Date"><DateInput name="date" /></Field>
                 <Field label="Property">
                   <Select name="venueId" defaultValue={active?.id ?? ""}>
                     <option value="">Choose later</option>
@@ -50,11 +49,10 @@ export default async function ProposalsPage() {
               <p className="text-xs text-zinc-500">Attach a Custom Menu and its guests, ticket price and food cost come with it. Costs you don&apos;t have print as still to come, never as $0.</p>
               <Button type="submit">Start proposal →</Button>
             </form>
-          </Card>
-        </details>
+        </Drawer>
       )}
 
-      {open.length === 0 ? <EmptyState title="No proposals yet" hint={canEdit ? "Start one above." : undefined} /> : (
+      {open.length === 0 ? <EmptyState title="No proposals yet" hint={canEdit ? "Start one with + New Proposal." : undefined} /> : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{open.map(p => <ProposalCard key={p.id} p={p} />)}</div>
       )}
       {past.length > 0 && (

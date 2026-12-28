@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { ComboPicker } from "@/components/ComboPicker";
 import { VenueOptions } from "@/components/VenueOptions";
-import { Button, Field, Input, Select, Textarea } from "@/components/ui";
+import { Button, Field, DateInput, Input, Select, Textarea } from "@/components/ui";
 import { countsOrders, CUSTOM_MENU_SECTIONS, CUSTOM_MENU_STATUSES, CUSTOM_MENU_STYLES, DISH_ROLES, dishRole, menuStyle, ROLE_TEXT, STYLE_TEXT, rawItemUnits, type CustomMenuRawItem, type CustomMenuStyle } from "@/lib/menus/custom-menu";
 import { allowedUnitsFor, defaultUnitFor, unitLabel, UNIT_OPTIONS } from "@/lib/recipes/units";
 import type { VenueChoice } from "@/lib/venues/venue-directory";
@@ -53,7 +53,7 @@ export function CustomMenuForm({ menu, venues, defaultVenueId }: { menu?: Custom
       <Field label="Menu name"><Input name="name" required maxLength={200} defaultValue={menu?.name} placeholder={ticketed ? "Sweethearts Supper Club" : perGuest ? "Staff Appreciation BBQ" : "New Year's Eve Limited Menu"} /></Field>
       <Field label="Subtitle (optional)"><Input name="subtitle" maxLength={200} defaultValue={menu?.subtitle ?? ""} placeholder="Internal event · Texas-style" /></Field>
       <Field label="Venue"><Select aria-label="Venue" name="venueId" defaultValue={menu ? menu.venueId ?? "" : defaultVenueId ?? ""}><option value="">No venue</option><VenueOptions venues={venues} current={menu?.venue} /></Select></Field>
-      <Field label="Date (optional)"><Input name="date" type="date" defaultValue={dateValue(menu?.date)} /></Field>
+      <Field label="Date (optional)"><DateInput name="date" defaultValue={dateValue(menu?.date)} /></Field>
       <Field label="Service time (optional)"><Input name="serviceTime" maxLength={100} defaultValue={menu?.serviceTime ?? ""} placeholder={perGuest ? "5:30 pm buffet" : "5 pm to close"} /></Field>
       {/* Kept in the form while hidden, so switching style never clears them. */}
       <div hidden={!perGuest}><Field label="Guests"><Input name="guestCount" type="number" min="0" step="1" required defaultValue={menu?.guestCount ?? 0} /></Field></div>

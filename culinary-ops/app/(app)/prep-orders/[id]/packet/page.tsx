@@ -209,7 +209,7 @@ export default async function CookPacketPage({
           <p className="text-sm font-medium text-zinc-600">
             No printed lines yet.
           </p>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-zinc-500">
             Generate the cook packet from the order to assign lots.
           </p>
         </div>
@@ -270,7 +270,7 @@ export default async function CookPacketPage({
 
           <RecipeReferences references={references} byId={byId} sharedRefs={sharedRefs} weightInGrams={weightInGrams} />
 
-          <p className="no-print mt-10 border-t border-zinc-200 pt-4 text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+          <p className="no-print mt-10 border-t border-zinc-200 pt-4 text-[10px] uppercase tracking-[0.14em] text-zinc-500">
             Printed <LocalTime date={new Date()} mode="date" /> · Lots assigned
             at first print and frozen · angryshallot
           </p>

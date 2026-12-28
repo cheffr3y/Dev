@@ -30,8 +30,11 @@ try {
     assert.equal(await value("paper", "background-color"), "rgb(255, 255, 255)");
     assert.equal(await value("smoke", "padding-top"), width === 390 ? "16px" : "22px");
     assert.equal(await value("outside", "padding-top"), "0px", "Smoking styles must not leak outside the workspace");
-    assert.equal(await value("input", "font-size"), "16px");
-    assert.equal(await value("button", "min-height"), "44px");
+    if (width === 390) {
+      // Touch sizes on phones; a desktop uses the shared controls (UX brief 2.3).
+      assert.equal(await value("input", "font-size"), "16px");
+      assert.equal(await value("button", "min-height"), "44px");
+    } else assert.equal(await value("button", "min-height"), "0px");
     await page.emulateMedia({ media: "print" });
     assert.equal(await value("controller", "display"), "none");
     assert.equal(await value("inspector", "display"), "none");

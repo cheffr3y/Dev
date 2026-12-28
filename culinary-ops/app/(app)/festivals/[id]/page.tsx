@@ -7,7 +7,7 @@ import { getVenues } from "@/lib/venues/venue";
 import { money } from "@/lib/recipes/costing";
 import { buildForecast } from "@/lib/menus/festival";
 import { buildBanquetPlan, banquetRecipeSelect, type BanquetLine } from "@/lib/banquets/banquet";
-import { Badge, Button, Card, CardHeader, Field, Input, PageHeader, Select, StatCard, Textarea } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Field, DateInput, Input, PageHeader, Select, StatCard, Textarea } from "@/components/ui";
 import { STATUS_COLOR, EVENT_STATUSES as STATUSES, statusLabel } from "@/lib/banquets/event-status";
 import { updateFestival, deleteFestival, addTent, updateTent, removeTent } from "../actions";
 import { FestivalTabs } from "./FestivalTabs";
@@ -140,7 +140,7 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
             <tbody className="divide-y divide-zinc-100">
               {festival.tents.length === 0 && (
                 <tr>
-                  <td className="px-4 py-6 text-center text-zinc-400">
+                  <td className="px-4 py-6 text-center text-zinc-500">
                     No tents yet — add BBQ Tent, Taco Tent, Desserts…
                   </td>
                 </tr>
@@ -214,7 +214,7 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
                   <Input name="name" required defaultValue={festival.name} />
                 </Field>
                 <Field label="Date">
-                  <Input name="date" type="date" required defaultValue={festival.date.toISOString().slice(0, 10)} />
+                  <DateInput name="date" required defaultValue={festival.date.toISOString().slice(0, 10)} />
                 </Field>
                 <Field label="Expected attendance">
                   <Input name="expectedAttendance" type="number" min="0" defaultValue={festival.expectedAttendance} />

@@ -1,3 +1,4 @@
+import { Drawer, DrawerButton } from "@/components/Drawer";
 import Link from "next/link";
 import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
@@ -8,7 +9,8 @@ import { money, pct } from "@/lib/recipes/costing";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { CustomMenuForm } from "./CustomMenuForms";
 
-export default async function CustomMenusPage() {
+export default async function CustomMenusPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
+  const params = await searchParams;
   const user = await requireUser();
   const canEdit = hasRole(user, "MANAGER");
   const [menus, venues] = await Promise.all([
@@ -18,11 +20,8 @@ export default async function CustomMenusPage() {
   const recipes = menus.some((menu) => menu.items.length) ? await prisma.recipe.findMany({ select: customMenuRecipeSelect }) : [];
 
   return <div>
-    <PageHeader title="Custom Menus" subtitle="One-off menus: an à la carte limited menu, a ticketed dinner, a pop-up, a banquet or a tasting. Cost every plate, set prices, then print a packet with recipes, allergens and descriptions." />
-    {canEdit && <details className="mb-8" open={menus.length === 0}>
-      <summary className="cursor-pointer font-medium text-gold">+ New custom menu</summary>
-      <Card className="mt-3 p-5"><CustomMenuForm venues={venues} defaultVenueId={user.homeVenueId} /></Card>
-    </details>}
+    <PageHeader title="Custom Menus" subtitle="One-off menus: an à la carte limited menu, a ticketed dinner, a pop-up, a banquet or a tasting. Cost every plate, set prices, then print a packet with recipes, allergens and descriptions." action={canEdit && <DrawerButton drawer="new-custom-menu">+ New Custom Menu</DrawerButton>} />
+    {canEdit && <Drawer id="new-custom-menu" title="New custom menu" openOnLoad={params.new === "1"}><CustomMenuForm venues={venues} defaultVenueId={user.homeVenueId} /></Drawer>}
     {menus.length === 0 && <Card className="p-10 text-center text-zinc-500">No custom menus yet. Start one for an internal event, a pop-up or a tasting.</Card>}
     {CUSTOM_MENU_STATUSES.map((status) => {
       const matches = menus.filter((menu) => menu.status === status);

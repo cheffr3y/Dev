@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
 import { getVenues } from "@/lib/venues/venue";
 import { addDays } from "@/lib/banquets/banquet-week";
-import { Button, Card, CardHeader, Field, Input, PageHeader, Select, StatCard, Textarea } from "@/components/ui";
+import { Button, Card, CardHeader, Field, DateInput, Input, PageHeader, Select, StatCard, Textarea } from "@/components/ui";
 import { createEventCustomMenu, deleteEvent, linkEventPlan, updateEvent } from "../actions";
 import { EVENT_STATUSES as STATUSES, statusLabel } from "@/lib/banquets/event-status";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
@@ -109,7 +109,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
               <Field label="Venue">
                 <Select name="venueId" defaultValue={event.venueId}><VenueOptions venues={venues} current={event.venue} /></Select>
               </Field>
-              <Field label="Date"><Input name="date" type="date" required defaultValue={event.date.toISOString().slice(0, 10)} /></Field>
+              <Field label="Date"><DateInput name="date" required defaultValue={event.date.toISOString().slice(0, 10)} /></Field>
               <Field label="Guest count"><Input name="guestCount" type="number" min="0" defaultValue={event.guestCount} /></Field>
               <Field label="Status">
                 <Select name="status" defaultValue={event.status}>{STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}</Select>

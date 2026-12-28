@@ -1,10 +1,11 @@
+import { Drawer, DrawerButton } from "@/components/Drawer";
 import { LocationInput } from "@/components/LocationInput";
 import { VenueOptions } from "@/components/VenueOptions";
 import Link from "next/link";
 import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
 import { getVenues, getActiveVenue } from "@/lib/venues/venue";
-import { Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Textarea } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Field, DateInput, Input, PageHeader, Select, Textarea } from "@/components/ui";
 import { createEvent } from "./actions";
 import { STATUS_COLOR, EVENT_STATUSES as STATUSES, statusLabel } from "@/lib/banquets/event-status";
 import { isUpcomingPlan } from "@/lib/prep/prep-dates";
@@ -26,12 +27,10 @@ export default async function EventsPage() {
 
   return (
     <div>
-      <PageHeader title="Events" subtitle="The calendar: date, headcount and notes. Each event's food lives in a linked Banquet or Custom Menu." />
+      <PageHeader title="Events" subtitle="The calendar: date, headcount and notes. Each event's food lives in a linked Banquet or Custom Menu." action={canEdit && <DrawerButton drawer="new-event">+ New Event</DrawerButton>} />
 
       {canEdit && (
-        <details className="mb-5">
-          <summary className="cursor-pointer text-sm font-medium text-action">+ New event</summary>
-          <Card className="mt-2 p-4">
+        <Drawer id="new-event" title="New event">
             <form action={createEvent} className="space-y-3">
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                 <Field label="Event name">
@@ -43,7 +42,7 @@ export default async function EventsPage() {
                   </Select>
                 </Field>
                 <Field label="Date">
-                  <Input name="date" type="date" required />
+                  <DateInput name="date" required />
                 </Field>
                 <Field label="Guest count">
                   <Input name="guestCount" type="number" min="0" defaultValue={0} />
@@ -66,8 +65,7 @@ export default async function EventsPage() {
               </Field>
               <Button type="submit">Create & build menu →</Button>
             </form>
-          </Card>
-        </details>
+        </Drawer>
       )}
 
       <h2 className="mb-3 text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Upcoming</h2>

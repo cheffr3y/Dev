@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { VenueOptions } from "@/components/VenueOptions";
 import type { VenueChoice } from "@/lib/venues/venue-directory";
 import { ComboPicker } from "@/components/ComboPicker";
-import { Button, Field, Input, Select, Textarea } from "@/components/ui";
+import { Button, Field, DateInput, Input, Select, Textarea } from "@/components/ui";
 import { SELLING_UNITS, TO_GO_STATUSES } from "@/lib/menus/to-go-options";
 import { convertQty, unitFamily } from "@/lib/recipes/units";
 import type { ToGoLine } from "@/lib/menus/to-go-rollup";
@@ -28,7 +28,7 @@ export function ToGoHeaderForm({ rollup, venues }: { rollup?: Header; venues: Ve
     <details className="border-t border-hairline pt-3"><summary className="cursor-pointer text-sm text-gold">Dates, pickup & planning notes (optional)</summary><div className="mt-4 space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Status"><Select aria-label="Status" name="status" defaultValue={rollup?.status ?? "DRAFT"}>{TO_GO_STATUSES.map(status => <option key={status}>{status}</option>)}</Select></Field>
-        <Field label="Order cutoff"><Input name="orderCutoff" type="date" defaultValue={rollup?.orderCutoff ?? ""} /></Field>
+        <Field label="Order cutoff"><DateInput name="orderCutoff" defaultValue={rollup?.orderCutoff ?? ""} /></Field>
       </div>
       <Field label="Pickup dates and details"><Textarea name="pickupNotes" rows={2} defaultValue={rollup?.pickupNotes ?? ""} placeholder="Add when pickup plans are ready" /></Field>
       <Field label="Planning notes"><Textarea name="notes" rows={2} defaultValue={rollup?.notes ?? ""} /></Field>

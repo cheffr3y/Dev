@@ -136,7 +136,7 @@ export default async function FestivalAccountingPage({ params }: { params: Promi
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {festival.menuItems.length === 0 && (
-                <tr><td colSpan={9} className="px-4 py-8 text-center text-zinc-400">Add menu items to start costing the proposal.</td></tr>
+                <tr><td colSpan={9} className="px-4 py-8 text-center text-zinc-500">Add menu items to start costing the proposal.</td></tr>
               )}
               {festival.menuItems.map((item) => {
                 const fc = forecastById.get(item.id)!;

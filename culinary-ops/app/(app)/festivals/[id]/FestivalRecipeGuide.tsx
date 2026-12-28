@@ -105,7 +105,7 @@ export function FestivalRecipeGuide({ festival, byId, rowById, inPacket = false 
   if (entries.length === 0) return (
     <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-12 text-center">
       <p className="text-sm font-medium text-zinc-600">No scaled recipes yet.</p>
-      <p className="mt-1 text-sm text-zinc-400">
+      <p className="mt-1 text-sm text-zinc-500">
         Link recipes to menu items on the{" "}
         <Link href={`/festivals/${festival.id}/menu`} className="text-action hover:underline">
           Menu &amp; Forecast
@@ -204,7 +204,7 @@ export function FestivalRecipeGuide({ festival, byId, rowById, inPacket = false 
         </div>
       )}
 
-      {!inPacket && <p className="no-print mt-10 border-t border-zinc-200 pt-4 text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+      {!inPacket && <p className="no-print mt-10 border-t border-zinc-200 pt-4 text-[10px] uppercase tracking-[0.14em] text-zinc-500">
         Printed <LocalTime date={new Date()} mode="date" /> · Scaled from final prep portions (forecast + buffer) ·
         angryshallot
       </p>}

@@ -1,9 +1,6 @@
 /* Zero-specificity scope prevents route CSS from leaking after navigation. */
 @layer components {
   .smoking {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 24px;
     color: var(--color-ink);
   }
   .smoking h2 {
@@ -19,6 +16,9 @@
   .smoking p {
     margin: 8px 0;
     line-height: 1.5;
+  }
+  .smoking .workday-page-header p {
+    margin: 0.25rem 0 0;
   }
   :where(.smoking) .smoke-eyebrow {
     font-size: 12px;
@@ -56,40 +56,12 @@
     font-size: 14px;
     min-width: 0;
   }
-  .smoking input,
-  .smoking select,
-  .smoking textarea {
-    width: 100%;
-    min-width: 0;
-    border: 1px solid var(--color-hairline);
-    border-radius: 7px;
-    padding: 10px;
-    background: var(--color-cream);
-    color: inherit;
-    font-size: 16px;
-  }
   .smoking input[type="checkbox"] {
     width: 20px;
     height: 20px;
     flex: none;
   }
-  .smoking button,
-  :where(.smoking) .smoke-link-button {
-    border: 1px solid var(--color-hairline);
-    border-radius: 7px;
-    padding: 10px 14px;
-    font-weight: 600;
-    cursor: pointer;
-    background: var(--color-cream);
-    color: inherit;
-    text-decoration: none;
-    min-height: 44px;
-  }
-  .smoking button:disabled {
-    opacity: 0.5;
-    cursor: wait;
-  }
-  .smoking a {
+  .smoking a:not([class]) {
     color: var(--color-primary);
     overflow-wrap: anywhere;
   }
@@ -102,7 +74,7 @@
   :where(.smoking) .smoke-form {
     margin: 16px 0;
   }
-  :where(.smoking) .smoke-form > fieldset > label,
+  :where(.smoking) .smoke-form > fieldset:not(.smoke-grid) > label,
   :where(.smoking) .smoke-form > fieldset > details,
   :where(.smoking) .smoke-form > fieldset > h3 {
     margin: 16px 0;
@@ -232,13 +204,22 @@
     grid-column: 1/-1;
   }
   .smoking :focus-visible {
-    outline: 2px solid #8dd6c2;
+    outline: 2px solid var(--color-focus);
     outline-offset: 3px;
   }
-  @media (max-width: 700px) {
-    .smoking {
-      padding: 16px;
+  :where(.smoking) .smoke-form > button {
+    margin-top: 16px;
+  }
+  /* Phones and tablets at the smoker: 16px stops them zooming into a field; 44px is a comfortable tap. */
+  @media (max-width: 700px), (pointer: coarse) {
+    .smoking :is(input, select, textarea) {
+      font-size: 16px;
     }
+    .smoking button {
+      min-height: 44px;
+    }
+  }
+  @media (max-width: 700px) {
     :where(.smoking) .smoke-card {
       padding: 16px;
     }
