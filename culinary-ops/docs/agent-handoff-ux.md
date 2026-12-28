@@ -256,7 +256,7 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ### 1.2 Custom menu: autosave and course order
 
-**Built December 28, 2026.** What differs from the plan below:
+**Built December 28, 2026** in pull request 43. What differs from the plan below:
 
 - **Both dish forms save on leave:** the costing row and "Edit dish" share one queue per dish (`lib/workspace/row-saves.ts`). Only changed fields are sent, so two people editing different parts of a dish both keep their work.
 - **Leaving the page:** a link, form or ⌘K waits for running saves, then goes. It asks only if something still isn't saved. Closing or reloading the tab always asks. The browser's Back button inside the app isn't covered.
