@@ -33,7 +33,7 @@ export default async function SmokePrint({
   return (
     <PrintController className="paper-preview smoke-print">
       <div className="no-print">
-        <Link href={`/smoking/${id}`}>← Back to smoker run</Link>
+        <Link href={`/smoking/${id}`}>Back to smoker run</Link>
       </div>
       {lots.map((lot) => {
         const d = lotSchema.parse(lot.data),

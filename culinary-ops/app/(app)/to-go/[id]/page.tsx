@@ -21,8 +21,8 @@ export default async function ToGoWorkspace({ params }: { params: Promise<{ id: 
   const canEdit = hasRole(user, "MANAGER");
   const plan = buildToGoRollup(rollup, recipes);
   return <div>
-    <Link href="/to-go" className="mb-4 inline-block text-sm text-gold hover:underline">← HMR Rollouts</Link>
-    <PageHeader title={rollup.name} subtitle={`${rollup.venue?.name ?? "Company-wide"} · ${rollup.status}`} />
+    <Link href="/to-go" className="mb-4 inline-block text-sm text-gold hover:underline">Back to HMR rollouts</Link>
+    <PageHeader title={rollup.name} subtitle={`${rollup.venue?.name ?? "Company-wide"}, ${rollup.status.toLowerCase()}`} />
     <div className="mb-6 flex flex-wrap items-center gap-4">
       <LinkButton href={`/to-go/${id}/packet?mode=proposal`} variant="gold">Print menu proposal</LinkButton>
       <details className="relative"><summary className="cursor-pointer text-sm text-gold">Other printouts</summary><div className="mt-3 flex flex-wrap gap-3">{TO_GO_PACKETS.filter(packet => packet.value !== "proposal").map(packet => <Link key={packet.value} href={`/to-go/${id}/packet?mode=${packet.value}`} className="text-xs text-gold underline">{packet.label}</Link>)}</div></details>
@@ -32,7 +32,7 @@ export default async function ToGoWorkspace({ params }: { params: Promise<{ id: 
     <div className="mb-6 grid grid-cols-2 gap-4"><StatCard label="Menu items" value={plan.rows.length} /><StatCard label="Recipes linked" value={plan.rows.filter(row => row.recipe).length} sub="Food costs update from the recipe library" /></div>
     {plan.sections.map(section => <Card key={section.name} className="mb-6"><CardHeader>{section.name}</CardHeader><div className="divide-y divide-hairline">{section.rows.map(row => <div key={row.id} className="p-5">
       <div className="flex flex-wrap justify-between gap-2"><div><h2 className="font-display text-xl text-ink">{row.name}</h2>{row.description && <p className="mt-1 text-sm text-zinc-500">{row.description}</p>}</div>{row.price != null && row.sellingUnit && <p className="text-sm">{money(row.price)} / {row.sellingUnit}</p>}</div>
-      {row.recipe && <Link href={`/recipes/${row.recipe.id}`} className="mt-2 inline-block text-xs text-gold underline">{row.recipe.name} · {num(row.recipe.yieldQty)} {row.recipe.yieldUnit} standard yield</Link>}
+      {row.recipe && <Link href={`/recipes/${row.recipe.id}`} className="mt-2 inline-block text-xs text-gold underline">{row.recipe.name}, {num(row.recipe.yieldQty)} {row.recipe.yieldUnit} standard yield</Link>}
       {row.customerInstructions && <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-600"><span className="font-medium">Storage & reheating: </span>{row.customerInstructions}</p>}
       {canEdit && <details className="mt-3"><summary className="cursor-pointer text-sm text-gold">Edit item</summary><div className="mt-4"><ToGoItemForm key={JSON.stringify(row)} rollupId={id} line={row} recipes={recipes} /><form action={removeToGoItem} className="mt-3"><input type="hidden" name="id" value={row.id} /><input type="hidden" name="rollupId" value={id} /><button className="text-xs text-safety-700">Remove from rollout</button></form></div></details>}
     </div>)}</div></Card>)}

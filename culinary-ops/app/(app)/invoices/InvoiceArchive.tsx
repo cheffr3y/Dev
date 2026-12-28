@@ -53,7 +53,7 @@ export function InvoiceArchive({vendors,openOnLoad=false}:{vendors:{id:string;na
    <p className="text-sm text-zinc-500">The details below apply to every file you add together. Keep this page open until the queue finishes.</p>
    <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Vendor (optional)<Select name="vendorId" aria-label="Invoice vendor"><option value="">Unassigned</option>{vendors.map(vendor=><option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</Select></label><label className="text-sm">Invoice number (optional)<Input name="invoiceNumber" maxLength={120} /></label></div>
    <label className="block text-sm">Notes (optional)<Textarea name="notes" maxLength={5000} /></label>
-   <Button type="submit">Scan &amp; review →</Button>
+   <Button type="submit">Scan &amp; review</Button>
   </fieldset>
   {fileError&&<p role="alert" className="text-sm text-safety-600">{fileError}</p>}
  </form></Drawer>

@@ -61,7 +61,7 @@ export default async function BanquetPrepSheetPage({ params }: { params: Promise
       <RecipePrintSettings />
       <div className="no-print mb-5 flex items-center justify-between gap-3">
         <Link href={`/banquets/${banquet.id}`} className="text-sm text-action hover:underline">
-          ← Back to banquet
+          Back to banquet
         </Link>
         <div className="flex items-center gap-2">
           <Link href={`/banquets/${banquet.id}/packet`} className="text-sm text-action hover:underline">

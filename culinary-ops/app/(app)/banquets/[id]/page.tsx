@@ -1,3 +1,4 @@
+import { sentenceCase } from "@/lib/format/sentence-case";
 import { loadBanquetRevision } from "@/lib/banquets/banquet-baseline-data";
 import { BanquetRevision } from "@/components/BanquetRevision";
 import { WorkspaceInspector } from "@/components/WorkspaceInspector";
@@ -55,27 +56,27 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
   const revisionData = await loadBanquetRevision(id);
   return (
     <WorkspaceInspector><div>
-      <div className="no-print mb-4 flex items-center justify-between">
+      <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
         <Link href="/banquets" className="text-sm text-action hover:underline">
-          ← Banquets
+          Back to banquets
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <LinkButton href={`/banquets/${banquet.id}/setup`} variant="secondary">
-            Setup & vessel pull →
+            Setup & vessel pull
           </LinkButton>
           <LinkButton href={`/banquets/${banquet.id}/prep-sheet`} variant="secondary">
-            Prep sheet →
+            Prep sheet
           </LinkButton>
           <LinkButton href={`/banquets/${banquet.id}/packet`} variant="secondary">
-            Cook packet →
+            Cook packet
           </LinkButton>
         </div>
       </div>
 
       <PageHeader
         title={banquet.name}
-        subtitle={[banquet.venue.name, banquet.location, banquet.areas].filter(Boolean).join(" · ")}
-        action={<Badge color={STATUS_COLOR[banquet.status]}>{banquet.status.toLowerCase()}</Badge>}
+        subtitle={[banquet.venue.name, banquet.location, banquet.areas].filter(Boolean).join(", ")}
+        action={<Badge color={STATUS_COLOR[banquet.status]}>{sentenceCase(banquet.status)}</Badge>}
       />
 
       <BanquetRevision data={revisionData} />
@@ -91,7 +92,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
         <StatCard
           label="Est. Food Cost"
           value={money(plan.totalCost)}
-          sub={!plan.costComplete ? `Estimate · ${plan.incompleteDishes} ${plan.incompleteDishes === 1 ? "dish" : "dishes"} incomplete` : banquet.guestCount > 0 ? `${money(plan.totalCost / banquet.guestCount)} / guest` : undefined}
+          sub={!plan.costComplete ? `Estimate, ${plan.incompleteDishes} ${plan.incompleteDishes === 1 ? "dish" : "dishes"} incomplete` : banquet.guestCount > 0 ? `${money(plan.totalCost / banquet.guestCount)} / guest` : undefined}
         />
       </div>
 
@@ -100,25 +101,25 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
           <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-4">
             {banquet.contactName && (
               <div>
-                <p className="text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">Contact</p>
+                <p className="text-[13px] text-muted">Contact</p>
                 <p className="text-zinc-800">{banquet.contactName}</p>
               </div>
             )}
             {banquet.contactEmail && (
               <div>
-                <p className="text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">Email</p>
+                <p className="text-[13px] text-muted">Email</p>
                 <p className="break-all text-zinc-800">{banquet.contactEmail}</p>
               </div>
             )}
             {banquet.contactPhone && (
               <div>
-                <p className="text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">Phone</p>
+                <p className="text-[13px] text-muted">Phone</p>
                 <p className="text-zinc-800">{banquet.contactPhone}</p>
               </div>
             )}
             {banquet.salesManager && (
               <div>
-                <p className="text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">Sales manager</p>
+                <p className="text-[13px] text-muted">Sales manager</p>
                 <p className="text-zinc-800">{banquet.salesManager}</p>
               </div>
             )}
@@ -130,8 +131,8 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
         {/* Food lines */}
         <Card>
           <CardHeader>Food — ordered counts</CardHeader>
-          <table className="w-full text-sm">
-            <thead className="bg-zinc-50 text-left text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">
+          <div className="overflow-x-auto"><table className="w-full text-sm">
+            <thead className="bg-zinc-50 text-left text-sm font-normal text-muted">
               <tr>
                 <th className="px-4 py-2 font-medium">Dish</th>
                 <th className="px-4 py-2 text-right font-medium">Ordered</th>
@@ -178,7 +179,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
                           />
                           <span className="text-xs text-zinc-500">{unitLabel(mi.unit)}</span>
                           <button className="no-print rounded border border-zinc-300 px-1.5 py-0.5 text-xs hover:bg-zinc-100">
-                            ✓
+                            Save
                           </button>
                         </form>
                       ) : (
@@ -193,7 +194,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
                         <form action={removeBanquetMenuItem}>
                           <input type="hidden" name="id" value={mi.id} />
                           <input type="hidden" name="banquetId" value={banquet.id} />
-                          <button className="text-xs text-safety-500 hover:underline">remove</button>
+                          <button className="text-xs text-safety-500 hover:underline">Remove</button>
                         </form>
                       </td>
                     )}
@@ -210,7 +211,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
                 {canEdit && <td className="no-print"></td>}
               </tr>
             </tfoot>
-          </table>
+          </table></div>
 
           {canEdit && (
             <div className="border-t border-zinc-100 p-4 no-print">
@@ -223,7 +224,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
-              <span>Aggregated Prep & Pull List</span>
+              <span>Aggregated prep & pull list</span>
               <Link href={`/banquets/${banquet.id}/prep-sheet`} className="text-xs font-normal text-action hover:underline no-print">
                 Print
               </Link>
@@ -242,7 +243,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
               <div className="space-y-5">
                 {plan.shoppingList.categories.map((cat) => (
                   <section key={cat.category}>
-                    <h3 className="border-b border-zinc-200 pb-1 text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">
+                    <h3 className="border-b border-zinc-200 pb-1 text-lg font-semibold tracking-[-0.02em]">
                       {cat.category}
                     </h3>
                     <table className="mt-1 w-full text-sm">
@@ -265,7 +266,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
                 ))}
               </div>
               <p className="mt-4 text-xs text-zinc-500">
-                {plan.shoppingList.itemCount} ingredient{plan.shoppingList.itemCount === 1 ? "" : "s"} · sub-recipes broken
+                {plan.shoppingList.itemCount} ingredient{plan.shoppingList.itemCount === 1 ? "" : "s"}, sub-recipes broken
                 down to raw items.
               </p>
             </div>

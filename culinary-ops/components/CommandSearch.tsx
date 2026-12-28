@@ -90,7 +90,7 @@ export function CommandSearch({ role }: { role: "ADMIN" | "MANAGER" | "STAFF" })
       { name: "Pages", results: tokens.length ? pages.filter(page => matches(`${page.name} ${page.meta}`)).slice(0, LIMIT) : [] },
       { name: "Recipes", results: recipes.filter(recipe => matches(`${recipe.name} ${recipe.category} ${recipe.station ?? ""}`)).slice(0, LIMIT).map(recipe => ({
         kind: "recipe", id: recipe.id, name: recipe.name,
-        meta: recipe.station ? `${recipe.category} · ${recipe.station}` : recipe.category, href: `/recipes?${new URLSearchParams({ inspect: `recipe:${recipe.id}` })}`,
+        meta: recipe.station ? `${recipe.category}, ${recipe.station}` : recipe.category, href: `/recipes?${new URLSearchParams({ inspect: `recipe:${recipe.id}` })}`,
       })) },
       { name: "Ingredients", results: items.filter(item => matches(item.name)).slice(0, LIMIT).map(item => ({
         kind: "item", id: item.id, name: item.name, meta: `per ${item.unit}`, href: `/items?${new URLSearchParams({ inspect: `item:${item.id}` })}`,

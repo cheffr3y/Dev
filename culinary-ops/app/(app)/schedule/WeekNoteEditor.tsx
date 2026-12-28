@@ -51,7 +51,7 @@ export function WeekNoteEditor({
         placeholder="Post announcements for the week — dress code, inventory day, VIP events…"
         className="w-full resize-y min-h-11 rounded-lg border border-field-line bg-canvas print:min-h-0 print:rounded-sm print:border-zinc-300 px-3 py-2 text-sm leading-relaxed text-zinc-700 placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
       />
-      <p className="mt-1 h-4 text-right text-xs uppercase tracking-wide text-zinc-500">
+      <p className="mt-1 h-4 text-right text-[13px] text-muted">
         {pending ? "Saving…" : saved ? "Saved" : "Saves when you click away"}
       </p>
     </div>

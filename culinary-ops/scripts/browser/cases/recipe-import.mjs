@@ -49,7 +49,7 @@ try {
 
   await line(`Heavy quell cream ${stamp} whipping`).getByRole("button", { name: /^Yes/ }).click();
   await line(`Brindle oil ${stamp}`).getByRole("combobox", { name: /^Unit for/ }).selectOption("fl oz");
-  const zest = line(`Glimmer zest ${stamp}`); await zest.getByRole("button", { name: "+ New ingredient" }).click();
+  const zest = line(`Glimmer zest ${stamp}`); await zest.getByRole("button", { name: "New ingredient" }).click();
   await zest.getByLabel("New ingredient category").selectOption("Produce");
   await line("Parsley").getByRole("button", { name: "Leave out Parsley" }).click();
   await page.getByText("5 of 5 ready").waitFor();

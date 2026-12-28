@@ -133,7 +133,7 @@ export function RecipeWorkspace({ recipe, canEdit, editing, saved, labelWarning,
   }
   const status = saving ? "Saving…"
     : outcome === "failed" ? "Could not save. Your edits are kept; check the fields and retry."
-    : dirty ? (outcome === "partly" ? "Earlier changes saved · New edits unsaved" : "Unsaved changes")
+    : dirty ? (outcome === "partly" ? "Earlier changes saved. New edits unsaved" : "Unsaved changes")
     : outcome ? "Changes saved" : "";
 
   function reviewStale() {
@@ -233,8 +233,8 @@ export function RecipeWorkspace({ recipe, canEdit, editing, saved, labelWarning,
           </Kpi>}
           {editing && <Kpi label="Standard batch makes">
             <div className="flex gap-2">
-              <Input aria-label="Yield Qty" form="recipeForm" name="yieldQty" type="number" step="any" min="0.0001" required value={yieldQty} onChange={event => setTyped(values => ({ ...values, yieldQty: event.target.value }))} className="recipe-price-input" />
-              <Input aria-label="Yield Unit" form="recipeForm" name="yieldUnit" required value={yieldUnit} onChange={event => setTyped(values => ({ ...values, yieldUnit: event.target.value }))} className="recipe-price-input" />
+              <Input aria-label="Yield qty" form="recipeForm" name="yieldQty" type="number" step="any" min="0.0001" required value={yieldQty} onChange={event => setTyped(values => ({ ...values, yieldQty: event.target.value }))} className="recipe-price-input" />
+              <Input aria-label="Yield unit" form="recipeForm" name="yieldUnit" required value={yieldUnit} onChange={event => setTyped(values => ({ ...values, yieldUnit: event.target.value }))} className="recipe-price-input" />
             </div>
             <p className="recipe-kpi-note">Cost and food cost follow it.</p>
           </Kpi>}

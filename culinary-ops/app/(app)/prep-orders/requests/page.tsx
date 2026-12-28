@@ -82,8 +82,8 @@ export default async function RequestsPage({
         {orders.map((o) => (
           <Card key={o.id} className="p-4">
             <Link href={`/prep-orders/${o.id}`}>
-              {o.forDate.toISOString().slice(0, 10)} ·{" "}
-              {o.destinationVenue?.name ?? "Choose venue"} · #{o.id.slice(-6)} ·{" "}
+              {o.forDate.toISOString().slice(0, 10)},{" "}
+              {o.destinationVenue?.name ?? "Choose venue"}, #{o.id.slice(-6)},{" "}
               {o.lines.length} items
             </Link>
           </Card>

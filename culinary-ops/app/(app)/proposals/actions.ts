@@ -37,7 +37,7 @@ export async function createProposal(formData: FormData) {
   redirect(`/proposals/${created.id}`);
 }
 
-// "Propose this event" on a Custom Menu: open its proposal, or start one with the menu's name, date,
+// "Propose this event" on a custom menu: open its proposal, or start one with the menu's name, date,
 // venue, guests and price already in it.
 export async function proposeMenu(formData: FormData) {
   await requireActiveUser("MANAGER");

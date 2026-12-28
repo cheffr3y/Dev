@@ -17,9 +17,9 @@ async function login(role, width = 1440) {
 const PAGES = ["/", "/production", "/smoking", "/schedule", "/recipes", "/specials", "/menus", "/to-go", "/custom-menus", "/banquets", "/events", "/proposals", "/festivals",
   "/invoices", "/items", "/cleanup", "/vendors", "/operating-calendar", "/venues", "/admin/users"];
 const WIDE = ["/schedule", "/operating-calendar", "/items"];
-const CREATE = [["/recipes", "New recipe", "manager"], ["/menus", "+ New Menu Rollout", "manager"], ["/to-go", "+ New HMR Rollout", "manager"], ["/custom-menus", "+ New Custom Menu", "manager"],
-  ["/banquets", "+ New Banquet", "manager"], ["/events", "+ New Event", "manager"], ["/festivals", "+ New Festival", "manager"], ["/proposals", "+ New Proposal", "manager"],
-  ["/items", "+ Add Ingredient", "manager"], ["/vendors", "+ Add Vendor", "manager"], ["/invoices", "+ Add Invoices", "manager-only"], ["/smoking", "+ Start Smoker Run", "staff"]];
+const CREATE = [["/recipes", "New recipe", "manager"], ["/menus", "New menu rollout", "manager"], ["/to-go", "New HMR rollout", "manager"], ["/custom-menus", "New custom menu", "manager"],
+  ["/banquets", "New banquet", "manager"], ["/events", "New event", "manager"], ["/festivals", "New festival", "manager"], ["/proposals", "New proposal", "manager"],
+  ["/items", "Add ingredient", "manager"], ["/vendors", "Add vendor", "manager"], ["/invoices", "Add invoices", "manager-only"], ["/smoking", "Start smoker run", "staff"]];
 try {
   const admin = await login("admin");
   for (const width of [1440, 1920]) {
@@ -64,7 +64,7 @@ try {
 
   // Typed text survives a stray close; a form that stays on the page closes its drawer once saved.
   await manager.goto(`${base}/vendors`);
-  const add = manager.getByRole("button", { name: "+ Add Vendor", exact: true }), drawer = manager.getByRole("dialog"), vendor = `Frame Vendor ${stamp}`;
+  const add = manager.getByRole("button", { name: "Add vendor", exact: true }), drawer = manager.getByRole("dialog"), vendor = `Frame Vendor ${stamp}`;
   await add.click(); await drawer.getByLabel("Name", { exact: true }).fill(vendor);
   await manager.mouse.click(40, 400); await drawer.waitFor({ state: "hidden" });
   await add.click(); assert.equal(await drawer.getByLabel("Name", { exact: true }).inputValue(), vendor);

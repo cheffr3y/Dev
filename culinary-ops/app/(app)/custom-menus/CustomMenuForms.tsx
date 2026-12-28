@@ -51,7 +51,7 @@ export function CustomMenuForm({ menu, venues, defaultVenueId }: { menu?: Custom
     <StylePicker value={style} onChange={setStyle} />
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <Field label="Menu name"><Input name="name" required maxLength={200} defaultValue={menu?.name} placeholder={ticketed ? "Sweethearts Supper Club" : perGuest ? "Staff Appreciation BBQ" : "New Year's Eve Limited Menu"} /></Field>
-      <Field label="Subtitle (optional)"><Input name="subtitle" maxLength={200} defaultValue={menu?.subtitle ?? ""} placeholder="Internal event · Texas-style" /></Field>
+      <Field label="Subtitle (optional)"><Input name="subtitle" maxLength={200} defaultValue={menu?.subtitle ?? ""} placeholder="Internal event, Texas style" /></Field>
       <Field label="Venue"><Select aria-label="Venue" name="venueId" defaultValue={menu ? menu.venueId ?? "" : defaultVenueId ?? ""}><option value="">No venue</option><VenueOptions venues={venues} current={menu?.venue} /></Select></Field>
       <Field label="Date (optional)"><DateInput name="date" defaultValue={dateValue(menu?.date)} /></Field>
       <Field label="Service time (optional)"><Input name="serviceTime" maxLength={100} defaultValue={menu?.serviceTime ?? ""} placeholder={perGuest ? "5:30 pm buffet" : "5 pm to close"} /></Field>
@@ -64,7 +64,7 @@ export function CustomMenuForm({ menu, venues, defaultVenueId }: { menu?: Custom
     <Field label="Service notes (print on every copy)"><Textarea name="serviceNotes" rows={2} defaultValue={menu?.serviceNotes ?? ""} placeholder={perGuest ? "Buffet, two lines. Brisket carved to order. Sauces in squeeze bottles." : "Limited menu only, 5 pm to close."} /></Field>
     <Field label="Internal notes (costed copy only)"><Textarea name="notes" rows={2} defaultValue={menu?.notes ?? ""} placeholder="Charge to marketing budget. Cost with current invoice prices." /></Field>
     <Feedback state={state} savedText="Saved. Costs and packets are current." />
-    <Button disabled={pending}>{pending ? "Saving…" : menu ? "Save menu details" : "Create custom menu →"}</Button>
+    <Button disabled={pending}>{pending ? "Saving…" : menu ? "Save menu details" : "Create custom menu"}</Button>
   </form>;
 }
 
@@ -150,7 +150,7 @@ export function CustomMenuItemForm({ customMenuId, recipes, ingredients, nextSor
       </div>
     </fieldset> : <input type="hidden" name="role" value={role} />}
       <div role="radiogroup" aria-label="Add a recipe or a raw ingredient" className="flex flex-wrap gap-2">
-        {([["recipe", "+ Recipe / sub-recipe"], ["item", "+ Raw ingredient"]] as const).map(([value, text]) => (
+        {([["recipe", "Recipe / sub-recipe"], ["item", "Raw ingredient"]] as const).map(([value, text]) => (
           <button key={value} type="button" role="radio" aria-checked={kind === value} onClick={() => switchKind(value)}
             className={`rounded-md border px-3 py-1.5 text-sm ${kind === value ? "border-primary bg-primary/15 font-medium text-ink" : "border-hairline text-zinc-500 hover:text-ink"}`}>{text}</button>
         ))}
@@ -158,13 +158,13 @@ export function CustomMenuItemForm({ customMenuId, recipes, ingredients, nextSor
       {kind === "recipe" ? (
         <Field label="Recipe or sub-recipe">
           <ComboPicker key="recipe" name="recipeId" placeholder="Search recipes & sub-recipes…" defaultId={recipeId}
-            options={recipes.map((r) => ({ id: r.id, label: r.name, meta: `${r.prodCode} · yields ${r.yieldQty} ${unitLabel(r.yieldUnit)}`, keywords: r.prodCode }))}
+            options={recipes.map((r) => ({ id: r.id, label: r.name, meta: `${r.prodCode}, yields ${r.yieldQty} ${unitLabel(r.yieldUnit)}`, keywords: r.prodCode }))}
             onSelect={(option) => chooseRecipe(option?.id ?? "")} />
         </Field>
       ) : (
         <Field label="Raw ingredient (bought, not made — e.g. buns, chips, pickles)">
           <ComboPicker key="item" name="itemId" placeholder="Search ingredients, SKU or GCODE…" defaultId={itemId}
-            options={ingredients.map((i) => ({ id: i.id, label: i.name, meta: `$${i.unitCost.toFixed(2)} / ${unitLabel(i.unit)} · ${i.category}`, keywords: [i.sku, i.gcode].filter(Boolean).join(" ") }))}
+            options={ingredients.map((i) => ({ id: i.id, label: i.name, meta: `$${i.unitCost.toFixed(2)} / ${unitLabel(i.unit)}, ${i.category}`, keywords: [i.sku, i.gcode].filter(Boolean).join(" ") }))}
             onSelect={(option) => chooseItem(option?.id ?? "")} />
         </Field>
       )}

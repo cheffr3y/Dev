@@ -51,7 +51,7 @@ try {
     .filter({ has: staff.getByRole("button", { name: "Save", exact: true }) });
   await edit.locator("input[name=requestedQty]").fill("3");
   await edit.getByRole("button", { name: "Save", exact: true }).click();
-  await staff.getByText("Butcher · 3 qt", { exact: false }).waitFor();
+  await staff.getByText("Butcher, 3 qt", { exact: false }).waitFor();
   console.log("Chef ordering, editing and assigned venue checks passed.");
   const manager = await login("manager");
   for (const page of [staff, manager]) {
@@ -61,7 +61,7 @@ try {
       "/prep-orders/transfers/missing",
     ]) {
       await page.goto(base + path);
-      // Without the role, people land on Today (Daily Prep is hidden since 2026-11-29).
+      // Without the role, people land on Today (Daily prep is hidden since 2026-11-29).
       await page.waitForURL(`${base}/`);
     }
     for (const extension of ["export", "export-xlsx"]) {
@@ -132,7 +132,7 @@ try {
     });
   await destination.locator("summary").click();
   await destination
-    .getByRole("button", { name: "+ Supplied ingredient", exact: true })
+    .getByRole("button", { name: "Add supplied ingredient", exact: true })
     .click();
   await destination
     .getByLabel("Supplied ingredient", { exact: true })
@@ -158,7 +158,7 @@ try {
     maxRedirects: 0,
   });
   assert.ok(
-    // Refused: the action redirects to Today (Daily Prep is hidden since 2026-11-29).
+    // Refused: the action redirects to Today (Daily prep is hidden since 2026-11-29).
     /^\/(;|$)/.test(replay.headers()["x-action-redirect"] || ""),
     "manager must not invoke admin preview",
   );

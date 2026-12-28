@@ -248,7 +248,7 @@ export default async function RecipeDetailPage({ params, searchParams }: { param
                   </Section>
 
                   <Section title="Production">
-                    <Field label="Production Code" hint="Auto-generated, used in lot numbers. Frozen once it appears on a printed lot.">
+                    <Field label="Production code" hint="Auto-generated, used in lot numbers. Frozen once it appears on a printed lot.">
                       <Input value={recipe.prodCode} disabled readOnly />
                     </Field>
                   </Section>
@@ -336,7 +336,7 @@ export default async function RecipeDetailPage({ params, searchParams }: { param
       <RecipeTabPanel tab="dependencies"><RecipeDependencyTree rootId={id} {...dependencyData} asOf={asOf.toISOString()} /></RecipeTabPanel>
       <RecipeTabPanel tab="compliance"><Card><CardHeader><h2>Food safety, allergens and storage</h2></CardHeader><div className="p-4 sm:p-5">
         {editing ? <div className="recipe-compliance-fields">
-                  <Section title="Safety & Storage">
+                  <Section title="Safety & storage">
                     <div className="space-y-3">
                       <Field label="Critical / Food Safety" hint="HACCP critical limits — put each point on its own line for clarity.">
                         <Textarea form="recipeForm" name="criticalNotes" rows={3} defaultValue={recipe.criticalNotes ?? ""} placeholder={"Cook to 165°F internal\nHold above 140°F\nDiscard after 4 hrs in danger zone"} />
@@ -346,10 +346,10 @@ export default async function RecipeDetailPage({ params, searchParams }: { param
                         <p className="mt-2 text-xs text-zinc-500">Ingredient and sub-recipe tags are inherited automatically. Select any additional allergens here.</p>
                       </div>
                       {dietSection(true)}
-                      <Field label="Storage Instructions" hint="One step per line so it's easy to follow on the line.">
+                      <Field label="Storage instructions" hint="One step per line so it's easy to follow on the line.">
                         <Textarea form="recipeForm" name="storage" rows={3} defaultValue={recipe.storage ?? ""} placeholder={"Cool rapidly to 41°F within 4 hrs\nStore covered & labeled, FIFO\nKeep below 40°F"} />
                       </Field>
-                      <Field label="Shelf Life">
+                      <Field label="Shelf life">
                         <Input form="recipeForm" name="shelfLife" defaultValue={recipe.shelfLife ?? ""} placeholder="3 days refrigerated" />
                       </Field>
                       <Field label="Hold Life (days)" hint="Drives the use-by date printed on cook packets. Leave blank if N/A.">
@@ -359,7 +359,7 @@ export default async function RecipeDetailPage({ params, searchParams }: { param
                   </Section>
 
 
-        </div> : <><dl className="max-w-3xl space-y-4 text-sm"><DetailRow label="Critical / Food Safety" value={recipe.criticalNotes} multiline /><DetailRow label="Allergens" value={allergenLabels(effectiveAllergenKeys) || (gap?.unreviewed.size || gap?.reviewStale.size ? "Not verified" : "None tagged")} multiline /><DetailRow label="Storage Instructions" value={recipe.storage} multiline /><DetailRow label="Shelf Life" value={recipe.shelfLife} /><DetailRow label="Hold Life (days)" value={recipe.holdLifeDays != null ? `${recipe.holdLifeDays} days` : null} /></dl><div className="mt-4 max-w-3xl">{dietSection(false)}</div></>}
+        </div> : <><dl className="max-w-3xl space-y-4 text-sm"><DetailRow label="Critical / Food Safety" value={recipe.criticalNotes} multiline /><DetailRow label="Allergens" value={allergenLabels(effectiveAllergenKeys) || (gap?.unreviewed.size || gap?.reviewStale.size ? "Not verified" : "None tagged")} multiline /><DetailRow label="Storage instructions" value={recipe.storage} multiline /><DetailRow label="Shelf life" value={recipe.shelfLife} /><DetailRow label="Hold Life (days)" value={recipe.holdLifeDays != null ? `${recipe.holdLifeDays} days` : null} /></dl><div className="mt-4 max-w-3xl">{dietSection(false)}</div></>}
       </div></Card></RecipeTabPanel>
       <RecipeTabPanel tab="history">
       {/* Changelog — one row per version (editing session) */}

@@ -1,3 +1,4 @@
+import { sentenceCase } from "@/lib/format/sentence-case";
 import { Drawer, DrawerButton } from "@/components/Drawer";
 import { VenueOptions } from "@/components/VenueOptions";
 import Link from "next/link";
@@ -27,7 +28,7 @@ export default async function FestivalsPage() {
 
   return (
     <div>
-      <PageHeader title="Festivals" subtitle="Forecast, scale, and order for tented festival menus." action={canEdit && <DrawerButton drawer="new-festival">+ New Festival</DrawerButton>} />
+      <PageHeader title="Festivals" subtitle="Forecast, scale, and order for tented festival menus." action={canEdit && <DrawerButton drawer="new-festival">New festival</DrawerButton>} />
 
       {canEdit && (
         <Drawer id="new-festival" title="New festival">
@@ -70,12 +71,12 @@ export default async function FestivalsPage() {
               <Field label="Notes">
                 <Textarea name="notes" placeholder="Permits, load-in times, power…" />
               </Field>
-              <Button type="submit">Create & plan →</Button>
+              <Button type="submit">Create & plan</Button>
             </form>
         </Drawer>
       )}
 
-      <h2 className="mb-3 text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Upcoming</h2>
+      <h2 className="mb-3 text-lg font-semibold tracking-[-0.02em]">Upcoming</h2>
       {upcoming.length === 0 ? (
         <EmptyState title="No upcoming festivals" hint="Create one to start forecasting." />
       ) : (
@@ -88,7 +89,7 @@ export default async function FestivalsPage() {
 
       {past.length > 0 && (
         <>
-          <h2 className="mb-3 mt-10 text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Past</h2>
+          <h2 className="mb-3 mt-10 text-lg font-semibold tracking-[-0.02em]">Past</h2>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {past.map((f) => (
               <FestivalCard key={f.id} festival={f} />
@@ -121,11 +122,11 @@ function FestivalCard({
           <div>
             <h3 className="font-medium text-zinc-900">{festival.name}</h3>
             <p className="text-sm text-zinc-500">
-              {festival.expectedAttendance.toLocaleString()} attendance · ~{covers.toLocaleString()} covers ·{" "}
-              {festival._count.tents} tents · {festival._count.menuItems} items
+              {festival.expectedAttendance.toLocaleString()} attendance, ~{covers.toLocaleString()} covers,{" "}
+              {festival._count.tents} tents, {festival._count.menuItems} items
             </p>
           </div>
-          <Badge color={STATUS_COLOR[festival.status]}>{festival.status.toLowerCase()}</Badge>
+          <Badge color={STATUS_COLOR[festival.status]}>{sentenceCase(festival.status)}</Badge>
         </div>
         <p className="mt-2 text-sm font-medium text-zinc-700">
           {festival.date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}

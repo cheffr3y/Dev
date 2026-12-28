@@ -22,7 +22,7 @@ const heading = "text-lg font-semibold tracking-[-0.02em]";
 export default async function DashboardPage() {
   const user = await requirePrepUser(), manager = hasRole(user, "MANAGER");
   // Today always shows every venue (Jeff, 2026-11-29 and 2026-12-27); the Default venue picker never filters it.
-  // The closeout queue is not loaded: Daily Prep is hidden since the commissary closed (2026-11-29).
+  // The closeout queue is not loaded: Daily prep is hidden since the commissary closed (2026-11-29).
   const pulse = await loadMorningPulse(null, false);
   const { integrity, margins, dates } = pulse, today = dates.start, now = wallNow();
   const plans = await loadPlans(today), next = nextPlan(plans);

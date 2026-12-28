@@ -37,15 +37,15 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm">From<DateInput aria-label="Planning from" name="from" defaultValue={from} required /></label>
           <label className="text-sm">Through<DateInput aria-label="Planning through" name="to" defaultValue={to} required /></label>
-          <label className="flex min-h-[38px] items-center gap-2 text-sm"><input type="checkbox" name="undated" value="1" defaultChecked={undated} /> Include undated Home Meal Replacement plans</label>
+          <label className="flex min-h-[38px] items-center gap-2 text-sm"><input type="checkbox" name="undated" value="1" defaultChecked={undated} /> Include undated home meal replacement plans</label>
           <Button variant="secondary" className="min-h-[38px]" name="view" value="events">Show event work</Button>
         </div>
-        <p className="text-xs text-zinc-500">Up to 31 days · Active banquets, festivals and dated custom menus (events link to one), plus any unfinished prep. Home Meal Replacement dates are order cutoffs, not service dates; undated plans are included only when selected above. Prep deadlines require confirmation on each event sheet.</p>
+        <p className="text-xs text-zinc-500">Up to 31 days. Active banquets, festivals and dated custom menus (events link to one), plus any unfinished prep. Home meal replacement dates are order cutoffs, not service dates; undated plans are included only when selected above. Prep deadlines require confirmation on each event sheet.</p>
         {canPurchase && data && <fieldset className="space-y-2"><legend className="mb-2 font-semibold">Select events / jobs for purchasing</legend>
           {data.sources.map(source => <label key={source.id} className="flex items-start gap-2 rounded border border-hairline p-2 text-sm"><input className="mt-1" type="checkbox" name="source" value={source.id} defaultChecked={requested.has(source.id)} />
-            <span>{source.name} <span className="text-xs text-zinc-500">· {source.kind} · {source.date ?? "Undated"} · {source.destination}</span></span></label>)}
+            <span>{source.name} <span className="text-xs text-zinc-500">{source.kind}, {source.date ?? "Undated"}, {source.destination}</span></span></label>)}
           <Button variant="secondary" name="view" value="shopping">Combine selected shopping lists</Button>
-          <p className="text-xs text-zinc-500">Combines ingredient needs for purchasing. Each cook packet stays with its own event. Check for duplicated demand if the same event is also represented by a Daily Prep request.</p>
+          <p className="text-xs text-zinc-500">Combines ingredient needs for purchasing. Each cook packet stays with its own event. Check for duplicated demand if the same event is also represented by a daily prep request.</p>
         </fieldset>}
       </form>
       {error && <p role="alert" className="mb-4 text-safety-700">{error}</p>}

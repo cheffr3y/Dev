@@ -34,7 +34,7 @@ export function PriceIntegrityNotice({
         {hasMissing && (
           <span className="font-medium text-safety-700">
             {unpriced.length} missing a price{" "}
-            <span className="font-normal text-safety-600">· food cost understated</span>
+            <span className="font-normal text-safety-600">Food cost is understated</span>
           </span>
         )}
         {stale.length > 0 && (

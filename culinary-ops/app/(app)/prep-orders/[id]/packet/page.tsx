@@ -138,7 +138,7 @@ export default async function CookPacketPage({
           href="/prep-orders"
           className="text-sm text-action hover:underline"
         >
-          ← Back to Prep Orders
+          Back to Prep Orders
         </Link>
         <div className="flex items-center gap-2">
           <Link

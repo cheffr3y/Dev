@@ -3,11 +3,6 @@
     /* The working screens. Colors come from tokens.css. */
     .ops-theme {
       color-scheme: light;
-      --sched-bg-page: var(--color-surface);
-      --sched-bg-card: var(--color-surface);
-      --sched-text: var(--color-ink);
-      --sched-text-secondary: var(--color-muted);
-      --sched-text-muted: var(--color-muted);
       --sched-border: var(--color-line);
       --sched-border-strong: var(--color-field-line);
       --sched-fill-header: var(--color-panel);
@@ -28,19 +23,17 @@
     .ops-theme .bg-primary.hover\:bg-zinc-700:hover { background-color: var(--color-brand-soft); }
 
     /* Preserve the culinary paper system in on-screen document previews too. */
-    .ops-theme :is(.recipe-dossier, .atelier-packet, .atelier-event, .atelier-paper, .print-sheet, .schedule-print, .paper-preview) {
+    .ops-theme :is(.recipe-dossier, .atelier-packet, .atelier-paper, .print-sheet, .schedule-print, .paper-preview) {
       color-scheme: light;
       color: #1a1a1a;
       background-color: #fff;
       --color-primary: #1a1a1a;
       --color-ink: #1a1a1a;
-      --color-charcoal: #1a1a1a;
       --color-canvas: #ffffff;
       --color-cream: #f9f9f8;
       --color-stone: #f1efea;
       --color-hairline: #e5e5e5;
       --color-gold: #b5502f;
-      --color-gold-soft: #e0a58e;
       --color-pale-gold: #f8e6dd;
       --color-sage: #6b6a4a;
       --color-sage-soft: #b3b195;
@@ -57,7 +50,6 @@
       --color-zinc-700: #3a3833;
       --color-zinc-800: #262420;
       --color-zinc-900: #1a1a1a;
-      --color-zinc-950: #000000;
       --color-action-soft: #f1e7eb;
       --color-action: #7a5164;
       --color-action-strong: #5e3d4d;
@@ -68,7 +60,6 @@
       --color-safety-600: #8c3328;
       --color-safety-700: #6e281f;
       --color-watch-50: #f7f1e8;
-      --color-watch-100: #efe3d2;
       --color-watch-200: #fde68a;
       --color-watch-300: #c8b18c;
       --color-watch-600: #9c7c50;
@@ -165,16 +156,16 @@
       outline: 2px solid var(--color-focus);
       outline-offset: 2px;
     }
-    .ops-theme .atelier-header:not(:where(.atelier-packet *, .atelier-event *, .atelier-paper *)) {
+    .ops-theme .atelier-header:not(:where(.atelier-packet *, .atelier-paper *)) {
       border-color: var(--color-hairline);
     }
-    .ops-theme .atelier-header:not(:where(.atelier-packet *, .atelier-event *, .atelier-paper *)) .atelier-title {
+    .ops-theme .atelier-header:not(:where(.atelier-packet *, .atelier-paper *)) .atelier-title {
       color: var(--color-ink);
       font-size: 1.75rem;
       font-weight: 600;
       letter-spacing: -0.03em;
     }
-    .ops-theme .atelier-header:not(:where(.atelier-packet *, .atelier-event *, .atelier-paper *)) .atelier-metadata {
+    .ops-theme .atelier-header:not(:where(.atelier-packet *, .atelier-paper *)) .atelier-metadata {
       border-color: var(--color-hairline);
     }
   }
@@ -194,19 +185,16 @@
     padding: 0.22in 0.39in 0.28in;
   }
   .recipe-dossier,
-  .atelier-packet,
-  .atelier-event {
+  .atelier-packet {
     /* Printed cards use the house faces, Fraunces and IBM Plex Mono (Jeff approved, 2026-11-29; roadmap 5.2). */
     color: #1c1b18;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
   .recipe-dossier .font-display,
-  .atelier-packet .font-display,
-  .atelier-event .font-display { font-family: var(--font-serif), Georgia, serif; }
+  .atelier-packet .font-display { font-family: var(--font-serif), Georgia, serif; }
   .recipe-dossier .font-mono,
-  .atelier-packet .font-mono,
-  .atelier-event .font-mono { font-family: var(--font-monospace), monospace; }
+  .atelier-packet .font-mono { font-family: var(--font-monospace), monospace; }
   .recipe-dossier { background: #fcfbf9; }
   .atelier-paper {
     margin-bottom: 2rem;

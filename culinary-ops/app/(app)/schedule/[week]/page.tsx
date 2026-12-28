@@ -39,7 +39,7 @@ export default async function ScheduleWeekPage({ params }: { params: Promise<{ w
   if (!active) {
     return (
       <div>
-        <PageHeader title="Kitchen Schedule" />
+        <PageHeader title="Kitchen schedule" />
         <EmptyState title="No venue yet" hint="Create a venue before building a schedule." />
       </div>
     );
@@ -100,7 +100,7 @@ export default async function ScheduleWeekPage({ params }: { params: Promise<{ w
             href={`/schedule/${isoDate(addDays(weekStart, -7))}`}
             className="rounded-full border border-hairline px-3 py-1.5 text-sm text-zinc-600 transition-colors hover:border-ink hover:text-ink"
           >
-            ← Prev
+            Previous
           </Link>
           {!isCurrentWeek && (
             <Link
@@ -114,7 +114,7 @@ export default async function ScheduleWeekPage({ params }: { params: Promise<{ w
             href={`/schedule/${isoDate(addDays(weekStart, 7))}`}
             className="rounded-full border border-hairline px-3 py-1.5 text-sm text-zinc-600 transition-colors hover:border-ink hover:text-ink"
           >
-            Next →
+            Next
           </Link>
         </div>
         <div className="flex items-center gap-2">
@@ -143,11 +143,11 @@ export default async function ScheduleWeekPage({ params }: { params: Promise<{ w
 
       <header className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-[--sched-border] pb-3">
         <div>
-          <h1 className="font-display text-3xl leading-none tracking-tight text-ink md:text-4xl">Kitchen Schedule</h1>
+          <h1 className="font-display text-3xl leading-none tracking-tight text-ink md:text-4xl">Kitchen schedule</h1>
           <p className="mt-1.5 text-sm text-zinc-600">{active.name}</p>
         </div>
         <div className="text-left sm:text-right">
-          <p className="text-xs uppercase tracking-[0.1em] text-gold font-semibold">{weekNumberLabel(weekStart)}</p>
+          <p className="text-[13px] text-muted">{weekNumberLabel(weekStart)}</p>
           <p className="mt-0.5 font-display text-lg leading-none text-ink">{fmtWeekRange(weekStart)}</p>
         </div>
       </header>
@@ -189,7 +189,7 @@ export default async function ScheduleWeekPage({ params }: { params: Promise<{ w
 
       {cookList.length === 0 && canEdit && (
         <div className="mt-6">
-          <LinkButton href="/schedule/cooks">Add cooks →</LinkButton>
+          <LinkButton href="/schedule/cooks">Add cooks</LinkButton>
         </div>
       )}
     </div>

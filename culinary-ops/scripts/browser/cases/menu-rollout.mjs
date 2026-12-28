@@ -105,12 +105,12 @@ try {
   assert.match(await page.locator(".recipe-workspace").innerText(), /Ungrouped/i);
 
   await page.goto(`${base}/menus`);
-  await page.getByText("+ New Menu Rollout", { exact: true }).click();
+  await page.getByRole("button", { name: "New menu rollout", exact: true }).click();
   const headerForm = page.locator("form");
   await headerForm.getByLabel("Name", { exact: true }).fill(`Atelier Autumn Launch ${stamp}`);
   await headerForm.getByLabel("Subtitle").fill("Two dishes · Autumn service");
   await headerForm.getByLabel("Venue", { exact: true }).selectOption(venue.id);
-  await save(headerForm, "Create menu rollout →");
+  await save(headerForm, "Create menu rollout");
   await page.waitForURL(/\/menus\/[^/]+$/);
   const rolloutId = page.url().split("/").at(-1);
   for (const recipe of [dish, second]) {

@@ -214,7 +214,7 @@ export function WorksheetRow({
               Use ordered quantities
             </Button>
           </div>
-          {reviewedResult && <div className="rounded-lg border border-hairline p-3 text-sm"><p>Reviewed cook result: {reviewedResult.quantity} {reviewedResult.unit} · {reviewedResult.cookName} · {reviewedResult.elapsed} elapsed</p><Button className="mt-2" type="button" variant="secondary" disabled={convertQty(reviewedResult.quantity, reviewedResult.unit, group.unit) == null} onClick={() => { setMade(number(convertQty(reviewedResult.quantity, reviewedResult.unit, group.unit)!)); setCookName(reviewedResult.cookName); setNotes(reviewedResult.notes); changed(); }}>Use reviewed cook result</Button><p className="mt-2 text-xs text-zinc-500">Copies yield, cook, and notes. Confirm destination quantities and labor before saving.</p></div>}
+          {reviewedResult && <div className="rounded-lg border border-hairline p-3 text-sm"><p>Reviewed cook result: {reviewedResult.quantity} {reviewedResult.unit}, {reviewedResult.cookName}, {reviewedResult.elapsed} elapsed</p><Button className="mt-2" type="button" variant="secondary" disabled={convertQty(reviewedResult.quantity, reviewedResult.unit, group.unit) == null} onClick={() => { setMade(number(convertQty(reviewedResult.quantity, reviewedResult.unit, group.unit)!)); setCookName(reviewedResult.cookName); setNotes(reviewedResult.notes); changed(); }}>Use reviewed cook result</Button><p className="mt-2 text-xs text-zinc-500">Copies yield, cook, and notes. Confirm destination quantities and labor before saving.</p></div>}
           <div className="closeout-primary-fields grid gap-3 sm:grid-cols-2">
             <Field label={`Made (${group.unit})`}>
               <Input
@@ -322,7 +322,7 @@ export function WorksheetRow({
               : ""}
           </p>
           <details className="closeout-additional">
-            <summary className="cursor-pointer text-sm">Notes & production details{standard == null ? " · Production time needs review" : ""}</summary>
+            <summary className="cursor-pointer text-sm">Notes & production details{standard == null ? ", production time needs review" : ""}</summary>
             <div className="mt-4 space-y-4">
           <Field
             label="Notes"
@@ -368,9 +368,9 @@ export function WorksheetRow({
             <summary className="cursor-pointer text-sm">
               Labor{" "}
               {standard == null
-                ? "· Production time needs review"
-                : "· Recipe standard applied"}{" "}
-              · Enter dishwasher time
+                ? ", production time needs review"
+                : ", recipe standard applied"}
+             , enter dishwasher time
             </summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <Field
@@ -443,7 +443,7 @@ export function WorksheetRow({
             <summary className="cursor-pointer text-sm">
               Production lot
               {multipleLots && Number(made) > 0
-                ? " · Actual lot required"
+                ? ", actual lot required"
                 : " (optional)"}
             </summary>
             <div className="mt-3">

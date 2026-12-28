@@ -22,8 +22,8 @@ export function CostIntegrityBanner({ unpriced, stale, unreviewed = [], reviewSt
     </div>
     {subRecipes.length > 0 && <p className="mt-2 text-xs"><strong>Affected sub-recipes:</strong> {subRecipes.join(", ")}</p>}
     <div className="mt-2 flex flex-wrap gap-4 text-xs font-medium">
-      {pricing && <Link href={unpriced.length ? "/items?flag=missing" : "/items?flag=stale"} className="underline">Update ingredient prices →</Link>}
-      {review && <Link href="/cleanup" className="underline">Review allergens →</Link>}
+      {pricing && <Link href={unpriced.length ? "/items?flag=missing" : "/items?flag=stale"} className="underline">Update ingredient prices</Link>}
+      {review && <Link href="/cleanup" className="underline">Review allergens</Link>}
     </div>
   </>;
   return <aside role="status" className="no-print mb-4 rounded-lg border border-watch-300 bg-watch-50 p-3 text-watch-900">
@@ -33,7 +33,7 @@ export function CostIntegrityBanner({ unpriced, stale, unreviewed = [], reviewSt
       {stale.length > 0 && <Badge color="amber">{stale.length} stale</Badge>}
       {review && <Badge color="amber">{unreviewed.length + reviewStale.length} allergen {unreviewed.length + reviewStale.length === 1 ? "review" : "reviews"}</Badge>}
     </div>
-    <p className="mt-1 text-xs tabular-nums">{unpriced.length > 0 && `${unpriced.length} ${unpriced.length === 1 ? "ingredient" : "ingredients"} ${scope} ${unpriced.length === 1 ? "has" : "have"} no price · cost understated. `}{stale.length > 0 && `${stale.length} ${stale.length === 1 ? "price" : "prices"} at least ${PRICE_STALE_DAYS} days old. `}{review && reviewText(unreviewed.length + reviewStale.length, scope)}</p>
+    <p className="mt-1 text-xs tabular-nums">{unpriced.length > 0 && `${unpriced.length} ${unpriced.length === 1 ? "ingredient" : "ingredients"} ${scope} ${unpriced.length === 1 ? "has" : "have"} no price, cost understated. `}{stale.length > 0 && `${stale.length} ${stale.length === 1 ? "price" : "prices"} at least ${PRICE_STALE_DAYS} days old. `}{review && reviewText(unreviewed.length + reviewStale.length, scope)}</p>
     {compact ? <details className="mt-2 text-xs"><summary className="cursor-pointer">Review ingredient price details</summary>{details}</details> : details}
   </aside>;
 }
@@ -41,7 +41,7 @@ export function CostIntegrityBanner({ unpriced, stale, unreviewed = [], reviewSt
 export function CostAuditStamp({ unpriced, stale, date = new Date(), className = "" }: { unpriced: number; stale: number; date?: Date; className?: string }) {
   return <p className={`cost-audit-stamp mt-4 border-t border-hairline pt-2 text-[9px] tabular-nums ${unpriced > 0 || stale > 0 ? "text-watch-700" : "text-good-700"} ${className}`}>
     {unpriced > 0 ? `Cost Understated (${unpriced} Unpriced ${unpriced === 1 ? "Item" : "Items"})` : stale > 0 ? `Cost Status: Review Required (${stale} Stale ${stale === 1 ? "Price" : "Prices"})` : <>Cost Status: Verified <LocalTime date={date} mode="date" /></>}
-    {unpriced > 0 && stale > 0 && ` · ${stale} stale ${stale === 1 ? "price" : "prices"}`}
+    {unpriced > 0 && stale > 0 && `, ${stale} stale ${stale === 1 ? "price" : "prices"}`}
   </p>;
 }
 

@@ -1,3 +1,4 @@
+import { sentenceCase } from "@/lib/format/sentence-case";
 import { VenueOptions } from "@/components/VenueOptions";
 import { prisma } from "@/lib/db/prisma";
 import { requireRole } from "@/lib/auth/session";
@@ -28,7 +29,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       {error && <p role="alert" className="mb-4 rounded-md border border-watch-300 bg-watch-50 px-4 py-2 text-sm text-watch-900">{error}</p>}
 
       <details className="mb-5">
-        <summary className="cursor-pointer text-sm font-medium text-action">+ Add user</summary>
+        <summary className="cursor-pointer text-sm font-medium text-action">Add user</summary>
         <Card className="mt-2 p-4">
           <form action={createUser} className="space-y-3">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -62,7 +63,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
       <Card className="overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-zinc-50 text-left text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">
+          <thead className="bg-zinc-50 text-left text-sm font-normal text-muted">
             <tr>
               <th className="px-4 py-2.5 font-medium">Name</th>
               <th className="px-4 py-2.5 font-medium">Email</th>
@@ -79,7 +80,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   {u.name}
                   {u.id === me.id && <span className="ml-1 text-xs text-zinc-500">(you)</span>}
                   <details className="mt-1">
-                    <summary className="cursor-pointer text-xs text-action">edit</summary>
+                    <summary className="cursor-pointer text-xs text-action">Edit</summary>
                     <form action={updateUser} className="mt-2 space-y-2 rounded-lg bg-zinc-50 p-3">
                       <input type="hidden" name="id" value={u.id} />
                       <Field label="Name">
@@ -109,7 +110,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 </td>
                 <td className="px-4 py-2.5 text-zinc-600">{u.email}</td>
                 <td className="px-4 py-2.5">
-                  <Badge color={ROLE_COLOR[u.role]}>{u.role}</Badge>
+                  <Badge color={ROLE_COLOR[u.role]}>{sentenceCase(u.role)}</Badge>
                 </td>
                 <td className="px-4 py-2.5 text-zinc-600">{u.homeVenue?.name ?? "—"}</td>
                 <td className="px-4 py-2.5">{u.deactivatedAt ? <Badge color="gray">Deactivated</Badge> : <span className="text-xs text-zinc-500">Active</span>}</td>

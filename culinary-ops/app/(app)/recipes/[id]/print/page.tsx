@@ -73,7 +73,7 @@ export default async function RecipePrintPage({
 
       <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3">
         <Link href={`/recipes/${recipe.id}`} className="text-sm text-zinc-600 hover:text-ink hover:underline">
-          ← Back to recipe
+          Back to recipe
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <nav aria-label="Recipe print content" className="flex items-center gap-1 rounded-full border border-hairline bg-canvas p-1">

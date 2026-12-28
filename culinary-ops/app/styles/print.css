@@ -12,28 +12,22 @@
   }
 
   @media print {
-    body:has(.atelier-packet), body:has(.atelier-event),
-    body:has(.atelier-packet) .min-h-screen,
-    body:has(.atelier-event) .min-h-screen { min-height: 0 !important; }
-    body:has(.atelier-packet) .flex:has(> main.print-full),
-    body:has(.atelier-event) .flex:has(> main.print-full) { display: block; }
+    body:has(.atelier-packet),
+    body:has(.atelier-packet) .min-h-screen { min-height: 0 !important; }
+    body:has(.atelier-packet) .flex:has(> main.print-full) { display: block; }
     .atelier-packet { width: 100%; max-width: none; }
     .atelier-paper { margin: 0; border: 0; padding: 0; }
     .atelier-cover { min-height: 9.9in; }
     .atelier-packet-section,
     .launch-recipe-sheet { break-before: page; page-break-before: always; }
     .launch-recipe-sheet { margin: 0; }
-    .atelier-pull-sheet { break-before: page; padding-top: 0.2in; }
     .atelier-category, .atelier-header, .atelier-table tr { break-inside: avoid; page-break-inside: avoid; }
     .atelier-table thead { display: table-header-group; }
     .atelier-table th, .atelier-table td { padding: 5px 4px; }
     .atelier-vendor-heading { break-after: avoid; page-break-after: avoid; }
     .atelier-vendor .atelier-table { font-size: 10px; line-height: 1.2; }
     .atelier-vendor .atelier-table th, .atelier-vendor .atelier-table td { padding-block: 4px; }
-    .atelier-event table { font-size: 10px; }
-    .atelier-event > .grid, .atelier-event > div.grid { display: block; }
-    .atelier-event .overflow-x-auto, .atelier-packet .overflow-x-auto { overflow: visible; }
-    .atelier-event .rounded-lg { border-color: #e2ddd5; background: #fcfbf9; box-shadow: none; margin-bottom: 12px; }
+    .atelier-packet .overflow-x-auto { overflow: visible; }
   }
 
   @page {

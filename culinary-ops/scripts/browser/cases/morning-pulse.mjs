@@ -36,7 +36,7 @@ async function open(page, query = "") {
 try {
   const admin = await login("admin");
   for (const name of ["Ingredient prices, units and vendors", "Coming up this week", "Dishes over their food cost target", "Costs to clean up"]) await admin.getByRole("heading", { name, exact: true }).waitFor();
-  // Daily Prep is hidden since the commissary closed (2026-11-29): no prep card, closeout links or prep button on Today.
+  // Daily prep is hidden since the commissary closed (2026-11-29): no prep card, closeout links or prep button on Today.
   assert.equal(await admin.getByRole("heading", { name: "Prep & closeout queue", exact: true }).count(), 0);
   assert.equal(await admin.locator("main").getByRole("link", { name: /daily prep|closeout/i }).count(), 0);
   // The headline is the next confirmed plan; a banquet confirmed for today outranks anything only planned.
@@ -72,7 +72,7 @@ try {
   await admin.goto(base);
 
   await open(admin);
-  for (const hidden of ["Export Prep Accounting XLSX", "Open Daily Closeout", "Open Daily Prep"]) assert.equal(await admin.getByRole("option").filter({ hasText: hidden }).count(), 0);
+  for (const hidden of ["Export Prep Accounting XLSX", "Open Daily Closeout", "Open Daily prep"]) assert.equal(await admin.getByRole("option").filter({ hasText: hidden }).count(), 0);
   await admin.screenshot({ path: `${output}/action-center.png`, fullPage: true });
   const input = admin.getByRole("combobox", { name: "Search actions, recipes & ingredients", exact: true });
   await input.fill("new recipe");

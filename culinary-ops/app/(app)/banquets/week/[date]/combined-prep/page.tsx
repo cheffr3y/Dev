@@ -40,7 +40,7 @@ export default async function WeekCombinedPrepPage({ params }: { params: Promise
 
   return <PrintController className="recipe-print recipe-packet mx-auto max-w-[8.5in]" label="Print combined prep">
     <div className="no-print mb-5 flex flex-wrap justify-between gap-3">
-      <Link className="text-gold underline" href={`/banquets/week/${week}`}>← Week overview</Link>
+      <Link className="text-gold underline" href={`/banquets/week/${week}`}>Back to week overview</Link>
       <span className="flex flex-wrap gap-4"><Link className="text-gold underline" href={`/banquets/week/${week}/packet`}>Event cook packets</Link><Link className="text-gold underline" href={`/banquets/week/${week}/shopping-list`}>Combined shopping list</Link></span>
     </div>
     <PrintSpecHeader venue={[...new Set(banquets.map(b => b.venue.name))].join(" / ") || "Banquets"} title="Weekly combined prep" targetLabel={fmtWeekRange(start)} printedAt={new Date()} />

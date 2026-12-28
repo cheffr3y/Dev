@@ -35,7 +35,7 @@ try {
   assert.match(await raw.innerText(), /31.25 lb/); assert.match(await raw.innerText(), /\$250.00/);
   const sub = explorer.getByRole("region", { name: "Total sub-recipe demand", exact: true });
   assert.match(await sub.locator("tr").filter({ hasText: "Dependency Base" }).innerText(), /62.5 qt/);
-  assert.match(await explorer.innerText(), /Inherited: Milk/);
+  assert.match(await explorer.innerText(), /inherited: Milk/);
   assert.match(await explorer.locator(`[data-dependency-id="${sauce.id}"]`).first().innerText(), /50% of parent cost/);
   await explorer.screenshot({ path: `${output}/scaled-desktop.png` });
   await page.getByLabel("Custom batch multiplier", { exact: true }).fill("");

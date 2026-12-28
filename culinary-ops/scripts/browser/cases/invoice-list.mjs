@@ -45,7 +45,7 @@ try {
   await page.goto(`${base}/invoices?q=${tag}-88`); await row("scanned").waitFor(); assert.equal(await table.getByRole("row").count(), 2);
   await page.goto(`${base}/invoices?vendor=${vendor.id}`);
   await row("done").getByRole("link").click(); await page.waitForURL((url) => url.searchParams.get("id") === done.id);
-  await page.getByText(`${vendor.name} · Invoice #${tag}-77`, { exact: true }).waitFor();
+  await page.getByText(`${vendor.name}, invoice #${tag}-77`, { exact: true }).waitFor();
 
   // Finishing without a supplier is refused on the page and on the server.
   await page.goto(`${base}/invoices?id=${ready.id}`);
@@ -66,12 +66,12 @@ try {
   await page.goto(`${base}/invoices?id=${scanned.id}`);
   const review = page.getByRole("region", { name: "Invoice purchase review", exact: true }), field = (name) => review.getByLabel(name, { exact: true });
   const guesses = review.getByRole("group", { name: "Details read from the scan", exact: true }), approve = review.getByRole("button", { name: /^Approve All Matched Lines/ });
-  await guesses.getByText(`From the scan: supplier ${vendor.name} · invoice #${number} · total $107.00. Check these against the invoice.`, { exact: true }).waitFor();
+  await guesses.getByText(`From the scan: supplier ${vendor.name}, invoice #${number}, total $107.00. Check these against the invoice.`, { exact: true }).waitFor();
   assert.deepEqual([await field("Invoice supplier").inputValue(), await field("Invoice number").inputValue(), await field("Invoice total ($)").inputValue()], ["", "", ""]);
   assert.equal(await field("Invoice date").inputValue(), "2026-02-05"); await review.getByText("From the scan. Check it.", { exact: true }).waitFor();
   assert.equal(await approve.isDisabled(), true, "a guessed supplier doesn't unlock approval");
   await page.screenshot({ path: "/tmp/invoice-scan-guesses.png" });
-  await field("Invoice total ($)").fill("108"); await guesses.getByText(`From the scan: supplier ${vendor.name} · invoice #${number}. Check these against the invoice.`, { exact: true }).waitFor();
+  await field("Invoice total ($)").fill("108"); await guesses.getByText(`From the scan: supplier ${vendor.name}, invoice #${number}. Check these against the invoice.`, { exact: true }).waitFor();
   await guesses.getByRole("button", { name: "Use these details", exact: true }).click(); await guesses.waitFor({ state: "detached" });
   assert.deepEqual([await field("Invoice supplier").inputValue(), await field("Invoice number").inputValue(), await field("Invoice total ($)").inputValue()], [vendor.id, number, "108"], "typed values are kept");
   await field("Invoice venue").selectOption(venue.id); await approve.click();
@@ -83,7 +83,7 @@ try {
   await db.invoiceDocument.update({ where: { id: scanned.id }, data: { reviewState: "IN_PROGRESS", vendorId: null, invoiceNumber: null, invoiceDate: null, invoiceTotalCents: null } });
 
   // Drop area: highlights only for files, opens the file picker by click and keyboard, and adds up several files.
-  await page.goto(`${base}/invoices`); await page.getByRole("button", { name: "+ Add Invoices", exact: true }).click();
+  await page.goto(`${base}/invoices`); await page.getByRole("button", { name: "Add invoices", exact: true }).click();
   const form = page.getByRole("form", { name: "Add invoices", exact: true }), input = page.getByLabel("Invoice PDF or photo", { exact: true });
   const drag = (type, names) => form.evaluate((element, { type, names }) => {
     const data = new DataTransfer();
@@ -97,7 +97,7 @@ try {
   await drag("dragleave", [`${tag}-x.pdf`]); await form.getByText("Let go to start scanning", { exact: true }).waitFor({ state: "detached" });
   let chooser = page.waitForEvent("filechooser"); await input.click(); assert.equal((await chooser).isMultiple(), true);
   chooser = page.waitForEvent("filechooser"); await input.focus(); await page.keyboard.press("Enter"); await chooser;
-  await form.getByRole("button", { name: "Scan & review →", exact: true }).click(); await form.getByRole("alert").filter({ hasText: "Choose a PDF or photo first." }).waitFor();
+  await form.getByRole("button", { name: "Scan & review", exact: true }).click(); await form.getByRole("alert").filter({ hasText: "Choose a PDF or photo first." }).waitFor();
   const fake = (name) => ({ name: `${tag}-${name}.pdf`, mimeType: "application/pdf", buffer: Buffer.from("not a real invoice") });
   await input.setInputFiles([fake("one"), fake("two")]); await form.getByText("2 files ready", { exact: true }).waitFor(); await form.getByText(`${tag}-two.pdf`, { exact: true }).waitFor();
   assert.equal(await form.getByRole("alert").count(), 0);
@@ -105,7 +105,7 @@ try {
   const queue = page.getByRole("list", { name: "File queue", exact: true });
   await queue.getByRole("alert").nth(2).waitFor();
   for (const name of ["one", "two", "three"]) assert.equal(await queue.getByText(`${tag}-${name}.pdf`, { exact: true }).count(), 1, `${name} joined the queue`);
-  await page.getByRole("button", { name: "+ Add Invoices", exact: true }).click(); await form.getByText("Drop PDFs or photos here, or choose files", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Add invoices", exact: true }).click(); await form.getByText("Drop PDFs or photos here, or choose files", { exact: true }).waitFor();
 
   const phone = await open({ width: 390, height: 844 });
   await phone.goto(`${base}/invoices?q=${tag}`); await phone.getByRole("cell", { name: /^Food total/ }).first().getByText("Food total", { exact: true }).waitFor();

@@ -20,15 +20,15 @@ Built with Next.js (App Router), TypeScript, Prisma, and PostgreSQL. Role-based 
 | **Recipes & Builds** | Standardized recipes with ingredients, method, yield, menu price → automatic **batch cost, cost per yield unit, and food-cost %** (color-coded against targets). |
 | **Paste a recipe** | Paste a recipe from ChatGPT: it is read into fields, each ingredient is matched to the catalog, units and allergens are checked, and nothing saves until every line is confirmed. See [pasting recipes](docs/recipe-import.md). |
 | **Ingredients** | Shared ingredient list with allergen tags, unit cost, pack size, category, and vendor. Recipes inherit allergens and costing from here. |
-| **Events** | The calendar: date, headcount, location and notes. Each event links to the **Banquet or Custom Menu** that holds its food (costing, packets, Production). Since 2026-11-29; older event menus were moved to linked Custom Menus. |
+| **Events** | The calendar: date, headcount, location and notes. Each event links to the **banquet or custom menu** that holds its food (costing, packets, Production). Since 2026-11-29; older event menus were moved to linked Custom Menus. |
 | **Event Proposals** | Opens on a short **chef's proposal**: the event, the attached Custom Menu with its margins at the ticket price, and other costs with who has each number. A blank cost prints as "to come", never $0. Prints a short **executive brief**; "Propose this event" on a Custom Menu starts one with its guests, price and dishes. Behind it is the leadership **decision pack** for a proposed event, following Foxtown's 12-section event template: executive summary, strategy, run of show (each part in a room, with the kitchen the food comes from), pre-sold vs day-of revenue, costs with food from a linked **Custom Menu** and labor from the staffing (RACI) table, break-even guests, downside / target / upside scenarios, logistics, presale checkpoints, risks, two approval gates with sign-offs, and a post-event reconciliation. "Still to fill in" lists what blocks the gate review. Prints a Letter-size pack (save as PDF) and, once approved, puts the event on the calendar. |
 | **Festivals** | Forecast sales from attendance and menu mix, scale recipes and nested sub-recipes, build prep/order guides, and produce a live **proposal P&L** with labor, fees, event expenses, break-even revenue, and target-margin pricing. **Print Packet** combines proposed menu costing, allergens, scaled recipes, and a prep pull list. |
-| **Custom Menus** | One-off menus for a single occasion (internal events, pop-ups, tastings, ticketed dinners with a choice of courses). Add saved recipes, sub-recipes or raw ingredients (e.g. buns) by portion per guest or fixed total; see food cost per guest and food cost %. Prints a **full packet** (menu with descriptions, costing rollup, allergen grid, scaled recipes, pull list) or a **kitchen / client copy** with no dollars. See [custom menus](docs/custom-menus.md). |
+| **Custom menus** | One-off menus for a single occasion (internal events, pop-ups, tastings, ticketed dinners with a choice of courses). Add saved recipes, sub-recipes or raw ingredients (e.g. buns) by portion per guest or fixed total; see food cost per guest and food cost %. Prints a **full packet** (menu with descriptions, costing rollup, allergen grid, scaled recipes, pull list) or a **kitchen / client copy** with no dollars. See [custom menus](docs/custom-menus.md). |
 | **Banquets** | Transcribe a **Banquet Event Order (BEO)**: the header (contact, service window, room, special instructions, setup) plus food lines that link each recipe to its **ordered count**. Every dish scales by the ordered amount into one **aggregated prep / pull sheet** (sub-recipes exploded to raw items, summed by category), with a printable kitchen prep sheet. Customer pricing & beverage/additional charges are out of scope — this is the kitchen side of the BEO. |
-| **Prep Orders** *(hidden)* | Shared Daily Prep for chef ordering and printing; an admin-only daily worksheet for actuals, ingredient deductions, closeout, and CSV/Excel accounting exports. Hidden from the menu, Today and search since 2026-11-29 (the commissary closed); pages, data and printed QR links still work. |
+| **Prep Orders** *(hidden)* | Shared Daily prep for chef ordering and printing; an admin-only daily worksheet for actuals, ingredient deductions, closeout, and CSV/Excel accounting exports. Hidden from the menu, Today and search since 2026-11-29 (the commissary closed); pages, data and printed QR links still work. |
 | **Preservation** | Net-weight/yield tracking for dehydration, freeze-drying, curing and fermentation, reviewed input-cost concentration, explicit catalog price posting, retained history and printable QR batch labels. See [preservation batches](docs/preservation-batches.md). |
 | **Smoking** | Multi-product smoker runs, thermometer photos, browser-local OCR/manual summaries, checkpoints, actual yields, audited review, history and printable QR lot sheets. |
-| **Monthly Tracker** | Calendar of daily gross sales, labor dollars and invoice-dated food purchases, with reviewed invoice-to-ingredient matching, supplier price history and monthly CSV. Manager/admin access. |
+| **Monthly tracker** | Calendar of daily gross sales, labor dollars and invoice-dated food purchases, with reviewed invoice-to-ingredient matching, supplier price history and monthly CSV. Manager/admin access. |
 | **Vendors / Venues / Users** | Manage suppliers, locations, and team access. |
 
 See the [kitchen and accounting guide](docs/prep-orders-guide.md) and [migration / rollout checklist](docs/prep-orders-rollout.md).
@@ -52,7 +52,7 @@ Use **⌘K / Ctrl+K** to search recipes/ingredients or run actions: print this w
 
 Roles are read from the database on every request, so a role change or removed account takes effect on the user's next click. Inventory is kept by the accounting team outside this app; the old Inventory and Order Guide pages are retired (their data is kept). Menu rollouts still generate their own vendor order guide.
 
-Today shows every venue. Schedule and Monthly Tracker use the **Default venue** picked in the header (your home venue until you change it), and new records start with it; recipes and ingredients are shared company-wide.
+Today shows every venue. Schedule and Monthly tracker use the **Default venue** picked in the header (your home venue until you change it), and new records start with it; recipes and ingredients are shared company-wide.
 
 ---
 
@@ -163,7 +163,7 @@ print alone or at the front of individual and weekly cook packets. Apply
 
 ## Prep Orders
 
-`/prep-orders` opens **Daily Prep**: chefs order for their assigned venue and view the shared recipe totals and destination quantities. Managers/admins generate frozen prep sheets; all signed-in chefs can view and reprint them.
+`/prep-orders` opens **Daily prep**: chefs order for their assigned venue and view the shared recipe totals and destination quantities. Managers/admins generate frozen prep sheets; all signed-in chefs can view and reprint them.
 
 Admins use **Closeout** for one daily worksheet populated from the orders: enter made/sent quantities, cook and notes; add venue-supplied ingredient deductions; preview charges; save each item; then finish the day and export accounting. Recipe labor standards apply automatically, and missing costs remain explicitly pending. Ingredient deductions reduce only the supplying venue’s food charge, with labor unchanged.
 

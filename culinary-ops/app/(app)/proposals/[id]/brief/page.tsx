@@ -39,7 +39,7 @@ export default async function ProposalBrief({ params }: { params: Promise<{ id: 
 
   return <PrintController label="Print / Save as PDF">
     <div className={`mx-auto max-w-[8.5in] ${styles.packet}`}>
-      <div className="no-print mb-4"><Link href={`/proposals/${id}`} className="text-sm text-action hover:underline">← {proposal.title}</Link></div>
+      <div className="no-print mb-4"><Link href={`/proposals/${id}`} className="text-sm text-action hover:underline">Back to {proposal.title}</Link></div>
       {missing.length > 0 && <div className="no-print mb-4 border-l-2 border-watch-600 bg-watch-50 px-3 py-2 text-sm text-watch-950" role="status">
         <p className="font-semibold">Before you send this ({missing.length} to fill in)</p>
         <p>{missing.map((m) => m.text).join(" ")}</p>

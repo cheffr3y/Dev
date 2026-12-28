@@ -1,3 +1,4 @@
+import { sentenceCase } from "@/lib/format/sentence-case";
 import { Drawer, DrawerButton } from "@/components/Drawer";
 import { VenueOptions } from "@/components/VenueOptions";
 import Link from "next/link";
@@ -44,7 +45,7 @@ export default async function BanquetsPage() {
 
   return (
     <div>
-      <PageHeader title="Banquets" subtitle="Transcribe BEOs and scale every dish to the ordered count." action={canEdit && <DrawerButton drawer="new-banquet">+ New Banquet</DrawerButton>} />
+      <PageHeader title="Banquets" subtitle="Transcribe BEOs and scale every dish to the ordered count." action={canEdit && <DrawerButton drawer="new-banquet">New banquet</DrawerButton>} />
 
       {printWeekStart && (
         <Card className="mb-5 p-4">
@@ -54,7 +55,7 @@ export default async function BanquetsPage() {
                 {printWeekStart.getTime() === thisWeekStart.getTime() ? "This week's prints" : "Next event week's prints"}
               </h2>
               <p className="text-sm text-zinc-500">
-                {fmtWeekRange(printWeekStart)} · {printWeekCount} event{printWeekCount === 1 ? "" : "s"}
+                {fmtWeekRange(printWeekStart)}, {printWeekCount} event{printWeekCount === 1 ? "" : "s"}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -90,7 +91,7 @@ export default async function BanquetsPage() {
               </div>
               <div className="flex items-center justify-between">
                 <p className="text-xs text-zinc-500">Everything else off the BEO is filled in on the next screen.</p>
-                <Button type="submit">Create & add food lines →</Button>
+                <Button type="submit">Create & add food lines</Button>
               </div>
             </form>
         </Drawer>
@@ -98,7 +99,7 @@ export default async function BanquetsPage() {
 
       {upcoming.length === 0 ? (
         <>
-          <h2 className="mb-3 text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Upcoming</h2>
+          <h2 className="mb-3 text-lg font-semibold tracking-[-0.02em]">Upcoming</h2>
           <EmptyState title="No upcoming banquets" hint={canEdit ? "Transcribe a BEO to get started." : undefined} />
         </>
       ) : (
@@ -107,7 +108,7 @@ export default async function BanquetsPage() {
 
       {/* Past banquets fold away (Jeff, 2026-11-29); nothing about them changes. */}
       {past.length > 0 && <details className="mt-10">
-        <summary className="cursor-pointer text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Past banquets ({past.length})</summary>
+        <summary className="cursor-pointer text-lg font-semibold tracking-[-0.02em]">Past banquets ({past.length})</summary>
         <DaySections heading="Past" banquets={[...past].reverse()} className="mt-3" />
       </details>}
     </div>
@@ -134,7 +135,7 @@ function DaySections({ heading, banquets, className }: { heading: string; banque
 
   return (
     <div className={className}>
-      <h2 className="mb-3 text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">{heading}</h2>
+      <h2 className="mb-3 text-lg font-semibold tracking-[-0.02em]">{heading}</h2>
       <div className="space-y-6">
         {[...groups.entries()].map(([key, group]) => {
           const date = group[0].date;
@@ -157,7 +158,7 @@ function DaySections({ heading, banquets, className }: { heading: string; banque
                   </Link>
                   {group.length > 1 && (
                     <Link href={`/banquets/day/${key}`} className="text-xs font-medium text-action hover:underline">
-                      Day prep →
+                      Day prep
                     </Link>
                   )}
                 </div>
@@ -196,14 +197,14 @@ function BanquetCard({
           <div>
             <h3 className="font-medium text-zinc-900">{banquet.name}</h3>
             <p className="text-sm text-zinc-500">
-              {banquet.venue.name} · {guestLabel(banquet.guestCount)} · {banquet._count.menuItems} dishes
+              {banquet.venue.name}, {guestLabel(banquet.guestCount)}, {banquet._count.menuItems} dishes
             </p>
           </div>
-          <Badge color={STATUS_COLOR[banquet.status]}>{banquet.status.toLowerCase()}</Badge>
+          <Badge color={STATUS_COLOR[banquet.status]}>{sentenceCase(banquet.status)}</Badge>
         </div>
         <p className="mt-2 text-sm font-medium text-zinc-700">
           {banquet.date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
-          {banquet.timeLabel ? ` · ${banquet.timeLabel}` : ""}
+          {banquet.timeLabel ? `, ${banquet.timeLabel}` : ""}
         </p>
       </Card>
     </Link>

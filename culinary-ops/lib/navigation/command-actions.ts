@@ -11,7 +11,7 @@ export function commandActions(role: "ADMIN" | "MANAGER" | "STAFF", now = new Da
     kind: "action", id: "print-banquet-week", name: "Print This Week’s Banquet Packet", meta: "Print · Mon–Sun",
     href: `/banquets/week/${week}/packet?print=1`, keywords: "beo weekly kitchen clipboard",
   }];
-  // Prep accounting, closeout and Daily Prep actions were removed with the commissary (2026-11-29).
+  // Prep accounting, closeout and Daily prep actions were removed with the commissary (2026-11-29).
   if (role !== "STAFF") actions.push({
     kind: "action", id: "merge-items", name: "Merge Duplicate Items", meta: "Review & compare",
     href: "/cleanup#duplicates", keywords: "ingredients cleanup consolidation",
@@ -22,7 +22,7 @@ export function commandActions(role: "ADMIN" | "MANAGER" | "STAFF", now = new Da
     kind: "action", id: "paste-recipe", name: "Paste a Recipe", meta: "From ChatGPT",
     href: "/recipes/import", keywords: "import copy chatgpt new recipe",
   }, {
-    kind: "action", id: "new-custom-menu", name: "New Custom Menu", meta: "Create",
+    kind: "action", id: "new-custom-menu", name: "New custom menu", meta: "Create",
     href: "/custom-menus", keywords: "one-off event banquet pop-up costing packet bbq",
   });
   actions.push({

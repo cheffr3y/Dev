@@ -101,7 +101,7 @@ export default async function ItemsPage({
       <PageHeader
         title="Ingredients"
         subtitle="Shared ingredients, allergen tags, costs, and vendors."
-        action={canEdit && <>{groups.length > 0 && <LinkButton href="/cleanup#duplicates" variant="secondary">Review {groups.length} possible {groups.length === 1 ? "duplicate" : "duplicates"}</LinkButton>}<DrawerButton drawer="new-ingredient">+ Add Ingredient</DrawerButton></>}
+        action={canEdit && <>{groups.length > 0 && <LinkButton href="/cleanup#duplicates" variant="secondary">Review {groups.length} possible {groups.length === 1 ? "duplicate" : "duplicates"}</LinkButton>}<DrawerButton drawer="new-ingredient">Add ingredient</DrawerButton></>}
       />
 
       <Card className="mb-4 space-y-3 p-4">
@@ -139,7 +139,7 @@ export default async function ItemsPage({
           {canEdit && <Link href="/invoices" className="text-action underline">Invoices</Link>}
         </div>
         {(missingCount > 0 || staleCount > 0) && (
-          <p className="text-xs text-zinc-600">Catalog price coverage: {missingCount} missing · {staleCount} stale ({PRICE_STALE_DAYS}+ days) · <Link href="/cleanup" className="font-medium text-gold underline">Cleanup</Link></p>
+          <p className="text-xs text-zinc-600">Catalog price coverage: {missingCount} missing, {staleCount} stale ({PRICE_STALE_DAYS}+ days), <Link href="/cleanup" className="font-medium text-gold underline">Cleanup</Link></p>
         )}
         {flag === "integrity" && <p className="text-sm text-watch-700">Showing ingredients used in recipes, custom menus or festival counts that are missing a cost, unit, or vendor.</p>}
       </Card>
@@ -161,11 +161,11 @@ export default async function ItemsPage({
       )}
       {rows.length > 0 && <Card role="region" aria-label="Ingredient editing grid" tabIndex={0} className="catalog-grid hidden overflow-x-auto md:block print:block"><EditGrid>
         <table className="w-full text-sm">
-          <thead className="bg-zinc-50 text-left text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">
+          <thead className="bg-zinc-50 text-left text-sm font-normal text-muted">
             <tr>
               <th className="px-4 py-2.5 font-medium">Ingredient</th>
               <th className="px-4 py-2.5 font-medium">Cost unit</th>
-              <th className="px-4 py-2.5 text-right font-medium">Unit Cost</th>
+              <th className="px-4 py-2.5 text-right font-medium">Unit cost</th>
               <th className="px-4 py-2.5 font-medium">Price age</th>
               <th className="px-4 py-2.5 font-medium">Category</th>
               <th className="px-4 py-2.5 font-medium">Allergens</th>
@@ -182,7 +182,7 @@ export default async function ItemsPage({
               <tr key={item.id} className="align-top">
                 <td className="px-4 py-2.5 font-medium text-zinc-800">
                   <InspectorLink kind="item" id={item.id}>{item.name}</InspectorLink>
-                  <Link href={`/items/${item.id}`} className="mt-1 block text-xs text-action hover:underline">{canEdit ? "edit / usage" : "view usage"}</Link>
+                  <Link href={`/items/${item.id}`} className="mt-1 block text-xs text-action hover:underline">{canEdit ? "Edit / usage" : "view usage"}</Link>
                   {duplicateIds.has(item.id) && <span className="mt-1 block text-xs text-watch-700">Possible duplicate</span>}
                 </td>
                 <td className="px-4 py-2.5 text-zinc-600">{canEdit ? <CatalogCell item={item} field="unit" vendors={vendors} /> : item.unit}</td>
@@ -201,8 +201,8 @@ export default async function ItemsPage({
                 <td className="px-4 py-2.5"><Badge>{item.category}</Badge></td>
                 <td className="px-4 py-2.5"><AllergenBadges allergens={item.allergens} /></td>
                 <td className="px-4 py-2.5 text-zinc-600">{canEdit ? <CatalogCell item={item} field="vendorId" vendors={vendors} /> : item.vendor?.name ?? "—"}</td>
-                <td className="px-4 py-2.5 font-mono text-xs text-zinc-600">{canEdit ? <CatalogCell item={item} field="sku" vendors={vendors} /> : item.sku ?? "—"}</td>
-                <td className="px-4 py-2.5 font-mono text-xs text-zinc-700">{canEdit ? <CatalogCell item={item} field="gcode" vendors={vendors} /> : item.gcode ?? "—"}</td>
+                <td className="px-4 py-2.5 text-xs text-zinc-600">{canEdit ? <CatalogCell item={item} field="sku" vendors={vendors} /> : item.sku ?? "—"}</td>
+                <td className="px-4 py-2.5 text-xs text-zinc-700">{canEdit ? <CatalogCell item={item} field="gcode" vendors={vendors} /> : item.gcode ?? "—"}</td>
                 <td className="px-4 py-2.5 text-zinc-600">{canEdit ? <CatalogCell item={item} field="packSize" vendors={vendors} /> : item.packSize ?? "—"}</td>
                 <td className="px-4 py-2.5"><Link href={`/items/${item.id}`} className="text-action hover:underline">{item._count.recipeItems}</Link></td>
                 {canEdit && (
@@ -227,7 +227,7 @@ export default async function ItemsPage({
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
-                  <span className="break-words">{item.category} · {item.vendor?.name ?? "No vendor"}</span>
+                  <span className="break-words">{item.category}, {item.vendor?.name ?? "No vendor"}</span>
                   {freshness.stale && <Badge color="amber">{freshness.label}</Badge>}
                   {duplicateIds.has(item.id) && <Badge color="amber">Possible duplicate</Badge>}
                 </div>

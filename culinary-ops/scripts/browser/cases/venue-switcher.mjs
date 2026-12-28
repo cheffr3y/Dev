@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { launchBrowser, browserBaseUrl } from "../harness.mjs";
 
-// Roadmap 2.1: the "Default venue" picker sets the venue on Schedule, Monthly Tracker and new records, never on Today.
+// Roadmap 2.1: the "Default venue" picker sets the venue on Schedule, Monthly tracker and new records, never on Today.
 const base = browserBaseUrl(), browser = await launchBrowser();
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -34,7 +34,7 @@ try {
 
   await page.goto(`${base}/schedule/cooks`);
   assert.equal(await page.getByLabel("Default venue", { exact: true }).inputValue(), target.id, "The choice follows you to other pages");
-  await page.getByText(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} · \\d+ active cook`)).waitFor();
+  await page.getByText(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}, \\d+ active cook`)).waitFor();
   await page.goto(`${base}/schedule`);
   await page.locator("main header").getByText(name, { exact: true }).waitFor(); // the week names its venue
   await page.reload();

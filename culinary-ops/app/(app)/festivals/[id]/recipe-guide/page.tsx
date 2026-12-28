@@ -48,7 +48,7 @@ export default async function FestivalRecipeGuidePage({ params }: { params: Prom
       <RecipePrintSettings />
       <div className="no-print mb-4 flex items-center justify-between">
         <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
-          ← {festival.name}
+          Back to {festival.name}
         </Link>
       </div>
 

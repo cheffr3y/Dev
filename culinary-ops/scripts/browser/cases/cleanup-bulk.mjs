@@ -87,7 +87,7 @@ try {
   // Mark checked names each ingredient with its tags, and stops if a tag moved since.
   await bar.getByRole("button", { name: "Mark checked…", exact: true }).click();
   await dialog.getByRole("heading", { name: "You've checked the labels for these 2 ingredients?", exact: true }).waitFor();
-  assert.match(await dialog.innerText(), /Heavy cream[\s\S]*Milk · Vegetarian[\s\S]*Oat milk[\s\S]*No allergens tagged · Vegan/);
+  assert.match(await dialog.innerText(), /Heavy cream[\s\S]*Milk, Vegetarian[\s\S]*Oat milk[\s\S]*No allergens tagged, Vegan/);
   await page.screenshot({ path: "/tmp/cleanup-bulk.png" });
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click(); await dialog.waitFor({ state: "detached" }); await untouched("cancelling");
   await db.item.update({ where: { id: oat }, data: { allergens: "tree_nuts" } });
@@ -105,7 +105,7 @@ try {
   await page.getByRole("button", { name: "Edit allergens for Whole milk", exact: true }).click(); const milkForm = page.getByRole("form", { name: "Allergens for Whole milk" });
   await milkForm.getByRole("checkbox", { name: "Milk" }).uncheck(); await milkForm.getByRole("button", { name: "Save allergens", exact: true }).click(); await milkForm.waitFor({ state: "detached" });
   await page.getByRole("button", { name: "Label checked for Whole milk", exact: true }).click();
-  assert.match(await dialog.innerText(), /No allergens tagged · Vegetarian[\s\S]*Suggested but not tagged: Milk/);
+  assert.match(await dialog.innerText(), /No allergens tagged, Vegetarian[\s\S]*Suggested but not tagged: Milk/);
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click(); await dialog.waitFor({ state: "detached" });
 
   // Select all covers the rows on screen, never ones the filter hides.

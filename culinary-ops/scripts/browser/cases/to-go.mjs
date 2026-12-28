@@ -61,10 +61,10 @@ try {
   manager = await login("manager");
   // HMR is a page inside the Recipes & Menus job: open the job, then its tab.
   await manager.locator("header").getByRole("link", { name: "Recipes", exact: true }).click();
-  await manager.getByRole("navigation", { name: "Recipes pages", exact: true }).getByRole("link", { name: "Home Meal Replacement", exact: true }).click();
+  await manager.getByRole("navigation", { name: "Recipes pages", exact: true }).getByRole("link", { name: "Home meal replacement", exact: true }).click();
   await manager.waitForURL(/\/to-go$/);
   const header = manager.locator("#new-to-go-rollup");
-  await manager.getByRole("button", { name: "+ New HMR Rollout", exact: true }).click();
+  await manager.getByRole("button", { name: "New HMR rollout", exact: true }).click();
   assert.equal(await header.getByLabel("Start with", { exact: true }).inputValue(), "blank");
   await header.getByLabel("Name", { exact: true }).fill("November HMR Proposal");
   await header.getByLabel("Venue", { exact: true }).selectOption(venue.id);
@@ -183,7 +183,7 @@ try {
   await staff.request.post(workspace, { headers: { "next-action": replay.headers["next-action"], "content-type": replay.headers["content-type"], origin: process.env.AUTH_URL }, data: replay.body });
   assert.equal(await prisma.toGoRollup.count(), count, "staff cannot copy proposals");
   await manager.goto(`${process.env.AUTH_URL}/to-go`);
-  await manager.getByText("+ New HMR Rollout", { exact: true }).click();
+  await manager.getByRole("button", { name: "New HMR rollout", exact: true }).click();
   await header.getByLabel("Name", { exact: true }).fill("Thanksgiving proposal");
   await header.getByLabel("Start with", { exact: true }).selectOption("thanksgiving");
   await save(manager, header, "Create HMR rollout", true);

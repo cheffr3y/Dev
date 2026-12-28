@@ -1,3 +1,4 @@
+import { sentenceCase } from "@/lib/format/sentence-case";
 import { Drawer, DrawerButton } from "@/components/Drawer";
 import { Button, DateInput, Input, LinkButton, PageHeader, Select } from "@/components/ui";
 import Link from "next/link";
@@ -38,7 +39,7 @@ export default async function SmokingPage({
       : venues;
   return (
     <div className="smoking">
-      <PageHeader title="Smoking program" subtitle="Product lots, thermometer photos, checkpoints and yields." action={<DrawerButton drawer="new-smoker-run">+ Start Smoker Run</DrawerButton>} />
+      <PageHeader title="Smoking program" subtitle="Product lots, thermometer photos, checkpoints and yields." action={<DrawerButton drawer="new-smoker-run">Start smoker run</DrawerButton>} />
       <Drawer id="new-smoker-run" title="Start a smoker run">
         <RunForm venues={selectable} cookName={user.name} />
       </Drawer>
@@ -88,8 +89,8 @@ export default async function SmokingPage({
                   <Link href={`/smoking/${run.id}`}>{data.name}</Link>
                 </h3>
                 <p>
-                  {run.businessDate.toISOString().slice(0, 10)} ·{" "}
-                  {run.venue.name} · {data.smoker} · {data.cookName}
+                  {run.businessDate.toISOString().slice(0, 10)},{" "}
+                  {run.venue.name}, {data.smoker}, {data.cookName}
                 </p>
                 {run.lots.map((lot) => {
                   const d = lotSchema.parse(lot.data),
@@ -102,16 +103,16 @@ export default async function SmokingPage({
                         {d.plan.label}
                       </Link>
                       <span>
-                        {d.plan.product} ·{" "}
-                        {d.plan.mode === "COLD" ? "Cold smoke" : "Hot smoke"} ·{" "}
-                        {d.status}
+                        {d.plan.product},{" "}
+                        {d.plan.mode === "COLD" ? "Cold smoke" : "Hot smoke"},{" "}
+                        {sentenceCase(d.status)}
                       </span>
                       <span>
                         {d.actual.summary?.durationMinutes == null
                           ? "Duration unrecorded"
-                          : `${d.actual.summary.durationMinutes} min reported`}{" "}
-                        · {fmtMeasure(d.actual.finished)}
-                        {y ? ` · ${y.percent.toFixed(1)}% yield` : ""}
+                          : `${d.actual.summary.durationMinutes} min reported`}
+                       , {fmtMeasure(d.actual.finished)}
+                        {y ? `, ${y.percent.toFixed(1)}% yield` : ""}
                       </span>
                       {d.actual.qualityNotes && <p>{d.actual.qualityNotes}</p>}
                     </div>

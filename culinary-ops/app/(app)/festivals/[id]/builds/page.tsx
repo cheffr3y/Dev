@@ -84,7 +84,7 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
     <div>
       <div className="no-print mb-4 flex items-center justify-between">
         <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
-          ← {festival.name}
+          Back to {festival.name}
         </Link>
       </div>
 

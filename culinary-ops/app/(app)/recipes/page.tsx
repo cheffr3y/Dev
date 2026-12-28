@@ -101,10 +101,10 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
                 <Field label="Station">
                   <Input name="station" placeholder="Pasta, Grill, Bar…" />
                 </Field>
-                <Field label="Yield Qty">
+                <Field label="Yield qty">
                   <Input name="yieldQty" type="number" step="0.1" min="0.1" defaultValue={1} />
                 </Field>
-                <Field label="Yield Unit">
+                <Field label="Yield unit">
                   <Input name="yieldUnit" defaultValue="servings" />
                 </Field>
                 <Field label="Menu Price ($)">

@@ -43,7 +43,7 @@ export function ImportWorkspace({ items, recipes, remembered }: { items: Item[];
   const matcher = useMemo(() => buildMatcher([...items.map(item => ({ ref: `item:${item.id}`, name: item.name })), ...recipes.map(recipe => ({ ref: `recipe:${recipe.id}`, name: recipe.name }))], new Map(remembered)), [items, recipes, remembered]);
   const options = useMemo<ComboOption[]>(() => [
     ...items.map(item => ({ id: `item:${item.id}`, label: item.name, meta: isUnpriced(item.unitCost) ? `no price / ${unitLabel(item.unit)}` : `${money(item.unitCost, 5)} / ${unitLabel(item.unit)}`, keywords: item.category })),
-    ...recipes.map(recipe => ({ id: `recipe:${recipe.id}`, label: recipe.name, meta: `Sub-recipe · makes ${num(recipe.yieldQty)} ${unitLabel(recipe.yieldUnit)}`, keywords: `sub-recipe house ${recipe.category}` })),
+    ...recipes.map(recipe => ({ id: `recipe:${recipe.id}`, label: recipe.name, meta: `Sub-recipe, makes ${num(recipe.yieldQty)} ${unitLabel(recipe.yieldUnit)}`, keywords: `sub-recipe house ${recipe.category}` })),
   ], [items, recipes]);
 
   function open(recipe: ParsedRecipe, index: number) {
@@ -147,7 +147,7 @@ export function ImportWorkspace({ items, recipes, remembered }: { items: Item[];
   return <div className="space-y-4">
     {found.length > 1 && <Card className="p-4"><fieldset><legend className="text-sm font-medium text-ink">This paste has {found.length} recipes. Which one?</legend>
       <div className="mt-2 flex flex-wrap gap-2">{found.map((recipe, index) => <label key={index} className={cn("flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm", index === chosen ? "border-primary bg-stone" : "border-hairline")}>
-        <input type="radio" name="which-recipe" checked={index === chosen} onChange={() => open(recipe, index)} /><span>{recipe.name || `Recipe ${index + 1}`} <span className="text-xs text-zinc-500">{recipe.ingredients.length} ingredients · {recipe.steps.length} steps{index === found.length - 1 ? " · latest" : ""}</span></span></label>)}</div>
+        <input type="radio" name="which-recipe" checked={index === chosen} onChange={() => open(recipe, index)} /><span>{recipe.name || `Recipe ${index + 1}`} <span className="text-xs text-zinc-500">{recipe.ingredients.length} ingredients, {recipe.steps.length} steps{index === found.length - 1 ? ", latest" : ""}</span></span></label>)}</div>
     </fieldset></Card>}
 
     <Card className="p-4">
@@ -168,7 +168,7 @@ export function ImportWorkspace({ items, recipes, remembered }: { items: Item[];
       {guesses.length > 0 && <div className="flex flex-wrap items-center gap-3 border-b border-hairline bg-watch-50 px-4 py-2 text-sm text-watch-800"><span>{guesses.length} best {guesses.length === 1 ? "guess" : "guesses"} to check. Whatever you confirm is remembered for next time.</span>
         {guesses.length > 1 && <Button type="button" variant="secondary" onClick={() => set({ rows: draft.rows.map(row => row.how === "guess" ? { ...row, how: "picked" } : row) })}>All {guesses.length} are right</Button>}</div>}
       <div ref={rowsRef}>{draft.rows.map(row => <ImportRow key={row.id} row={row} catalog={catalog} options={options} ranked={matcher.ranked} issue={review.issues.get(row.id)} combined={review.combined.get(row.id)} cost={review.costs.get(row.id)} change={(change, fit) => setRow(row.id, change, fit)} />)}</div>
-      <p className="border-t border-hairline px-4 py-2.5 text-right text-sm text-ink"><span className="text-zinc-500">{review.estimate ? "Cost so far (some lines aren't costed)" : "Batch cost"}</span> <strong className="tabular-nums">{money(review.total)}</strong>{review.yieldQty > 0 && draft.yieldUnit.trim() && <span className="tabular-nums text-zinc-500"> · {money(costPerYieldUnit(review.total, review.yieldQty))} per {costUnitLabel(draft.yieldUnit)}</span>}</p>
+      <p className="border-t border-hairline px-4 py-2.5 text-right text-sm text-ink"><span className="text-zinc-500">{review.estimate ? "Cost so far (some lines aren't costed)" : "Batch cost"}</span> <strong className="tabular-nums">{money(review.total)}</strong>{review.yieldQty > 0 && draft.yieldUnit.trim() && <span className="tabular-nums text-zinc-500">, {money(costPerYieldUnit(review.total, review.yieldQty))} per {costUnitLabel(draft.yieldUnit)}</span>}</p>
     </Card>
 
     {review.looks.length > 0 && <Card className="border-watch-300 bg-watch-50 p-4"><h2 className="text-sm font-semibold text-watch-800">Worth a look</h2><ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-watch-800">{review.looks.map(note => <li key={note}>{note}</li>)}</ul></Card>}
@@ -179,7 +179,7 @@ export function ImportWorkspace({ items, recipes, remembered }: { items: Item[];
         <Field label="Critical / food safety"><Textarea rows={3} value={draft.criticalNotes} onChange={event => set({ criticalNotes: event.target.value })} /></Field>
         <Field label="Storage & holding"><Textarea rows={3} value={draft.storage} onChange={event => set({ storage: event.target.value })} /></Field>
         <Field label="Shelf life"><Input value={draft.shelfLife} onChange={event => set({ shelfLife: event.target.value })} /></Field>
-        <fieldset><legend className="mb-1 text-xs font-semibold uppercase tracking-[0.02em] text-zinc-600">Allergens the recipe lists</legend>
+        <fieldset><legend className="mb-1 text-sm font-medium text-ink">Allergens the recipe lists</legend>
           {listed.length ? <div className="flex flex-wrap gap-x-4 gap-y-1">{listed.map(key => <label key={key} className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={draft.allergens.includes(key)} onChange={event => set({ allergens: event.target.checked ? [...draft.allergens, key] : draft.allergens.filter(entry => entry !== key) })} />{allergenLabel(key)}</label>)}</div> : <p className="text-sm text-zinc-500">None listed.</p>}
           <p className="mt-1 whitespace-pre-line text-xs text-zinc-500">{parsed.allergenText && <>It says: “{parsed.allergenText}” </>}Your ingredients add their own tags on top.</p></fieldset>
       </div>
@@ -204,7 +204,7 @@ function ImportRow({ row, catalog, options, ranked, issue, combined, cost, chang
   if (row.skip) return <div className="flex flex-wrap items-center gap-3 border-b border-hairline px-4 py-2 text-sm text-zinc-500"><s>{row.line.raw}</s><span>Left out. Its cost and allergens won&apos;t count.</span><button type="button" className="text-action underline" onClick={() => change({ skip: false })}>Put it back</button></div>;
   return <div role="group" aria-label={name} data-needs-you={issue ? true : undefined} className={cn("border-b border-l-4 border-b-hairline px-3 py-2.5", issue ? "border-l-watch-400" : "border-l-transparent")}>
     <div className="grid grid-cols-2 items-start gap-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_5.5rem_6rem_minmax(0,1fr)_4.5rem_4rem]">
-      <div className="col-span-2 self-center text-sm text-ink lg:col-span-1"><span className="text-xs text-zinc-500">{row.line.group && `${row.line.group} · `}Recipe says</span><br />{name}</div>
+      <div className="col-span-2 self-center text-sm text-ink lg:col-span-1"><span className="text-xs text-zinc-500">{row.line.group && `${row.line.group}, `}Recipe says</span><br />{name}</div>
       <div className="col-span-2 lg:col-span-1">
         {row.how === "new" ? <div className="grid grid-cols-2 gap-1.5"><div className="col-span-2"><Input aria-label="New ingredient name" value={row.newName} onChange={event => change({ newName: event.target.value })} /></div>
           <Select aria-label="New ingredient category" value={row.newCategory} onChange={event => change({ newCategory: event.target.value })}>{INGREDIENT_CATEGORIES.map(category => <option key={category}>{category}</option>)}</Select>
@@ -220,7 +220,7 @@ function ImportRow({ row, catalog, options, ranked, issue, combined, cost, chang
     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
       {issue ? <span className="text-watch-700">{issue}</span> : <span className="text-good-600">{row.how === "exact" ? "Same name" : row.how === "remembered" ? "Matched last time" : row.how === "new" ? "Will be added with no price or allergen tags yet" : "Confirmed"}</span>}
       {row.how === "guess" && <Button type="button" variant="secondary" className="px-2 py-0.5 text-xs" aria-label={`Yes, ${name} is ${resolved?.name}`} onClick={() => change({ how: "picked" }, true)}>Yes, that&apos;s it</Button>}
-      {(row.how === "" || row.how === "guess") && <button type="button" className="text-action underline" onClick={() => change({ ref: "", how: "new" }, true)}>+ New ingredient</button>}
+      {(row.how === "" || row.how === "guess") && <button type="button" className="text-action underline" onClick={() => change({ ref: "", how: "new" }, true)}>New ingredient</button>}
       {row.how === "new" && <button type="button" className="text-action underline" onClick={() => change({ how: "" })}>Pick an existing one instead</button>}
       {target?.kind === "recipe" && <Badge color="blue">Sub-recipe</Badge>}
       {target?.kind === "item" && resolved && !resolved.fits(row.unit) && <a href={`/items/${target.id}#ingredient-measurements`} target="_blank" rel="noreferrer" className="text-action underline">Set its weight per each or density ↗</a>}

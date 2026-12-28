@@ -19,7 +19,7 @@ export default async function ImportRecipePage() {
   ]);
   const byId = new Map(recipes.map(recipe => [recipe.id, recipe])), costs = buildCostStatus(recipes);
   return <div>
-    <Link href="/recipes" className="text-sm text-action hover:underline">← Recipes</Link>
+    <Link href="/recipes" className="mb-4 inline-block text-sm text-action hover:underline">Back to recipes</Link>
     <PageHeader title="Paste a recipe" subtitle="Copy a recipe from ChatGPT, paste it here, check the matches, save." />
     <ImportWorkspace items={items}
       recipes={recipes.map(({ id, name, category, yieldQty, yieldUnit }) => ({ id, name, category, yieldQty, yieldUnit, allergens: effectiveAllergens(id, byId).join(","), cost: costs.get(id)?.total ?? 0, complete: costs.get(id)?.complete ?? false }))}

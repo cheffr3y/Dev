@@ -1,3 +1,4 @@
+import { sentenceCase } from "@/lib/format/sentence-case";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
@@ -75,17 +76,17 @@ export default async function FestivalAccountingPage({ params }: { params: Promi
     <div>
       <div className="no-print mb-4">
         <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
-          ← {festival.name}
+          Back to {festival.name}
         </Link>
       </div>
       <PageHeader
         title="Accounting"
-        subtitle={`${festival.name} · live proposal cost-out from menu, recipes & sub-recipes`}
+        subtitle={`${festival.name}, live proposal cost-out from menu, recipes & sub-recipes`}
         action={
           <div className="flex items-center gap-2">
-            <Badge color={STATUS_COLOR[festival.status]}>{festival.status.toLowerCase()}</Badge>
+            <Badge color={STATUS_COLOR[festival.status]}>{sentenceCase(festival.status)}</Badge>
             <LinkButton href={`/festivals/${festival.id}/proposal`} variant="gold">
-              View proposal →
+              View proposal
             </LinkButton>
           </div>
         }
@@ -149,7 +150,7 @@ export default async function FestivalAccountingPage({ params }: { params: Promi
                     <td className="px-4 py-2">
                       <div className="font-medium text-zinc-800">{item.name}</div>
                       <div className="text-xs text-zinc-500">
-                        {item.tent.name} · {item.recipe ? item.recipe.name : "no recipe linked"}
+                        {item.tent.name}, {item.recipe ? item.recipe.name : "no recipe linked"}
                       </div>
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{num(fc.chosenPortions)}</td>

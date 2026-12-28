@@ -28,7 +28,7 @@ async function save(form) {
 async function editCream(page) {
   await page.goto(`${base}/items`);
   const row = page.getByRole("row").filter({ hasText: "Allergen test cream" });
-  const href = await row.getByRole("link", { name: "edit / usage", exact: true }).getAttribute("href");
+  const href = await row.getByRole("link", { name: "Edit / usage", exact: true }).getAttribute("href");
   await page.goto(base + href);
   return page.locator("#ingredientForm");
 }
@@ -91,7 +91,7 @@ try {
   console.log("Ingredient saves and clearing propagate through nested recipes and prints; manual tags survive recipe saves.");
 
   await manager.goto(`${base}/items`);
-  await manager.getByText("+ Add Ingredient", { exact: true }).click();
+  await manager.getByRole("button", { name: "Add ingredient", exact: true }).click();
   const create = manager.locator("form").filter({ has: manager.getByRole("button", { name: "Add ingredient", exact: true }) });
   const newIngredient = `Allergen test mayonnaise ${Date.now()}`;
   await create.getByLabel("Name", { exact: true }).fill(newIngredient);
@@ -103,13 +103,13 @@ try {
   await newRow.getByRole("list", { name: "Ingredient allergens" }).getByText("Eggs", { exact: true }).waitFor();
   console.log("New ingredient allergen tags persisted.");
   if (process.env.INGREDIENT_REVIEW_DIR) {
-    await manager.getByText("+ Add Ingredient", { exact: true }).click();
+    await manager.getByRole("button", { name: "Add ingredient", exact: true }).click();
     await manager.screenshot({ path: join(process.env.INGREDIENT_REVIEW_DIR, "ingredients.png"), fullPage: true });
   }
   const staff = await login("staff");
   await staff.goto(`${base}/items`);
-  assert.equal(await staff.getByText("+ Add Ingredient", { exact: true }).count(), 0);
-  assert.equal(await staff.getByRole("link", { name: "edit / usage", exact: true }).count(), 0);
+  assert.equal(await staff.getByRole("button", { name: "Add ingredient", exact: true }).count(), 0);
+  assert.equal(await staff.getByRole("link", { name: "Edit / usage", exact: true }).count(), 0);
   await staff.getByRole("row").filter({ hasText: newIngredient }).getByText("Eggs", { exact: true }).waitFor();
   await staff.goto(soupUrl);
   await staff.getByRole("tab", { name: "HACCP & Compliance", exact: true }).click();

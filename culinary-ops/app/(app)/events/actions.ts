@@ -65,7 +65,7 @@ export async function deleteEvent(formData: FormData) {
 }
 
 // Roadmap 4.4 (Jeff, 2026-11-29): an Event is a calendar entry. Its food lives in one linked Banquet
-// or Custom Menu; event menus are no longer edited here (old ones moved to linked Custom Menus).
+// or custom menu; event menus are no longer edited here (old ones moved to linked custom menus).
 const linkSchema = z.object({ eventId: z.string().min(1).max(150), plan: z.string().max(200) });
 
 export async function linkEventPlan(formData: FormData) {
@@ -86,7 +86,7 @@ export async function linkEventPlan(formData: FormData) {
   revalidatePath(`/events/${eventId}`);
 }
 
-// Start a Custom Menu from the event's date, venue and headcount, link it, and open it to add dishes.
+// Start a custom menu from the event's date, venue and headcount, link it, and open it to add dishes.
 export async function createEventCustomMenu(formData: FormData) {
   await requireRole("MANAGER");
   const eventId = z.string().min(1).max(150).parse(formData.get("eventId"));

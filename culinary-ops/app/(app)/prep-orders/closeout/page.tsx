@@ -152,7 +152,7 @@ export default async function CloseoutPage({
         Fill in what was made and sent. Add ingredient deductions where needed,
         Preview charges, save each item, then finish the day.
       </p>
-      {jobLogs.length > 0 && <Card className="mb-5 p-4"><h2 className="mb-2 font-semibold">Cook project logs</h2><p className="mb-3 text-sm text-zinc-500">Review submitted yields and notes before entering item results. Elapsed time includes cooking and waiting; labor still needs your review.</p>{jobLogs.map(job => <p key={job.id} className="border-t border-hairline py-2 text-sm"><Link className="text-action underline" href={`/prep-orders/closeout/scan?job=${job.id}`}>{job.recipeName} · {job.cookName} · {job.reviewedAt ? "Reviewed" : job.finishedAt ? "Awaiting review" : "In progress"}</Link>{job.finishedAt && <> · {job.actualQty} {job.actualUnit} · {durationLabel(elapsedMinutes(job.startedAt, job.finishedAt))}</>}</p>)}</Card>}
+      {jobLogs.length > 0 && <Card className="mb-5 p-4"><h2 className="mb-2 font-semibold">Cook project logs</h2><p className="mb-3 text-sm text-zinc-500">Review submitted yields and notes before entering item results. Elapsed time includes cooking and waiting; labor still needs your review.</p>{jobLogs.map(job => <p key={job.id} className="border-t border-hairline py-2 text-sm"><Link className="text-action underline" href={`/prep-orders/closeout/scan?job=${job.id}`}>{job.recipeName}, {job.cookName}, {job.reviewedAt ? "Reviewed" : job.finishedAt ? "Awaiting review" : "In progress"}</Link>{job.finishedAt && <>, {job.actualQty} {job.actualUnit}, {durationLabel(elapsedMinutes(job.startedAt, job.finishedAt))}</>}</p>)}</Card>}
       {closed ? (
         <Card className="mb-5 p-5">
           <strong>Day finished</strong>
@@ -177,8 +177,8 @@ export default async function CloseoutPage({
         {batches.map((b) => (
           <div key={b.id} className="border-t py-3">
             <p className="font-medium">
-              {b.recipe.name} · Made {b.outputQty} {b.outputUnit} · Kept{" "}
-              {b.retainedQty ?? "historical"} · Production waste{" "}
+              {b.recipe.name}, made {b.outputQty} {b.outputUnit}, kept{" "}
+              {b.retainedQty ?? "historical"}, production waste{" "}
               {b.productionWasteQty ?? "historical"}
             </p>
             {b.notes && (
@@ -187,8 +187,8 @@ export default async function CloseoutPage({
             <p className="text-sm">
               {b.transfers
                 .map((t) => `${t.venue.name}: ${t.quantity} ${t.unit}`)
-                .join(" · ")}{" "}
-              · Cook: {b.cookName ?? "historical record"}
+                .join(", ")}
+             , cook: {b.cookName ?? "historical record"}
             </p>
           </div>
         ))}
@@ -197,7 +197,7 @@ export default async function CloseoutPage({
           .map((t) => (
             <p key={t.id} className="py-2">
               <Link href={`/prep-orders/transfers/${t.id}`}>
-                Pickup · {t.recipe?.name} → {t.venue.name} · {t.quantity}{" "}
+                Pickup: {t.recipe?.name} to {t.venue.name}, {t.quantity}{" "}
                 {t.unit}
               </Link>
             </p>
@@ -235,7 +235,7 @@ export default async function CloseoutPage({
             .filter((l) => l.status === "SHORT" || l.status === "NOT_MADE")
             .map((l) => (
               <p key={l.id}>
-                Shortage · {l.recipe.name} → {l.destinationVenue.name}:{" "}
+                Shortage: {l.recipe.name} to {l.destinationVenue.name}:{" "}
                 {l.notes}
               </p>
             ))}
@@ -243,10 +243,10 @@ export default async function CloseoutPage({
             (readCost(b.costingSnapshot)?.productionSupplies ?? []).map(
               (s, i) => (
                 <p key={`${b.id}-${i}`} className="text-sm">
-                  Production {b.recipe.name} · supplied by{" "}
+                  Production {b.recipe.name}, supplied by{" "}
                   {venues.find((v) => v.id === s.venueId)?.name}:{" "}
-                  {items.find((v) => v.id === s.itemId)?.name ?? s.itemId} ·{" "}
-                  {s.quantity} {s.unit} · {s.note} · Shared/retained supply
+                  {items.find((v) => v.id === s.itemId)?.name ?? s.itemId},{" "}
+                  {s.quantity} {s.unit}, {s.note}, shared/retained supply
                   facts
                 </p>
               ),
@@ -262,7 +262,7 @@ export default async function CloseoutPage({
                   className="text-action-strong"
                   href={`/prep-orders/transfers/${t.id}`}
                 >
-                  {t.recipe?.name ?? t.batch?.recipe.name} → {t.venue.name} ·{" "}
+                  {t.recipe?.name ?? t.batch?.recipe.name} to {t.venue.name},{" "}
                   {s?.charge.total == null && s
                     ? "Pending costs"
                     : t.accountingState === "LEGACY"
@@ -277,9 +277,9 @@ export default async function CloseoutPage({
                 {s?.capture.supplies.map((v, i) => (
                   <p key={i} className="text-sm">
                     Supplied by {venues.find((x) => x.id === v.venueId)?.name}:{" "}
-                    {items.find((x) => x.id === v.itemId)?.name ?? v.itemId} ·{" "}
-                    {v.quantity} {v.unit} · {v.note}
-                    {v.shared ? " · Held for shared-supply review" : ""}
+                    {items.find((x) => x.id === v.itemId)?.name ?? v.itemId},{" "}
+                    {v.quantity} {v.unit}, {v.note}
+                    {v.shared ? ", held for shared-supply review" : ""}
                   </p>
                 ))}
               </div>
@@ -310,7 +310,7 @@ export default async function CloseoutPage({
         </p>
         {waste.map((w) => (
           <p key={w.id} className="text-sm">
-            {w.quantity} {w.unit} · {w.reason} · {w.stableId}
+            {w.quantity} {w.unit}, {w.reason}, {w.stableId}
           </p>
         ))}
       </details>

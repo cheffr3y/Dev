@@ -77,7 +77,7 @@ export function AddLineForm({ orderId, recipes }: { orderId: string; recipes: Re
       <p className="text-xs text-zinc-500">
         {recipe
           ? `Locked to the recipe's base unit (${unitLabel(recipe.yieldUnit)})${
-              family && FAMILY_HINT[family] ? ` · ${FAMILY_HINT[family]}` : ""
+              family && FAMILY_HINT[family] ? `, ${FAMILY_HINT[family]}` : ""
             }.`
           : "Pick a recipe to choose a quantity and unit."}
       </p>

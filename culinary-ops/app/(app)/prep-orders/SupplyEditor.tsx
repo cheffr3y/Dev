@@ -154,7 +154,7 @@ export function SupplyEditor({
           ])
         }
       >
-        + Supplied ingredient
+        Add supplied ingredient
       </button>
     </div>
   );

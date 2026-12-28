@@ -102,7 +102,7 @@ export default async function FestivalPrepSheetPage({ params }: { params: Promis
     <div>
       <div className="no-print mb-4 flex items-center justify-between">
         <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
-          ← {festival.name}
+          Back to {festival.name}
         </Link>
       </div>
 

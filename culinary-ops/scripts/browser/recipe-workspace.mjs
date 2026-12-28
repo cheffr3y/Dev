@@ -60,7 +60,7 @@ try{
  await page.getByLabel('Name',{exact:true}).fill('Caesar Test Dressing');
  await page.getByLabel('Menu Price ($)',{exact:true}).fill('2');
  await page.getByRole('tab',{name:'HACCP & Compliance',exact:true}).click();
- await page.getByLabel('Storage Instructions',{exact:false}).fill('Covered, labeled, FIFO.');
+ await page.getByLabel('Storage instructions',{exact:false}).fill('Covered, labeled, FIFO.');
  await page.locator('input[name="allergen"][value="sesame"]').check();
  assert.match(await page.locator('.recipe-command-header + section').innerText(),/sesame/);
  await page.getByRole('tab',{name:'History / Changelog',exact:true}).click();

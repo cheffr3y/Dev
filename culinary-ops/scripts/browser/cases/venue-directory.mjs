@@ -117,7 +117,7 @@ try {
 
   // A newly created holiday plan can select a room under its parent.
   await admin.goto(`${process.env.AUTH_URL}/to-go`);
-  await admin.getByText("+ New HMR Rollout", { exact: true }).click();
+  await admin.getByRole("button", { name: "New HMR rollout", exact: true }).click();
   const create = admin.locator("#new-to-go-rollup");
   await create.getByLabel("Name", { exact: true }).fill("Room-specific holiday plan");
   await create.getByLabel("Start with", { exact: true }).selectOption("blank");
@@ -129,12 +129,12 @@ try {
   assert.equal(created.venueId, renards.id);
 
   await admin.goto(`${process.env.AUTH_URL}/venues`);
-  await admin.getByRole("heading", { name: "Venues & Rooms", exact: true }).waitFor();
+  await admin.getByRole("heading", { name: "Venues & rooms", exact: true }).waitFor();
   assert.equal(await admin.getByRole("button", { name: "Add venue", exact: true }).count(), 0);
   assert.equal(await admin.locator('input[name="name"]').count(), 0);
   await admin.screenshot({ path: `${output}/directory.png`, fullPage: true });
   await admin.goto(`${process.env.AUTH_URL}/to-go`);
-  await admin.getByText("+ New HMR Rollout", { exact: true }).click();
+  await admin.getByRole("button", { name: "New HMR rollout", exact: true }).click();
   await admin.screenshot({ path: `${output}/holiday-selector.png`, fullPage: true });
 
   // The Inventory page is retired (legacy stock rows stay in the database, checked above).

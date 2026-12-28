@@ -78,7 +78,7 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
     <div className={`recipe-print recipe-packet mx-auto max-w-[8.5in] ${styles.packet}`}>
       <RecipePrintSettings />
       <div className="no-print mb-4 flex items-center justify-between gap-3">
-        <Link href={`/festivals/${id}`} className="text-sm text-action hover:underline">← {festival.name}</Link>
+        <Link href={`/festivals/${id}`} className="text-sm text-action hover:underline">Back to {festival.name}</Link>
       </div>
       <FestivalTabs festivalId={id} />
 

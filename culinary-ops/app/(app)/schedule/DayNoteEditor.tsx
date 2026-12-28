@@ -91,7 +91,7 @@ export function DayNoteEditor({
         {shown.length ? (
           <DayEventsContent events={shown} />
         ) : (
-          <span className="block text-center text-xs uppercase tracking-[0.08em] text-zinc-300 transition-colors group-hover/note:text-zinc-500 font-semibold">
+          <span className="block text-center transition-colors group-hover/note:text-zinc-500 text-sm text-muted">
             Add event
           </span>
         )}
@@ -112,7 +112,7 @@ export function DayNoteEditor({
                 <h2 id={`day-events-title-${dateIso}`} className="font-display text-xl text-ink">
                   Daily events
                 </h2>
-                <p className="text-xs uppercase tracking-[0.08em] text-zinc-500 font-semibold">{dateIso}</p>
+                <p className="text-[13px] text-muted">{dateIso}</p>
               </div>
               <button type="button" onClick={() => setOpen(false)} className="text-zinc-500 hover:text-ink" aria-label="Close">
                 ✕
@@ -122,7 +122,7 @@ export function DayNoteEditor({
             <div className="flex-1 space-y-4 overflow-y-auto p-5">
               {draft.map((event, i) => (
                 <fieldset key={i} className="rounded-md border border-[--sched-border] p-3">
-                  <legend className="flex items-center gap-2 px-1 text-xs uppercase tracking-[0.08em] text-zinc-500 font-semibold">
+                  <legend className="flex items-center gap-2 px-1 text-sm font-medium text-ink">
                     Event {i + 1}
                     {draft.length > 1 && (
                       <button
@@ -196,7 +196,7 @@ export function DayNoteEditor({
                 onClick={addEvent}
                 className="w-full rounded-md border border-dashed border-[--sched-border-strong] py-2 text-sm font-medium text-zinc-500 transition-colors hover:border-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
-                + Add another event
+                Add another event
               </button>
             </div>
 

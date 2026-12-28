@@ -25,7 +25,7 @@ export default async function ProposalsPage() {
 
   return (
     <div>
-      <PageHeader title="Event Proposals" subtitle="One page for leadership: what the event is, the menu and what it makes. Cooks work from the Custom Menu; the full 12-section decision pack is there when a gate review needs it." action={canEdit && <DrawerButton drawer="new-proposal">+ New Proposal</DrawerButton>} />
+      <PageHeader title="Event proposals" subtitle="One page for leadership: what the event is, the menu and what it makes. Cooks work from the custom menu; the full 12-section decision pack is there when a gate review needs it." action={canEdit && <DrawerButton drawer="new-proposal">New proposal</DrawerButton>} />
 
       {canEdit && (
         <Drawer id="new-proposal" title="New proposal">
@@ -46,18 +46,18 @@ export default async function ProposalsPage() {
                   </Select>
                 </Field>
               </div>
-              <p className="text-xs text-zinc-500">Attach a Custom Menu and its guests, ticket price and food cost come with it. Costs you don&apos;t have print as still to come, never as $0.</p>
-              <Button type="submit">Start proposal →</Button>
+              <p className="text-xs text-zinc-500">Attach a custom menu and its guests, ticket price and food cost come with it. Costs you don&apos;t have print as still to come, never as $0.</p>
+              <Button type="submit">Start proposal</Button>
             </form>
         </Drawer>
       )}
 
-      {open.length === 0 ? <EmptyState title="No proposals yet" hint={canEdit ? "Start one with + New Proposal." : undefined} /> : (
+      {open.length === 0 ? <EmptyState title="No proposals yet" hint={canEdit ? "Start one with New proposal." : undefined} /> : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{open.map(p => <ProposalCard key={p.id} p={p} />)}</div>
       )}
       {past.length > 0 && (
         <details className="mt-10">
-          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-[0.02em] text-zinc-600">Past proposals ({past.length})</summary>
+          <summary className="cursor-pointer text-lg font-semibold tracking-[-0.02em]">Past proposals ({past.length})</summary>
           <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">{past.map(p => <ProposalCard key={p.id} p={p} />)}</div>
         </details>
       )}
@@ -77,12 +77,12 @@ function ProposalCard({ p }: { p: { id: string; title: string; date: Date | null
           <div className="min-w-0">
             <h3 className="font-medium text-zinc-900">{p.title}</h3>
             <p className="text-sm text-zinc-500">
-              {[p.date ? p.date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "No date", p.venue?.name, plan.headcount ? `${plan.headcount} guests` : null].filter(Boolean).join(" · ")}
+              {[p.date ? p.date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "No date", p.venue?.name, plan.headcount ? `${plan.headcount} guests` : null].filter(Boolean).join(", ")}
             </p>
           </div>
           <Badge color={STAGE_COLOR[stage]}>{STAGE_LABEL[stage]}</Badge>
         </div>
-        {n.gross > 0 && <p className="mt-2 text-sm text-zinc-700">Projected gross {money(n.gross, 0)} · {pct(n.guaranteedPct)} pre-sold</p>}
+        {n.gross > 0 && <p className="mt-2 text-sm text-zinc-700">Projected gross {money(n.gross, 0)}, {pct(n.guaranteedPct)} pre-sold</p>}
       </Card>
     </Link>
   );

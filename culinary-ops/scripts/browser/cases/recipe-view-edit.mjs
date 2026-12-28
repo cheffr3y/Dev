@@ -46,7 +46,7 @@ try {
 
   // Edit opens on purpose, keeps the tab and the multiplier, and has nothing to save yet.
   await tab("HACCP & Compliance").click(); await page.getByRole("link", { name: "Edit recipe" }).click(); await page.waitForURL(edit);
-  await page.getByLabel("Shelf Life", { exact: true }).waitFor();
+  await page.getByLabel("Shelf life", { exact: true }).waitFor();
   assert.equal(await tab("HACCP & Compliance").getAttribute("aria-selected"), "true");
   assert.equal(await page.getByLabel("Custom batch multiplier").inputValue(), "4");
   await page.waitForTimeout(300);
@@ -62,7 +62,7 @@ try {
   };
   await change("name", () => page.getByLabel("Name", { exact: true }).fill("Other"), () => page.getByLabel("Name", { exact: true }).fill(recipe.name));
   await change("price", () => page.getByLabel("Menu Price ($)").fill("9"), () => page.getByLabel("Menu Price ($)").fill("8.00"));
-  await change("yield", () => page.getByLabel("Yield Qty").fill("2"), () => page.getByLabel("Yield Qty").fill("1.25"));
+  await change("yield", () => page.getByLabel("Yield qty").fill("2"), () => page.getByLabel("Yield qty").fill("1.25"));
   await change("category", () => page.getByLabel("Category").selectOption({ index: 3 }), () => page.getByLabel("Category").selectOption("Soup"));
   await change("step order", () => page.getByRole("button", { name: "Move step 2 up" }).click(), () => page.getByRole("button", { name: "Move step 1 down" }).click());
   await change("step text", () => page.getByLabel("Step 2 details").fill("Season well"), () => page.getByLabel("Step 2 details").fill("Season"));
@@ -70,9 +70,9 @@ try {
   await tab("HACCP & Compliance").click();
   const soy = page.locator('input[name="allergen"][value="soy"]');
   await change("allergen", () => soy.check(), () => soy.uncheck());
-  await change("storage", () => page.getByLabel(/^Storage Instructions/).fill("Cool"), () => page.getByLabel(/^Storage Instructions/).fill("Cool fast\nLabel"));
+  await change("storage", () => page.getByLabel(/^Storage instructions/).fill("Cool"), () => page.getByLabel(/^Storage instructions/).fill("Cool fast\nLabel"));
   await tab("Formula & Method").click();
-  await page.getByRole("button", { name: "+ Add Step" }).click(); await page.waitForTimeout(200); assert.equal(await saveButton.isDisabled(), true, "a blank step is nothing to save");
+  await page.getByRole("button", { name: "Add step" }).click(); await page.waitForTimeout(200); assert.equal(await saveButton.isDisabled(), true, "a blank step is nothing to save");
   assert.deepEqual(await row(), before, "previews and undone edits never touch the recipe");
 
   // Leaving with unsaved work asks: links, ⌘K, Back, Done editing and closing the tab.
@@ -115,7 +115,7 @@ try {
   // New recipes open in Edit.
   await page.goto(`${base}/recipes?new=1`); const create = page.locator("form").filter({ has: page.locator('[name="yieldUnit"]') }).first(); await create.waitFor();
   await create.locator('[name="name"]').fill(`View new ${stamp}`); await create.locator('button[type="submit"]').click(); await page.waitForURL(/\/recipes\/[^/]+\?edit=1$/);
-  recipes.push(new URL(page.url()).pathname.split("/").pop()); await page.getByLabel("Yield Qty").waitFor();
+  recipes.push(new URL(page.url()).pathname.split("/").pop()); await page.getByLabel("Yield qty").waitFor();
 
   // Staff can't open Edit, even with the address.
   const staff = await open("staff@local.test"); await staff.goto(edit); await staff.getByRole("region", { name: "Allergen summary" }).waitFor();

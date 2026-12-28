@@ -72,7 +72,7 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
     <div className={`recipe-print recipe-packet mx-auto max-w-[8.5in] ${styles.packet}`}>
       <RecipePrintSettings />
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Link href={`/custom-menus/${id}`} className="text-sm text-action hover:underline">← {menu.name}</Link>
+        <Link href={`/custom-menus/${id}`} className="text-sm text-action hover:underline">Back to {menu.name}</Link>
         <div className="flex flex-wrap items-center gap-3">
           <Link href={otherCopy.href} className="text-sm text-action hover:underline">{otherCopy.label}</Link>
         </div>

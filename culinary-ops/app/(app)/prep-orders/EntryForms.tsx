@@ -274,7 +274,7 @@ export function EntryForm({
               kept < 0 ? "font-semibold text-safety-700" : "font-semibold"
             }
           >
-            Sent {delivered.toFixed(2)} {r?.yieldUnit} · Kept {kept.toFixed(2)}{" "}
+            Sent {delivered.toFixed(2)} {r?.yieldUnit}, kept {kept.toFixed(2)}{" "}
             {r?.yieldUnit}
             {kept < 0 ? " — exceeds actual output" : ""}
           </p>
@@ -289,7 +289,7 @@ export function EntryForm({
                     setOmitted({ ...omitted, [l.id]: !e.target.checked })
                   }
                 />{" "}
-                {l.venueName} · request #{l.id.slice(-6)} · {l.quantity}{" "}
+                {l.venueName}, request #{l.id.slice(-6)}, {l.quantity}{" "}
                 {l.unit} requested
               </label>
               <div className="mt-2 grid gap-3 sm:grid-cols-2">

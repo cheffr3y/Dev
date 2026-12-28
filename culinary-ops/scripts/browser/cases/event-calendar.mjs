@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { launchBrowser, browserBaseUrl } from "../harness.mjs";
 
-// Roadmap 4.4 + 4.3: an Event is a calendar entry linked to a Banquet or Custom Menu, and a dated
-// Custom Menu feeds Production's purchasing list.
+// Roadmap 4.4 + 4.3: an Event is a calendar entry linked to a banquet or custom menu, and a dated
+// Custom menu feeds Production's purchasing list.
 const db = new PrismaClient(), base = browserBaseUrl(), browser = await launchBrowser(), errors = [];
 const stamp = Date.now(), day = "2027-04-10", date = new Date(`${day}T00:00:00Z`);
 let venue, banquet, event, recipe, customMenuId, past, festival;
@@ -38,7 +38,7 @@ try {
   await menu.getByLabel("Linked menu", { exact: true }).selectOption("");
   await menu.getByRole("button", { name: "Save link", exact: true }).click();
   await until(async () => (await db.event.findUniqueOrThrow({ where: { id: event.id } })).banquetId === null, "unlink did not save");
-  await menu.getByRole("button", { name: "Start a custom menu for this event →", exact: true }).click();
+  await menu.getByRole("button", { name: "Start a custom menu for this event", exact: true }).click();
   await page.waitForURL(/\/custom-menus\/[^/?#]+$/);
   customMenuId = new URL(page.url()).pathname.split("/").at(-1);
   const linked = await db.event.findUniqueOrThrow({ where: { id: event.id } });
@@ -51,7 +51,7 @@ try {
   await db.customMenuItem.create({ data: { customMenuId, recipeId: recipe.id, totalQty: recipe.yieldQty * 2, totalUnit: recipe.yieldUnit } });
   await page.goto(`${base}/production?from=${day}&to=${day}`);
   const source = page.locator("label").filter({ hasText: event.name });
-  await source.getByText(/· Custom Menu · 2027-04-10 ·/).waitFor();
+  await source.getByText(/Custom Menu, 2027-04-10, /).waitFor();
   await source.locator('input[name="source"]').check();
   await page.getByRole("button", { name: "Combine selected shopping lists", exact: true }).click();
   await page.waitForURL(/view=shopping/);
@@ -83,7 +83,7 @@ try {
   // Roadmap 5.3: one page header: context line, one primary action, the rest under "More".
   await page.goto(`${base}/events/${event.id}`);
   assert.match(await page.getByLabel("Context", { exact: true }).innerText(), new RegExp(`${venue.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[^]*2027[^]*Planned`));
-  await page.getByRole("link", { name: "Open custom menu →", exact: true }).waitFor();
+  await page.getByRole("link", { name: "Open custom menu", exact: true }).waitFor();
   await page.getByLabel("More actions", { exact: true }).click();
   assert.match(await page.getByRole("link", { name: "Print packet", exact: true }).first().getAttribute("href"), /\/custom-menus\/.+\/packet$/);
 

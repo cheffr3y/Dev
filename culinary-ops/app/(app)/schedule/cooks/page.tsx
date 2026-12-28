@@ -14,7 +14,7 @@ export default async function CooksPage() {
   if (!venue) {
     return (
       <div>
-        <PageHeader title="Kitchen Roster" />
+        <PageHeader title="Kitchen roster" />
         <EmptyState title="No venue yet" hint="Create a venue before adding cooks." />
       </div>
     );
@@ -33,13 +33,13 @@ export default async function CooksPage() {
     <div>
       <div className="mb-4">
         <Link href="/schedule" className="text-sm text-action hover:underline">
-          ← Back to schedule
+          Back to schedule
         </Link>
       </div>
 
       <PageHeader
-        title="Kitchen Roster"
-        subtitle={`${venue.name} · ${activeCooks.length} active cook${activeCooks.length === 1 ? "" : "s"}`}
+        title="Kitchen roster"
+        subtitle={`${venue.name}, ${activeCooks.length} active cook${activeCooks.length === 1 ? "" : "s"}`}
       />
 
       {canEdit && (
@@ -67,7 +67,7 @@ export default async function CooksPage() {
           <RosterList cooks={activeCooks} canEdit={canEdit} />
           {inactiveCooks.length > 0 && (
             <div>
-              <h2 className="mb-3 text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">Inactive</h2>
+              <h2 className="mb-3 text-lg font-semibold tracking-[-0.02em]">Inactive</h2>
               <RosterList cooks={inactiveCooks} canEdit={canEdit} muted />
             </div>
           )}
@@ -99,8 +99,8 @@ function RosterList({ cooks, canEdit, muted }: { cooks: CookRow[]; canEdit: bool
               </div>
               <p className="mt-0.5 text-sm text-zinc-500">
                 {cook.role ?? "No default station"}
-                {cook.phone ? ` · ${cook.phone}` : ""}
-                {` · ${cook._count.shifts} shift${cook._count.shifts === 1 ? "" : "s"} on file`}
+                {cook.phone ? `, ${cook.phone}` : ""}
+                {`, ${cook._count.shifts} shift${cook._count.shifts === 1 ? "" : "s"} on file`}
               </p>
             </div>
 
