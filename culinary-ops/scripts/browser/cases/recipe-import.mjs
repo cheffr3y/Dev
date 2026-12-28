@@ -55,7 +55,7 @@ try {
   await page.getByText("5 of 5 ready").waitFor();
   assert.match(await line(`Brindle oil ${stamp}`).innerText(), /\$2\.00/, "8 fl oz of a $32 gallon");
   await page.screenshot({ path: "/tmp/recipe-import-review/ready.png", fullPage: true });
-  await page.getByRole("button", { name: "Save recipe" }).click(); await page.waitForURL(/\/recipes\/(?!import)[a-z0-9]+$/);
+  await page.getByRole("button", { name: "Save recipe" }).click(); await page.waitForURL(/\/recipes\/(?!import)[a-z0-9]+\?edit=1$/);
   const saved = await db.recipe.findFirstOrThrow({ where: { name: title }, include: { items: { include: { item: true }, orderBy: { sortOrder: "asc" } } } });
   made.push(saved.id); items.push(saved.items.at(-1).itemId);
   assert.deepEqual(saved.items.map(row => [row.item.name, row.quantity, row.unit]), [[crumbs.name, 0.41, "oz"], [cream.name, 24, "fl oz"], [oil.name, 8, "fl oz"], [`Glimmer zest ${stamp}`, 0.01, "oz"]]);

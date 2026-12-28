@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { joinStep, splitStep } from "@/lib/recipes/method";
+import { useRecipeWorkspace } from "./RecipeWorkspace";
 
 let uid = 0;
 const nextId = () => `step-${uid++}`;
@@ -21,6 +22,9 @@ export function MethodEditor({ initialSteps }: { initialSteps: string[] }) {
       return { id: nextId(), action, detail };
     }),
   );
+  // Adding, moving or deleting a step fires no input event, so say so once the steps are on the page.
+  const checkForm = useRecipeWorkspace()?.checkForm;
+  useEffect(() => checkForm?.(), [checkForm, steps]);
   const dragIndex = useRef<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
 

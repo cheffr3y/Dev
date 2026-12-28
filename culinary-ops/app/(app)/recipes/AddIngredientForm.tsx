@@ -38,7 +38,7 @@ export function AddIngredientForm({ recipeId, items, groupNames = [], nextSortOr
   const units = picked ? ingredientUnits(picked) : [];
 
   return (
-    <form ref={form} className="flex flex-wrap items-end gap-2" aria-label="Add recipe ingredients" onSubmit={async event => {
+    <form ref={form} className="flex flex-wrap items-end gap-2" aria-label="Add recipe ingredients" data-unsaved={picked ? "true" : undefined} onSubmit={async event => {
       event.preventDefault(); if (submitting.current || !picked) return;
       const data = new FormData(event.currentTarget); submitting.current = true; setPending(true); setState({ error: "" });
       try {

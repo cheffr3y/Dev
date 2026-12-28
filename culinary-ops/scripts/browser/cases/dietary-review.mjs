@@ -24,7 +24,7 @@ try {
   page = await login("admin");
 
   // Recipe shows unknown diet and a review warning before anything is tagged.
-  const openCompliance = async () => { await page.goto(`${base}/recipes/planning-dish`); await page.getByRole("tab", { name: "HACCP & Compliance" }).click(); };
+  const openCompliance = async () => { await page.goto(`${base}/recipes/planning-dish?edit=1`); await page.getByRole("tab", { name: "HACCP & Compliance" }).click(); };
   await openCompliance();
   const diet = page.getByRole("region", { name: "Diet" });
   await diet.waitFor();

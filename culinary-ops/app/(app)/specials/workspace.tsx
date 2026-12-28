@@ -35,7 +35,7 @@ export function SpecialsWorkspace({initial,savedId,savedRevision,promoted,defaul
     const count=promotion.recipes.length;
     if(!window.confirm(`Create ${count} new ${count===1?"recipe":"recipes"} from this special? Existing recipes are not changed.`))return;
     setBusy(true);setMessage("");
-    try{const result=await promoteSpecial({id,revision});if(!result.ok)throw new Error(result.error);router.push(`/recipes/${result.recipeId}`);}
+    try{const result=await promoteSpecial({id,revision});if(!result.ok)throw new Error(result.error);router.push(`/recipes/${result.recipeId}?edit=1`);}
     catch(error){setMessage(error instanceof Error?error.message:"Unable to promote this special.");setBusy(false);}
   }
   async function save(){setBusy(true);setMessage("");try{const nextId=id??crypto.randomUUID();setId(nextId);const result=await saveSpecial({id:nextId,revision,payload:draft});if(!result.ok)throw new Error(result.error);setRevision(result.revision??0);setDirty(false);setMessage("Costing saved to your account.");router.replace(`/specials?id=${nextId}`);router.refresh();}catch(error){setMessage(error instanceof Error?error.message:"Unable to save costing.");}finally{setBusy(false);}}

@@ -25,7 +25,8 @@ import { AllergenBadges } from "@/components/AllergenBadges";
 import { RecipeIngredientEditor } from "@/components/RecipeIngredientEditor";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { MethodEditor } from "@/components/MethodEditor";
-import { splitStep } from "@/lib/recipes/method";
+import { splitMethodAndNotes, splitStep } from "@/lib/recipes/method";
+import { savedRecipeValue } from "@/lib/recipes/recipe-form";
 import { SubRecipeForm } from "../SubRecipeForm";
 import { AddIngredientForm } from "../AddIngredientForm";
 import {
@@ -35,7 +36,7 @@ import {
   removeSubRecipe,
 } from "../actions";
 import { RECIPE_CATEGORIES } from "@/lib/ingredients/categories";
-import { RecipeWorkspace, RecipeTabPanel, RecipeTabButton, RecipeAllergenSummary, ScaledQuantity, ScaledCost, FormulaQuickAdd, DeleteRecipeForm } from "@/components/RecipeWorkspace";
+import { RecipeWorkspace, RecipeTabPanel, ScaledQuantity, ScaledCost, FormulaQuickAdd, DeleteRecipeForm } from "@/components/RecipeWorkspace";
 import "./recipe-workspace.css";
 import { LocalTime } from "@/components/LocalTime";
 import { RecipeDependencyTree } from "@/components/RecipeDependencyTree";
@@ -86,10 +87,12 @@ function parseSteps(instructions: string | null): string[] {
     .filter(Boolean);
 }
 
-export default async function RecipeDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function RecipeDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string | string[] }> }) {
+  const [{ id }, { edit }] = await Promise.all([params, searchParams]);
   const user = await requireUser();
   const canEdit = hasRole(user, "MANAGER");
+  // Recipes open read-only for everyone; managers and admins edit on purpose with ?edit=1.
+  const editing = canEdit && edit === "1";
 
   const [recipe, items, allRecipes] = await Promise.all([
     prisma.recipe.findUnique({
@@ -100,7 +103,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
         changes: { orderBy: { createdAt: "desc" }, take: 25 },
       },
     }),
-    canEdit ? prisma.item.findMany({ include: { vendor: { select: { name: true } } }, orderBy: { name: "asc" } }) : [],
+    editing ? prisma.item.findMany({ include: { vendor: { select: { name: true } } }, orderBy: { name: "asc" } }) : [],
     prisma.recipe.findMany({
       select: {
         id: true,
@@ -164,18 +167,21 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
   const linked = recipe.components.map(({ childId, quantity, unit }) => ({ childId, quantity, unit }));
   return (
     <WorkspaceInspector>
-    <RecipeWorkspace key={recipe.id} recipe={identity} canEdit={canEdit} totalCost={totalCost} ingredientsCost={ingredientsCost} subRecipesCost={subRecipesCost} complete={complete}
+    <RecipeWorkspace key={recipe.id} recipe={identity} canEdit={canEdit} editing={editing} saved={savedRecipeValue(recipe, methodSteps, ownAllergens, inheritedAllergens.keys())}
+      labelWarning={labelReviewText({ unreviewed: gap?.unreviewed.size ?? 0, overdue: gap?.reviewStale.size ?? 0 })}
+      keeping={`${recipe.shelfLife || "Shelf life not recorded"}${recipe.holdLifeDays != null ? ` · ${recipe.holdLifeDays} day hold` : ""}`} totalCost={totalCost} ingredientsCost={ingredientsCost} subRecipesCost={subRecipesCost} complete={complete}
       allergens={ownAllergens} inheritedAllergens={[...inheritedAllergens.keys()]} staleItems={staleItems} saveAction={updateRecipe}>
       <RecipeTabPanel tab="formula"><IngredientOptionsProvider items={items}>
         <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-12">
           <div className="min-w-0 space-y-4 xl:col-span-8">
             <Card id="recipe-ingredients">
               <CardHeader><div className="flex items-center justify-between gap-2"><h2>Recipe Formula</h2><span className="font-normal text-zinc-500">{recipe.items.length} raw · {recipe.components.length} sub-recipes</span></div></CardHeader>
+              {editing && <p className="border-b border-hairline px-4 py-2 text-xs text-zinc-600">Ingredients and sub-recipes save on their own as you add, change or remove them. <strong>Save Changes</strong> covers everything else.</p>}
               <TableScroll aria-label="Recipe formula">
                 <table className="recipe-formula-table w-full text-sm">
-                  <thead><tr><th>Item / preparation</th><th className="text-right">Quantity</th><th className="text-right">Unit Cost</th><th className="text-right">Line Cost</th>{canEdit && <th><span className="sr-only">Actions</span></th>}</tr></thead>
+                  <thead><tr><th>Item / preparation</th><th className="text-right">Quantity</th><th className="text-right">Unit Cost</th><th className="text-right">Line Cost</th>{editing && <th><span className="sr-only">Actions</span></th>}</tr></thead>
                   <tbody>
-                    {!recipe.items.length && !recipe.components.length && <tr><td colSpan={canEdit ? 5 : 4} className="text-center text-zinc-500">Add a raw ingredient or sub-recipe to start the formula.</td></tr>}
+                    {!recipe.items.length && !recipe.components.length && <tr><td colSpan={editing ? 5 : 4} className="text-center text-zinc-500">{editing ? "Add a raw ingredient or sub-recipe to start the formula." : "No ingredients recorded."}</td></tr>}
                     {recipe.items.map(ri => {
                       const lc = lineCost(ri);
                       const freshness = priceFreshness(ri.item.priceUpdatedAt, ri.item.unitCost, asOf);
@@ -189,7 +195,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
                         <td className="text-right tabular-nums"><ScaledQuantity quantity={ri.quantity} unit={ri.unit} />{ri.item.measurementReviewedAt && <span className="block text-xs text-zinc-500">Purchased: {purchased == null ? "Needs review" : <ScaledQuantity quantity={purchased} unit={ri.item.unit} purchased />}</span>}</td>
                         <td className="text-right text-xs">{freshness.unpriced ? <Badge color="amber">No price</Badge> : <><span className="tabular-nums">{money(ri.item.unitCost, 5)}/{unitLabel(ri.item.unit)}</span><span className={`mt-1 block text-xs ${freshness.stale ? "text-watch-700" : freshness.untracked ? "text-zinc-500" : "text-good-600"}`}>{freshness.stale ? <Badge color="amber">90d+ stale</Badge> : freshness.label}</span>{priceTrends[ri.item.id] && <PriceTrend trend={priceTrends[ri.item.id]} />}</>}</td>
                         <td className="text-right font-medium"><ScaledCost value={freshness.unpriced ? null : lc.cost} share={complete && totalCost > 0 ? lc.cost / totalCost * 100 : null} /></td>
-                        {canEdit && <td className="recipe-row-actions"><RecipeIngredientEditor recipeId={recipe.id} line={ri} groupNames={groupNames} /><form action={removeRecipeItem}><input type="hidden" name="id" value={ri.id} /><input type="hidden" name="recipeId" value={recipe.id} /><ConfirmSubmitButton message={`Remove ${ri.item.name} from ${recipe.name}?`} className="text-xs text-safety-600 hover:underline" aria-label={`Remove ${ri.item.name}`}>Remove</ConfirmSubmitButton></form></td>}
+                        {editing && <td className="recipe-row-actions"><RecipeIngredientEditor recipeId={recipe.id} line={ri} groupNames={groupNames} /><form action={removeRecipeItem}><input type="hidden" name="id" value={ri.id} /><input type="hidden" name="recipeId" value={recipe.id} /><ConfirmSubmitButton message={`Remove ${ri.item.name} from ${recipe.name}?`} className="text-xs text-safety-600 hover:underline" aria-label={`Remove ${ri.item.name}`}>Remove</ConfirmSubmitButton></form></td>}
                       </tr>;
                     })}
                   </tbody>
@@ -204,36 +210,23 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
                         <td className="text-right tabular-nums"><ScaledQuantity quantity={c.quantity} unit={c.unit} /></td>
                         <td className="text-right text-xs">{money(childComplete ? (costMap.get(c.childId) ?? 0) / c.child.yieldQty : null, 5)}/{unitLabel(c.child.yieldUnit)}<span className="mt-1 block text-xs text-zinc-500">{childGap?.stale.size ? <Badge color="amber">90d+ stale input</Badge> : childComplete ? "Rolled-up cost" : "Needs review"}</span></td>
                         <td className="text-right font-medium"><ScaledCost value={childComplete ? childCost : null} share={complete && totalCost > 0 ? childCost / totalCost * 100 : null} /></td>
-                        {canEdit && <td className="recipe-row-actions"><details><summary className="cursor-pointer text-xs text-gold">Edit</summary><SubRecipeForm parentId={recipe.id} options={subOptions} linked={linked} initialChildId={c.childId} /></details><form action={removeSubRecipe}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="parentId" value={recipe.id} /><ConfirmSubmitButton message={`Remove ${c.child.name} from ${recipe.name}?`} className="text-xs text-safety-600 hover:underline" aria-label={`Remove ${c.child.name}`}>Remove</ConfirmSubmitButton></form></td>}
+                        {editing && <td className="recipe-row-actions"><details><summary className="cursor-pointer text-xs text-gold">Edit</summary><SubRecipeForm parentId={recipe.id} options={subOptions} linked={linked} initialChildId={c.childId} /></details><form action={removeSubRecipe}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="parentId" value={recipe.id} /><ConfirmSubmitButton message={`Remove ${c.child.name} from ${recipe.name}?`} className="text-xs text-safety-600 hover:underline" aria-label={`Remove ${c.child.name}`}>Remove</ConfirmSubmitButton></form></td>}
                       </tr>;
                     })}
                   </tbody>
-                  <tfoot><tr><td colSpan={3}>{complete ? "Formula total" : "Formula total · review incomplete inputs"}</td><td className="text-right"><ScaledCost value={complete ? totalCost : null} /></td>{canEdit && <td />}</tr></tfoot>
+                  <tfoot><tr><td colSpan={3}>{complete ? "Formula total" : "Formula total · review incomplete inputs"}</td><td className="text-right"><ScaledCost value={complete ? totalCost : null} /></td>{editing && <td />}</tr></tfoot>
                 </table>
               </TableScroll>
-              {canEdit && <FormulaQuickAdd raw={<AddIngredientForm recipeId={recipe.id} groupNames={groupNames} nextSortOrder={Math.max(-1, ...recipe.items.map(line => line.sortOrder)) + 1} items={items.filter(item => !recipe.items.some(line => line.itemId === item.id))} />} subRecipe={<SubRecipeForm parentId={recipe.id} linked={linked} options={subOptions} />} />}
+              {editing && <FormulaQuickAdd raw={<AddIngredientForm recipeId={recipe.id} groupNames={groupNames} nextSortOrder={Math.max(-1, ...recipe.items.map(line => line.sortOrder)) + 1} items={items.filter(item => !recipe.items.some(line => line.itemId === item.id))} />} subRecipe={<SubRecipeForm parentId={recipe.id} linked={linked} options={subOptions} />} />}
             </Card>
             <Card id="recipe-method">
               <CardHeader><h2>Execution Method</h2></CardHeader>
-              {canEdit ? <MethodEditor initialSteps={methodSteps} /> : !methodSteps.length ? <p className="p-4 text-sm text-zinc-500">No method recorded.</p> : <ol className="space-y-3 p-4">{methodSteps.map((step, i) => { const { action, detail } = splitStep(step); return <li key={i} className="flex gap-3 text-sm"><span className="font-mono text-gold">{String(i + 1).padStart(2, "0")}</span><span>{action && <strong className="mr-2 text-gold">{action}</strong>}{detail}</span></li>; })}</ol>}
+              {editing ? <MethodEditor initialSteps={methodSteps} /> : <MethodSteps instructions={recipe.instructions} />}
             </Card>
           </div>
           <aside id="recipe-details" className="min-w-0 space-y-4 xl:col-span-4">
             <Card><CardHeader><h2>Recipe Identity & Quick Specs</h2></CardHeader>
-              {canEdit ? <div className="space-y-4 p-4">
-                  <div className="space-y-3">
-                    <h3 className="text-sm font-semibold">Yield &amp; pricing</h3>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Field label="Yield Qty">
-                        <Input form="recipeForm" name="yieldQty" type="number" step="0.1" min="0.1" defaultValue={recipe.yieldQty} />
-                      </Field>
-                      <Field label="Yield Unit">
-                        <Input form="recipeForm" name="yieldUnit" defaultValue={recipe.yieldUnit} />
-                      </Field>
-                    </div>
-                    <p className="text-xs text-zinc-500">Edit menu price in the summary above.</p>
-                  </div>
-
+              {editing ? <div className="recipe-identity-fields space-y-4 p-4">
                   <Section title="Identity">
                     <div className="space-y-3">
                       <Field label="Name">
@@ -280,14 +273,13 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
                 <DetailRow label="Production labor" value={recipe.productionPersonMinutes != null ? `${num(recipe.productionPersonMinutes)} person-min / standard yield` : null} /><DetailRow label="Prod. code" value={recipe.prodCode} />
               </dl>}
             </Card>
-            <Card><CardHeader><h2>Safety & Allergen Summary</h2></CardHeader><div className="space-y-3 p-4 text-xs"><RecipeAllergenSummary />{labelReviewText({ unreviewed: gap?.unreviewed.size ?? 0, overdue: gap?.reviewStale.size ?? 0 }) && <p className="font-medium text-watch-800">{labelReviewText({ unreviewed: gap?.unreviewed.size ?? 0, overdue: gap?.reviewStale.size ?? 0 })}</p>}<p className="text-zinc-500">{recipe.shelfLife || "Shelf life not recorded"}{recipe.holdLifeDays != null ? ` · ${recipe.holdLifeDays} day hold` : ""}</p><RecipeTabButton tab="compliance">Open HACCP & Compliance →</RecipeTabButton></div></Card>
-            {canEdit && <DeleteRecipeForm id={recipe.id} action={deleteRecipe} />}
+            {editing && <DeleteRecipeForm id={recipe.id} action={deleteRecipe} />}
           </aside>
         </div>
       </IngredientOptionsProvider></RecipeTabPanel>
       <RecipeTabPanel tab="dependencies"><RecipeDependencyTree rootId={id} {...dependencyData} asOf={asOf.toISOString()} /></RecipeTabPanel>
       <RecipeTabPanel tab="compliance"><Card><CardHeader><h2>HACCP & Compliance</h2></CardHeader><div className="p-4 sm:p-5">
-        {canEdit ? <div className="recipe-compliance-fields">
+        {editing ? <div className="recipe-compliance-fields">
                   <Section title="Safety & Storage">
                     <div className="space-y-3">
                       <Field label="Critical / Food Safety" hint="HACCP critical limits — put each point on its own line for clarity.">
@@ -366,6 +358,18 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
     </RecipeWorkspace>
     </WorkspaceInspector>
   );
+}
+
+// The steps a cook follows, split from migrated kitchen notes the same way the recipe card prints them.
+function MethodSteps({ instructions }: { instructions: string | null }) {
+  const { steps, notes } = splitMethodAndNotes(instructions);
+  return <div className="space-y-4 p-4 text-sm">
+    {!steps.length ? <p className="text-zinc-500">No method recorded.</p> : <ol className="space-y-3">{steps.map((step, i) => {
+      const { action, detail } = splitStep(step);
+      return <li key={i} className="flex gap-3"><span className="font-mono text-gold">{String(i + 1).padStart(2, "0")}</span><span className="leading-relaxed">{action && <><strong className="mr-1 text-gold">{action}</strong>{" "}</>}{detail}</span></li>;
+    })}</ol>}
+    {notes.length > 0 && <div className="border-t border-hairline pt-3"><h3 className="text-xs font-semibold uppercase tracking-[0.06em] text-zinc-700">Kitchen notes</h3><ul className="mt-2 list-disc space-y-1 pl-4 text-zinc-600">{notes.map((note, i) => <li key={i}>{note}</li>)}</ul></div>}
+  </div>;
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {

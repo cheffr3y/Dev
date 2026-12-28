@@ -90,7 +90,7 @@ try {
   console.log("Inline grid keyboard navigation, validation, conflicts, lost-response retry, vendor changes and metadata preservation passed.");
 
   // (The Order Guides grid was retired in roadmap 1.3; its checks were removed.)
-  await admin.goto(`${base}/recipes/${keyboardRecipe.id}`);
+  await admin.goto(`${base}/recipes/${keyboardRecipe.id}?edit=1`);
   for (let i = 0; i < keyboardItems.length; i++) {
     const form = admin.getByRole("form", { name: "Add recipe ingredients" }); const picker = form.getByRole("combobox", { name: "Add ingredient", exact: true });
     if (i > 0) assert.equal(await picker.evaluate(element => element === document.activeElement), true, "Next ingredient row should receive focus");

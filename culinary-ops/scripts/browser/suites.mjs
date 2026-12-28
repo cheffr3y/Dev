@@ -17,6 +17,7 @@ export const suites = {
   "command-search": "prep_workflow_test",
   "page-frame": "prep_workflow_test",
   "recipe-import": "prep_workflow_test",
+  "recipe-view-edit": "prep_workflow_test",
   "schedule-editor": "prep_workflow_test",
   "style-cascade": "prep_workflow_test",
   smoking: "prep_workflow_test",
