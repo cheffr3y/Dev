@@ -13,10 +13,10 @@ import { displayMeasure } from "@/lib/recipes/units";
 import { useLeaveGuard } from "./useLeaveGuard";
 
 const tabs = [
-  ["formula", "Formula & Method"],
-  ["dependencies", "Cost Rollup & Dependencies"],
-  ["compliance", "HACCP & Compliance"],
-  ["history", "History / Changelog"],
+  ["formula", "Formula & method"],
+  ["dependencies", "Cost rollup & dependencies"],
+  ["compliance", "HACCP & compliance"],
+  ["history", "History / changelog"],
 ] as const;
 type RecipeTab = typeof tabs[number][0];
 type WorkspaceState = {

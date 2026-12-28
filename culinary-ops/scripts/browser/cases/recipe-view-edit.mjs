@@ -45,13 +45,13 @@ try {
   await page.screenshot({ path: "/tmp/recipe-view.png" });
 
   // Edit opens on purpose, keeps the tab and the multiplier, and has nothing to save yet.
-  await tab("HACCP & Compliance").click(); await page.getByRole("link", { name: "Edit recipe" }).click(); await page.waitForURL(edit);
+  await tab("HACCP & compliance").click(); await page.getByRole("link", { name: "Edit recipe" }).click(); await page.waitForURL(edit);
   await page.getByLabel("Shelf life", { exact: true }).waitFor();
-  assert.equal(await tab("HACCP & Compliance").getAttribute("aria-selected"), "true");
+  assert.equal(await tab("HACCP & compliance").getAttribute("aria-selected"), "true");
   assert.equal(await page.getByLabel("Custom batch multiplier").inputValue(), "4");
   await page.waitForTimeout(300);
   assert.equal(await saveButton.isDisabled(), true); assert.equal(await status.count(), 0, "opening Edit isn't a change");
-  await tab("Formula & Method").click();
+  await tab("Formula & method").click();
   await page.getByText("save on their own as you add, change or remove them").waitFor();
   await page.getByRole("button", { name: "2 times standard batch", exact: true }).click(); assert.equal(await saveButton.isDisabled(), true, "the multiplier is only a preview");
 
@@ -67,11 +67,11 @@ try {
   await change("step order", () => page.getByRole("button", { name: "Move step 2 up" }).click(), () => page.getByRole("button", { name: "Move step 1 down" }).click());
   await change("step text", () => page.getByLabel("Step 2 details").fill("Season well"), () => page.getByLabel("Step 2 details").fill("Season"));
   await change("half-typed number", async () => { await page.getByLabel("Cook (min)").click(); await page.keyboard.type("1e"); }, async () => { await page.keyboard.press("Backspace"); await page.keyboard.press("Backspace"); });
-  await tab("HACCP & Compliance").click();
+  await tab("HACCP & compliance").click();
   const soy = page.locator('input[name="allergen"][value="soy"]');
   await change("allergen", () => soy.check(), () => soy.uncheck());
   await change("storage", () => page.getByLabel(/^Storage instructions/).fill("Cool"), () => page.getByLabel(/^Storage instructions/).fill("Cool fast\nLabel"));
-  await tab("Formula & Method").click();
+  await tab("Formula & method").click();
   await page.getByRole("button", { name: "Add step" }).click(); await page.waitForTimeout(200); assert.equal(await saveButton.isDisabled(), true, "a blank step is nothing to save");
   assert.deepEqual(await row(), before, "previews and undone edits never touch the recipe");
 

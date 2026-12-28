@@ -52,7 +52,7 @@ try {
   const soupUrl = base + soupPath;
   const form = manager.locator("#recipeForm");
   const fields = manager.locator(".recipe-editor-workspace");
-  await manager.getByRole("tab", { name: "HACCP & Compliance", exact: true }).click();
+  await manager.getByRole("tab", { name: "HACCP & compliance", exact: true }).click();
   for (const key of ["milk", "soy", "mustard"]) {
     const checkbox = fields.locator(`input[name="allergen"][value="${key}"]`);
     assert.equal(await checkbox.isChecked(), true);
@@ -112,7 +112,7 @@ try {
   assert.equal(await staff.getByRole("link", { name: "Edit / usage", exact: true }).count(), 0);
   await staff.getByRole("row").filter({ hasText: newIngredient }).getByText("Eggs", { exact: true }).waitFor();
   await staff.goto(soupUrl);
-  await staff.getByRole("tab", { name: "HACCP & Compliance", exact: true }).click();
+  await staff.getByRole("tab", { name: "HACCP & compliance", exact: true }).click();
   await staff.getByText("Wheat, Gluten, Mustard", { exact: true }).waitFor();
   console.log("Ingredient creation persists tags; staff can read ingredients and inherited recipe allergens without editing controls.");
 } catch (error) {

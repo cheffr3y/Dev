@@ -421,14 +421,14 @@ export default async function RecipeDetailPage({ params, searchParams }: { param
 function UsedIn({ branches }: { branches: ConsumerBranch[] }) {
   const rows = new Map<string, { name: string; href: string; detail: string; via: string | null }>();
   const walk = (list: ConsumerBranch[], via: string | null) => { for (const branch of list) {
-    if (!rows.has(branch.key) && !branch.key.endsWith(":cycle")) rows.set(branch.key, { name: branch.name, href: branch.href, detail: branch.detail.split(" · ").slice(0, 2).join(", "), via });
+    if (!rows.has(branch.key) && !branch.key.endsWith(":cycle")) rows.set(branch.key, { name: branch.name, href: branch.href, detail: branch.detail.split(" · ").slice(0, 2).map((part) => /^[A-Z]{4,}$/.test(part) ? part.toLowerCase() : part).join(", "), via });
     walk(branch.children, branch.name);
   } };
   walk(branches, null);
   const all = [...rows.entries()], shown = all.slice(0, 12);
   return <section aria-label="Used in" className="mt-8"><h2 className="text-lg font-semibold tracking-[-0.02em]">Used in</h2>
     {!all.length ? <p className="mt-1 text-muted">Nothing uses this recipe yet.</p> : <ul className="mt-1">{shown.map(([key, row]) => <li key={key} className="border-b border-line-strong"><Link href={row.href} className="flex min-h-13 flex-wrap items-center justify-between gap-x-4 py-2.5 hover:bg-selected"><span className="font-medium">{row.name}</span><span className="text-sm text-muted">{row.via ? `Through ${row.via}` : row.detail}</span></Link></li>)}</ul>}
-    {all.length > shown.length && <p className="mt-2 text-sm text-muted">And {all.length - shown.length} more under Cost Rollup &amp; Dependencies.</p>}
+    {all.length > shown.length && <p className="mt-2 text-sm text-muted">And {all.length - shown.length} more under Cost rollup &amp; dependencies.</p>}
   </section>;
 }
 

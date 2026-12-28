@@ -88,10 +88,10 @@ try {
   await pdf("recipe-4x");
 
   await page.goto(`${base}/recipes/${dish.id}`);
-  await page.getByRole("tab", { name: "Cost Rollup & Dependencies", exact: true }).click();
+  await page.getByRole("tab", { name: "Cost rollup & dependencies", exact: true }).click();
   await page.getByRole("button", { name: "Expand all branches", exact: true }).click();
   assert.match(await page.getByRole("region", { name: "Recipe dependency and rollup explorer", exact: true }).innerText(), /Unpriced seed oil/);
-  await page.getByRole("tab", { name: "Formula & Method", exact: true }).click();
+  await page.getByRole("tab", { name: "Formula & method", exact: true }).click();
   await page.getByRole("link", { name: "Edit recipe", exact: true }).click();
   const ingredientRow = page.getByRole("row").filter({ hasText: "Leeks" });
   await ingredientRow.getByText("Edit", { exact: true }).click();
