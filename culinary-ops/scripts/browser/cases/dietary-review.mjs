@@ -30,13 +30,17 @@ try {
   await diet.waitFor();
   assert.match(await diet.innerText(), /Not confirmed/); assert.match(await diet.innerText(), /Planning tomatoes/);
 
-  // Needs attention: tag vegan and confirm the label in one step.
+  // Cleanup: setting the diet saves the tag alone; confirming the label is its own step.
   await page.goto(`${base}/cleanup?all=1`);
   await page.getByRole("heading", { name: "Cleanup", exact: true }).waitFor();
   const row = page.locator("li").filter({ has: page.getByRole("link", { name: "Planning tomatoes", exact: true }) });
   await row.getByLabel("Diet for Planning tomatoes").selectOption("vegan");
-  await row.getByRole("button", { name: "Label checked" }).click();
-  await page.waitForFunction(() => !document.body.innerText.includes("Diet for Planning tomatoes"));
+  await row.getByText("Saved", { exact: true }).waitFor();
+  const tagged = await db.item.findUniqueOrThrow({ where: { id: "planning-item" } });
+  assert.equal(tagged.diet, "vegan"); assert.equal(tagged.allergenReviewedAt, null);
+  await row.getByRole("button", { name: "Label checked for Planning tomatoes" }).click();
+  await page.getByRole("button", { name: "Yes, label checked", exact: true }).click();
+  await row.waitFor({ state: "detached" });
   const item = await db.item.findUniqueOrThrow({ where: { id: "planning-item" } });
   assert.equal(item.diet, "vegan"); assert.ok(item.allergenReviewedAt && Date.now() - item.allergenReviewedAt.getTime() < 60000);
   await page.screenshot({ path: `${output}/cleanup.png`, fullPage: true });
@@ -73,7 +77,7 @@ try {
   const staff = await login("staff");
   await staff.goto(`${base}/items/attention`); await staff.waitForURL(`${base}/cleanup`);
   await staff.getByRole("heading", { name: "Cleanup", exact: true }).waitFor();
-  assert.equal(await staff.getByRole("button", { name: "Label checked" }).count(), 0);
+  assert.equal(await staff.getByRole("button", { name: /Label checked|Mark checked/ }).count(), 0);
   const phone = await login("admin", { width: 390, height: 844 });
   await phone.goto(`${base}/cleanup`);
   const wide = await phone.evaluate(() => {

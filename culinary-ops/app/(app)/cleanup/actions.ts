@@ -5,19 +5,50 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { requireActiveUser } from "@/lib/auth/session";
-import { parseDiet } from "@/lib/recipes/diet";
+import { ALLERGENS } from "@/lib/recipes/allergens";
+import { DIETS } from "@/lib/recipes/diet";
+import { acceptSuggestions, changeAllergens, LabelsChanged, markLabelsChecked, setDiets, type SeenLabel, type SeenSuggestion } from "@/lib/cleanup/label-tags";
 import { clearRetiredRecords, RetiredRecordsChanged } from "@/lib/cleanup/retired-records";
 
-const reviewSchema = z.object({ id: z.string().min(1).max(100), diet: z.string().max(20) });
+export type LabelReply = { ok: true } | { ok: false; error: string };
 
-// Quick review from the Cleanup list: set the diet tag and record that the
-// label was checked today. Allergen tags are edited on the ingredient page.
-export async function reviewIngredientLabel(formData: FormData) {
-  await requireActiveUser("MANAGER");
-  const { id, diet } = reviewSchema.parse({ id: formData.get("id"), diet: formData.get("diet") ?? "" });
-  await prisma.item.update({ where: { id }, data: { diet: parseDiet(diet), allergenReviewedAt: new Date() } });
-  revalidatePath("/cleanup");
+const idSchema = z.string().min(1).max(100);
+const keysSchema = z.array(z.enum(ALLERGENS.map((allergen) => allergen.key))).max(ALLERGENS.length);
+const seenSchema = z.object({ id: idSchema, allergens: z.string().max(300), diet: z.string().max(20) });
+const dietSchema = z.enum(DIETS.map((diet) => diet.key));
+const list = <T extends z.ZodType>(row: T) => z.array(row).min(1).max(2000);
+
+async function saveLabels(save: () => Promise<void>): Promise<LabelReply> {
+  try { await save(); } catch (error) {
+    if (!(error instanceof LabelsChanged)) throw error;
+    revalidatePath("/", "layout");
+    return { ok: false, error: error.message };
+  }
   revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+// Tags only: none of these says anyone read a label.
+export async function setLabelDiet(input: { ids: string[]; diet: string }) {
+  await requireActiveUser("MANAGER");
+  const { ids, diet } = z.object({ ids: list(idSchema), diet: z.union([dietSchema, z.literal("")]) }).parse(input);
+  return saveLabels(() => setDiets(prisma, ids, diet || null));
+}
+export async function setLabelAllergens(input: { id: string; add: string[]; remove: string[] }) {
+  await requireActiveUser("MANAGER");
+  const { id, ...change } = z.object({ id: idSchema, add: keysSchema, remove: keysSchema }).parse(input);
+  return saveLabels(() => changeAllergens(prisma, id, change));
+}
+export async function acceptLabelSuggestions(input: SeenSuggestion[]) {
+  await requireActiveUser("MANAGER");
+  const rows = list(seenSchema.extend({ suggested: z.object({ diet: dietSchema.nullable(), allergens: keysSchema }) })).parse(input);
+  return saveLabels(() => acceptSuggestions(prisma, rows));
+}
+// The label check itself. The page asks first and lists every ingredient with its tags.
+export async function markChecked(input: SeenLabel[]) {
+  await requireActiveUser("MANAGER");
+  const rows = list(seenSchema).parse(input);
+  return saveLabels(() => markLabelsChecked(prisma, rows));
 }
 
 const categorySchema = z.object({ from: z.string().trim().min(1).max(100), to: z.string().trim().min(1).max(100) });

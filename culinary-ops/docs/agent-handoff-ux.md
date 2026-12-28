@@ -280,7 +280,7 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ### 1.1 Recipe page: view first, edit on purpose
 
-**Built December 28, 2026** in pull request 44. What differs from the plan below:
+**Built December 28, 2026** and merged to `main` as pull request 44. What differs from the plan below:
 
 - **Allergens are a full-width strip** under the header, in View and Edit. It carries the label warning, shelf life and hold days. The fourth summary card is now Yield, next to Menu Price.
 - **Back button:** leaving Edit with the browser's Back button asks too, because `?edit=1` makes Back the natural way out. A half-added or half-edited ingredient row counts as unsaved.
@@ -310,14 +310,23 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ### 1.3 Cleanup: work in bulk
 
+**Built December 28, 2026.** What differs from the plan below:
+
+- **Suggestions read the name word by word** (`lib/cleanup/label-suggestions.ts`). A diet is suggested only when every word is a known plain product, so "Garlic salt", "Chili powder" and "Caesar salad kit" get nothing. An ingredient filed under the wrong category gets nothing either.
+- **"Use suggestions" also works on the selected rows**, as well as one row at a time.
+- **Mark checked lists each ingredient's current allergens and diet**, plus any suggestion nobody used. If a tag changed after the page loaded, nothing is marked and the list refreshes. **Label checked** on one row asks the same way.
+- **Set diet** asks first only when it would replace a diet someone already set.
+- **A diet picked on a row saves right away.** Allergens save with their own button, and only the boxes that changed.
+- **Added a category filter**, so "all the produce" is one filter and one tick. Select all covers only the rows on screen.
+
 **Cause.** `app/(app)/cleanup/page.tsx` has one form per row, and allergens can only be edited on the ingredient page.
 
 **Do**
-- [ ] Add checkboxes and a sticky action bar: Set diet, and Mark checked.
-- [ ] Keep them separate: setting a diet must not mark a label as checked.
-- [ ] Mark checked asks first: "You've checked the labels for these N ingredients?" List the names. Apply only to selected rows, in one transaction, managers only.
-- [ ] Edit allergens on the row with the existing `AllergenPicker`. Keep scroll position and selection after saving.
-- [ ] Show suggestions as suggestions, marked "Suggested", and save nothing until the chef accepts.
+- [x] Add checkboxes and a sticky action bar: Set diet, and Mark checked.
+- [x] Keep them separate: setting a diet must not mark a label as checked.
+- [x] Mark checked asks first: "You've checked the labels for these N ingredients?" List the names. Apply only to selected rows, in one transaction, managers only.
+- [x] Edit allergens on the row with the existing `AllergenPicker`. Keep scroll position and selection after saving.
+- [x] Show suggestions as suggestions, marked "Suggested", and save nothing until the chef accepts.
 
 **Corrected: narrow the suggestions.** The brief suggests spices → Vegan and dairy → Vegetarian + Milk. Those are not safe across a whole category:
 
