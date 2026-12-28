@@ -152,8 +152,8 @@ export function ShiftCellContent({
   if (shift.kind === "OFF") {
     return (
       <span className="inline-flex flex-col items-center gap-0.5">
-        <span className="text-xs uppercase tracking-[0.16em] text-zinc-400 font-semibold">Off</span>
-        {shift.note && <span className="text-xs leading-snug text-zinc-400">{shift.note}</span>}
+        <span className="text-xs uppercase tracking-[0.16em] text-zinc-500 font-semibold">Off</span>
+        {shift.note && <span className="text-xs leading-snug text-zinc-500">{shift.note}</span>}
       </span>
     );
   }
@@ -191,7 +191,7 @@ export function PrintFooter({
 }) {
   const printed = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
   return (
-    <p className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[--sched-border] pt-2 text-xs uppercase tracking-[0.12em] text-zinc-400">
+    <p className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[--sched-border] pt-2 text-xs uppercase tracking-[0.12em] text-zinc-500">
       <span>{weekRange}</span>
       <span>
         Printed {printed} · {productName}

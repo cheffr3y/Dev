@@ -1,4 +1,5 @@
-import { PageHeader } from "@/components/ui";
+import { Drawer, DrawerButton } from "@/components/Drawer";
+import { Button, DateInput, Input, LinkButton, PageHeader, Select } from "@/components/ui";
 import Link from "next/link";
 import { requirePrepUser } from "@/lib/auth/prep-session";
 import { prisma } from "@/lib/db/prisma";
@@ -37,41 +38,42 @@ export default async function SmokingPage({
       : venues;
   return (
     <div className="smoking">
-      <PageHeader title="Smoking program" subtitle="Product lots, thermometer photos, checkpoints and yields." />
-      <details className="smoke-card">
-        <summary>Start a smoker run</summary>
+      <PageHeader title="Smoking program" subtitle="Product lots, thermometer photos, checkpoints and yields." action={<DrawerButton drawer="new-smoker-run">+ Start Smoker Run</DrawerButton>} />
+      <Drawer id="new-smoker-run" title="Start a smoker run">
         <RunForm venues={selectable} cookName={user.name} />
-      </details>
+      </Drawer>
       <section className="smoke-card">
         <h2>Cook history</h2>
         <form className="smoke-grid" aria-label="Filter smoking history">
           <label>
             From
-            <input type="date" name="from" defaultValue={filters.from} />
+            <DateInput name="from" defaultValue={filters.from} />
           </label>
           <label>
             Through
-            <input type="date" name="to" defaultValue={filters.to} />
+            <DateInput name="to" defaultValue={filters.to} />
           </label>
           <label>
             Venue
-            <select name="venue" defaultValue={filters.venue}>
+            <Select name="venue" defaultValue={filters.venue}>
               <option value="">All accessible venues</option>
               {venues.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {["product", "smoker", "cook"].map((key) => (
             <label key={key}>
               {key[0].toUpperCase() + key.slice(1)}
-              <input name={key} defaultValue={filters[key]} />
+              <Input name={key} defaultValue={filters[key]} />
             </label>
           ))}
-          <button>Search history</button>
-          <Link href="/smoking">Clear filters</Link>
+          <div className="smoke-wide flex flex-wrap gap-2">
+            <Button type="submit" variant="secondary">Search history</Button>
+            <LinkButton href="/smoking" variant="secondary">Clear filters</LinkButton>
+          </div>
         </form>
         <p className="smoke-muted">
           Newest 100 matching runs. Yields compare compatible recorded units;

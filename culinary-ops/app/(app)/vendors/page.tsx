@@ -1,3 +1,4 @@
+import { CloseDrawerOnSave, Drawer, DrawerButton } from "@/components/Drawer";
 import Link from "next/link";
 import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
@@ -43,23 +44,20 @@ export default async function VendorsPage() {
 
   return (
     <div>
-      <PageHeader title="Vendors" subtitle="Suppliers and their contact details." />
+      <PageHeader title="Vendors" subtitle="Suppliers and their contact details." action={canEdit && <DrawerButton drawer="new-vendor">+ Add Vendor</DrawerButton>} />
 
       {canEdit && <Link href="/invoices" className="mb-4 inline-block text-sm text-action underline">Open invoices</Link>}
       {canEdit && (
-        <details className="mb-5">
-          <summary className="cursor-pointer text-sm font-medium text-action">+ Add vendor</summary>
-          <Card className="mt-2 p-4">
+        <Drawer id="new-vendor" title="Add a vendor">
             <form action={createVendor} className="space-y-3">
               <VendorFields />
-              <Button type="submit">Add vendor</Button>
+              <Button type="submit">Add vendor</Button><CloseDrawerOnSave />
             </form>
-          </Card>
-        </details>
+        </Drawer>
       )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {vendors.length === 0 && <p className="text-sm text-zinc-400">No vendors yet.</p>}
+        {vendors.length === 0 && <p className="text-sm text-zinc-500">No vendors yet.</p>}
         {vendors.map((v) => (
           <Card key={v.id} className="p-4">
             <div className="flex items-start justify-between">
@@ -67,7 +65,7 @@ export default async function VendorsPage() {
                 <h3 className="font-medium text-zinc-900">{v.name}</h3>
                 <p className="text-sm text-zinc-500">{v.contact ?? "—"}</p>
               </div>
-              <div className="text-right text-xs text-zinc-400">
+              <div className="text-right text-xs text-zinc-500">
                 {v._count.items} items · {v._count.orderGuides} guides
               </div>
             </div>

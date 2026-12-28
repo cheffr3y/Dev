@@ -141,7 +141,7 @@ export default async function FestivalProposalPage({ params }: { params: Promise
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
-                    {tent.menuItems.length === 0 && <tr><td colSpan={6} className="px-3 py-3 text-zinc-400">No menu items proposed.</td></tr>}
+                    {tent.menuItems.length === 0 && <tr><td colSpan={6} className="px-3 py-3 text-zinc-500">No menu items proposed.</td></tr>}
                     {tent.menuItems.map((item) => {
                       const fc = forecastById.get(item.id)!;
                       const foodCost = costByMenuItemId.get(item.id);
@@ -217,7 +217,7 @@ export default async function FestivalProposalPage({ params }: { params: Promise
           )}
         </section>
 
-        <footer className="mt-8 border-t border-zinc-300 pt-3 text-[10px] uppercase tracking-[0.12em] text-zinc-400">
+        <footer className="mt-8 border-t border-zinc-300 pt-3 text-[10px] uppercase tracking-[0.12em] text-zinc-500">
           Internal planning proposal · Recipe and sub-recipe detail intentionally omitted · angryshallot
         </footer>
       </article>

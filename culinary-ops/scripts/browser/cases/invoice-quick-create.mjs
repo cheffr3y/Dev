@@ -17,9 +17,9 @@ try {
   const pdf = await PDFDocument.create(), font = await pdf.embedFont(StandardFonts.Courier), sheet = pdf.addPage([1000, 600]);
   ["INVOICE DATE 11/02/2026", "SHIP TO: Clipboard Kitchen", "QUANTITY ITEM DESCRIPTION PRICE EXTENDED PRICE",
     `1 CS 1 CS QC${tag % 1000} SMOKED SPANISH PAPRIKA 24.00 CS 24.00`, "1/5 LB CS", "TOTAL $24.00 USD"].forEach((text, index) => sheet.drawText(text, { x: 25, y: 560 - index * 35, size: 14, font }));
-  await page.goto(`${base}/invoices`); await page.getByLabel("Invoice vendor", { exact: true }).selectOption(vendor.id);
+  await page.goto(`${base}/invoices`); await page.getByRole("button", { name: "+ Add Invoices", exact: true }).click(); await page.getByLabel("Invoice vendor", { exact: true }).selectOption(vendor.id);
   await page.getByLabel("Invoice PDF or photo", { exact: true }).setInputFiles({ name: "quick-create.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) });
-  await page.getByRole("button", { name: "Store invoice", exact: true }).click(); await page.waitForURL(/\/invoices\?.*id=/);
+  await page.getByRole("button", { name: "Scan & review →", exact: true }).click(); await page.waitForURL(/\/invoices\?.*id=/);
   const review = page.getByRole("region", { name: "Invoice purchase review", exact: true });
   const row = review.locator("tbody tr").filter({ hasText: "" }).filter({ has: page.locator(`input[value="QC${tag % 1000}"]`) });
   await row.waitFor({ timeout: 180000 }); // in-browser OCR

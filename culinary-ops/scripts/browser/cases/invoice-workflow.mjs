@@ -22,9 +22,9 @@ try {
   ["INVOICE DATE 11/02/2026","SHIP TO: Clipboard Kitchen","W. MEQUON RD ORDER TAKER 555.00","QUANTITY ITEM DESCRIPTION PRICE EXTENDED PRICE",
     "1 CS 1 CS 104028 PAR BAKED ASSORTED DIAMOND ROLL 52.44 CS 52.44","105/1.3OZ PK","1 CS 1 CS SPP101 WHITE PEPPER 49.89 CS 49.89","1/5 LB CS","FUEL SURCHARGE 7.00","TOTAL $109.33 USD"].forEach((text,index)=>sheet.drawText(text,{x:25,y:560-index*35,size:14,font}));
   const second=pdf.addPage([1000,600]);second.drawText("PAGE 2 OF 2",{x:25,y:560,size:14,font});
-  await page.goto(`${base}/invoices`);await page.getByLabel("Invoice vendor",{exact:true}).selectOption(vendor.id);
+  await page.goto(`${base}/invoices`);await page.getByRole("button",{name:"+ Add Invoices",exact:true}).click();await page.getByLabel("Invoice vendor",{exact:true}).selectOption(vendor.id);
   await page.getByLabel("Invoice PDF or photo",{exact:true}).setInputFiles({name:"spreadsheet-products.pdf",mimeType:"application/pdf",buffer:Buffer.from(await pdf.save())});
-  await page.getByRole("button",{name:"Store invoice",exact:true}).click();await page.waitForURL(/\/invoices\?.*id=/);
+  await page.getByRole("button",{name:"Scan & review →",exact:true}).click();await page.waitForURL(/\/invoices\?.*id=/);
   const id=new URL(page.url()).searchParams.get("id"),review=page.getByRole("region",{name:"Invoice purchase review",exact:true}),table=review.getByRole("table",{name:"Editable invoice lines"});
   const rows=table.locator("tbody tr"),rollRow=rows.filter({has:page.locator('input[value="104028"]')}),pepperRow=rows.filter({has:page.locator('input[value="SPP101"]')});
   // In-browser OCR is CPU-bound and much slower on shared CI machines.

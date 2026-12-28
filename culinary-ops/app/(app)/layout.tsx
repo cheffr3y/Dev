@@ -49,7 +49,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <VenueSwitcher venues={venueOptions} activeId={venueScope.active?.id ?? null} />
             <div className="hidden text-right sm:block">
               <p className="text-sm font-medium text-ink">{user.name}</p>
-              <p className="text-xs uppercase tracking-[0.16em] text-zinc-400">
+              <p className="text-xs uppercase tracking-[0.16em] text-zinc-500">
                 {ROLE_LABEL[user.role] ?? user.role}
               </p>
             </div>
@@ -61,7 +61,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </header>
 
-        <main className="print-full mx-auto w-full max-w-[100rem] flex-1 px-4 py-5 md:px-6 md:py-6"><SectionTabs role={user.role} counts={counts} />{children}</main>
+        <main className="page-main print-full w-full flex-1 px-4 py-5 md:px-6 md:py-6"><SectionTabs role={user.role} counts={counts} />{children}</main>
       </div>
     </div>
   );

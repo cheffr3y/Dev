@@ -159,7 +159,7 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
                         <td className="px-4 py-2">
                           <span className="font-medium text-zinc-800">{r.name}</span>
                           {r.packLabel && (
-                            <span className="ml-1 text-xs text-zinc-400">
+                            <span className="ml-1 text-xs text-zinc-500">
                               ({r.missingPack ? `pack: ${r.packLabel}` : `${r.packLabel}/pack`})
                             </span>
                           )}
@@ -169,7 +169,7 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
                           {canEdit && r.missingPack && meta && (
                             <details className="mt-1 no-print">
                               <summary className="cursor-pointer text-xs text-action">
-                                set pack &amp; yield <span className="text-zinc-400">(updates Ingredients)</span>
+                                set pack &amp; yield <span className="text-zinc-500">(updates Ingredients)</span>
                               </summary>
                               <form action={updateItemPurchasing} className="mt-1 flex flex-wrap items-center gap-1 text-xs">
                                 <input type="hidden" name="itemId" value={r.itemId} />
@@ -189,7 +189,7 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
                                   defaultValue={meta.packUnit ?? ""}
                                   className={`w-16 ${INPUT_CELL} text-left`}
                                 />
-                                <span className="text-zinc-400">yield</span>
+                                <span className="text-zinc-500">yield</span>
                                 <input
                                   name="yieldFactor"
                                   type="number"
@@ -205,12 +205,12 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
                           )}
                         </td>
                         <td className={`px-3 py-2 text-right ${CALC_CELL}`}>
-                          {num(r.need)} <span className="text-zinc-400">{unitLabel(r.unit)}</span>
+                          {num(r.need)} <span className="text-zinc-500">{unitLabel(r.unit)}</span>
                         </td>
                         <td className={`px-3 py-2 text-right ${CALC_CELL}`}>
                           {num(r.rawNeed)}
                           {meta && meta.yieldFactor !== 1 && (
-                            <span className="ml-1 text-xs text-zinc-400">÷{num(meta.yieldFactor)}</span>
+                            <span className="ml-1 text-xs text-zinc-500">÷{num(meta.yieldFactor)}</span>
                           )}
                         </td>
                         <td className="px-3 py-2 text-right">
@@ -228,7 +228,7 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
                                 placeholder="0"
                                 className={`w-16 ${INPUT_CELL}`}
                               />
-                              <span className="text-xs text-zinc-400">{unitLabel(savedOnHand?.unit ?? r.unit)}</span>
+                              <span className="text-xs text-zinc-500">{unitLabel(savedOnHand?.unit ?? r.unit)}</span>
                               <button className="no-print rounded border border-zinc-300 px-1.5 py-0.5 text-xs hover:bg-zinc-100">
                                 ✓
                               </button>
@@ -268,7 +268,7 @@ export default async function FestivalOrderGuidePage({ params }: { params: Promi
         </div>
       )}
 
-      <p className="mt-8 text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+      <p className="mt-8 text-[10px] uppercase tracking-[0.14em] text-zinc-500">
         Printed {printedOn} · Raw need ÷ yield factor, less on-hand, rounded up to pack · angryshallot
       </p>
     </div>

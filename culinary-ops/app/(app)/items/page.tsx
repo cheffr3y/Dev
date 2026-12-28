@@ -1,3 +1,4 @@
+import { CloseDrawerOnSave, Drawer, DrawerButton } from "@/components/Drawer";
 import { loadPriceTrends } from "@/lib/invoices/price-trends-data";
 import { PriceTrend } from "@/components/PriceTrend";
 import { WorkspaceInspector } from "@/components/WorkspaceInspector";
@@ -96,11 +97,11 @@ export default async function ItemsPage({
   };
 
   return (
-    <WorkspaceInspector><div>
+    <WorkspaceInspector><div className="page-wide">
       <PageHeader
         title="Ingredients"
         subtitle="Shared ingredients, allergen tags, costs, and vendors."
-        action={canEdit && groups.length > 0 ? <LinkButton href="/cleanup#duplicates" variant="secondary">Review {groups.length} possible {groups.length === 1 ? "duplicate" : "duplicates"}</LinkButton> : undefined}
+        action={canEdit && <>{groups.length > 0 && <LinkButton href="/cleanup#duplicates" variant="secondary">Review {groups.length} possible {groups.length === 1 ? "duplicate" : "duplicates"}</LinkButton>}<DrawerButton drawer="new-ingredient">+ Add Ingredient</DrawerButton></>}
       />
 
       <Card className="mb-4 space-y-3 p-4">
@@ -144,15 +145,12 @@ export default async function ItemsPage({
       </Card>
 
       {canEdit && (
-        <details className="mb-5">
-          <summary className="cursor-pointer text-sm font-medium text-action">+ Add ingredient</summary>
-          <Card className="mt-2 p-4">
+        <Drawer id="new-ingredient" title="Add an ingredient">
             <form action={createItem} className="space-y-3">
               <IngredientFields vendors={vendors} />
-              <Button type="submit">Add ingredient</Button>
+              <Button type="submit">Add ingredient</Button><CloseDrawerOnSave />
             </form>
-          </Card>
-        </details>
+        </Drawer>
       )}
 
       {canEdit && rows.length > 0 && (

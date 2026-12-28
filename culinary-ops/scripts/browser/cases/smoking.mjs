@@ -42,7 +42,7 @@ try {
   await page
     .getByRole("heading", { name: "Smoking program", exact: true })
     .waitFor();
-  await openDetails(page, "Start a smoker run");
+  await page.getByRole("button", { name: "+ Start Smoker Run", exact: true }).click();
   const runForm = page.getByRole("form", {
     name: "New smoker run",
     exact: true,

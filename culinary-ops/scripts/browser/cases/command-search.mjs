@@ -19,6 +19,13 @@ try {
   }
 
   await open();
+  // The backdrop covers the whole window, sidebar included, and nothing sits above it.
+  const covered = await page.evaluate(() => {
+    const backdrop = document.querySelector('[role="dialog"][aria-label="Action center"]').parentElement, box = backdrop.getBoundingClientRect();
+    return { box: [box.left, box.top, box.width, box.height], window: [0, 0, innerWidth, innerHeight],
+      onTop: [[20, 20], [20, innerHeight - 20], [innerWidth - 20, innerHeight - 20]].every(([x, y]) => backdrop.contains(document.elementFromPoint(x, y))) };
+  });
+  assert.deepEqual(covered.box, covered.window); assert.ok(covered.onTop);
   await input.fill("invoices");
   await page.getByRole("group", { name: "Pages" }).getByRole("option", { name: /Invoices/ }).waitFor();
   console.log("Pages are searchable.");

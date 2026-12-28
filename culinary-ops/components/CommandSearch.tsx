@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { commandActions, type CommandAction } from "@/lib/navigation/command-actions";
 import { navFor } from "@/lib/navigation/nav";
+import { openDrawer } from "./Drawer";
 
 type Recipe = { id: string; name: string; category: string; station: string | null };
 type Item = { id: string; name: string; unit: string };
@@ -45,6 +47,8 @@ export function CommandSearch({ role }: { role: "ADMIN" | "MANAGER" | "STAFF" })
     setQuery("");
     setActive(0);
     setError("");
+    // An open drawer is a native modal: it would cover the palette and block it.
+    document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach(dialog => dialog.close());
     // Resolve dates on every open, even when the shell has stayed open overnight.
     setActions(commandActions(role));
     setOpen(true);
@@ -103,15 +107,7 @@ export function CommandSearch({ role }: { role: "ADMIN" | "MANAGER" | "STAFF" })
     if (downloadRef.current) return;
     if (result.kind !== "action" || result.behavior !== "download") {
       closePalette();
-      if (result.kind === "action" && result.id === "new-recipe" && window.location.pathname === "/recipes") {
-        const form = document.querySelector<HTMLDetailsElement>("#new-recipe");
-        if (form) {
-          form.open = true;
-          form.scrollIntoView({ block: "start" });
-          form.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
-          return;
-        }
-      }
+      if (result.kind === "action" && result.id === "new-recipe" && window.location.pathname === "/recipes" && openDrawer("new-recipe")) return;
       router.push(result.href);
       return;
     }
@@ -151,13 +147,15 @@ export function CommandSearch({ role }: { role: "ADMIN" | "MANAGER" | "STAFF" })
   };
 
   return <>
-    <button ref={triggerRef} type="button" onClick={openPalette} aria-label="Search actions, recipes & ingredients" aria-haspopup="dialog" aria-expanded={open}
-      className="flex items-center gap-2 rounded-md border border-hairline bg-canvas px-3 py-1.5 text-sm text-zinc-400 transition-colors hover:border-zinc-300 hover:text-ink">
+    <button ref={triggerRef} type="button" onClick={openPalette} aria-label="Search or run an action…" aria-keyshortcuts="Meta+K Control+K" aria-haspopup="dialog" aria-expanded={open}
+      className="flex items-center gap-2 rounded-md border border-hairline bg-canvas px-3 py-1.5 text-sm text-zinc-500 transition-colors hover:border-zinc-300 hover:text-ink">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-4 w-4" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" strokeLinecap="round" /></svg>
       <span className="hidden sm:inline">Search or run an action…</span>
-      <kbd className="ml-2 hidden rounded border border-hairline px-1.5 py-0.5 text-xs sm:inline-block">⌘K</kbd>
+      {/* Drawn with CSS so the button's text and its accessible name stay the same. */}
+      <kbd aria-hidden="true" className="ml-2 hidden rounded border border-hairline px-1.5 py-0.5 text-xs sm:inline-block before:content-['⌘K']" />
     </button>
-    {!open ? null : <div className="no-print fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[10vh] backdrop-blur-sm" onMouseDown={closePalette}>
+    {/* Portaled to the body: the header's backdrop blur would otherwise trap `fixed` inside the header. */}
+    {!open ? null : createPortal(<div className="ops-theme no-print fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[10vh] backdrop-blur-sm" onMouseDown={closePalette}>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Action center" aria-busy={busy}
         className="relative w-full max-w-2xl overflow-hidden rounded-lg border border-hairline bg-canvas shadow-2xl"
         onMouseDown={event => event.stopPropagation()}
@@ -172,7 +170,7 @@ export function CommandSearch({ role }: { role: "ADMIN" | "MANAGER" | "STAFF" })
         <div className="flex items-center gap-3 border-b border-hairline px-4">
           <input ref={inputRef} role="combobox" aria-label="Search actions, recipes & ingredients" aria-autocomplete="list" aria-expanded="true" aria-controls="command-results" aria-activedescendant={flat[selected] ? `command-${flat[selected].kind}-${flat[selected].id}` : undefined}
             value={query} onChange={event => { setQuery(event.target.value); setActive(0); }} onKeyDown={onKeyDown}
-            placeholder="Search actions, recipes & ingredients…" className="min-w-0 w-full bg-transparent py-4 text-base text-ink placeholder:text-zinc-400 focus:outline-none" />
+            placeholder="Search actions, recipes & ingredients…" className="min-w-0 w-full bg-transparent py-4 text-base text-ink placeholder:text-zinc-500 focus:outline-none" />
           <button type="button" aria-label="Close action center" onClick={closePalette} className="rounded border border-hairline px-1.5 py-0.5 text-xs text-zinc-500">Esc</button>
         </div>
         <div ref={resultsRef} id="command-results" role="listbox" aria-label="Search results" className="max-h-[55vh] overflow-y-auto py-2">
@@ -194,6 +192,6 @@ export function CommandSearch({ role }: { role: "ADMIN" | "MANAGER" | "STAFF" })
         {error && <p role="alert" className="border-t border-hairline px-4 py-2 text-sm text-safety-600">{error}</p>}
         <div className="flex flex-wrap gap-4 border-t border-hairline px-4 py-2.5 text-xs text-zinc-500"><span><kbd>↑ ↓</kbd> Navigate</span><span><kbd>Enter</kbd> Execute</span><span><kbd>Esc</kbd> Close</span></div>
       </div>
-    </div>}
+    </div>, document.body)}
   </>;
 }

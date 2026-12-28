@@ -93,7 +93,7 @@ export default async function ScheduleWeekPage({ params }: { params: Promise<{ w
   const isCurrentWeek = weekIso === isoDate(thisWeekStart());
 
   return (
-    <div>
+    <div className="page-wide">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <Link
@@ -182,7 +182,7 @@ export default async function ScheduleWeekPage({ params }: { params: Promise<{ w
           {canEdit || weekNote?.body ? (
             <WeekNoteEditor venueId={active.id} weekStart={weekIso} initialBody={weekNote?.body ?? ""} canEdit={canEdit} />
           ) : (
-            <p className="text-sm text-zinc-400">No announcements posted for this week.</p>
+            <p className="text-sm text-zinc-500">No announcements posted for this week.</p>
           )}
         </div>
       </Card>

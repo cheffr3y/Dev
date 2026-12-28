@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Authenticated source documents must bypass public image optimization. */
 "use client";
 import Link from "next/link";
-import { PageHeader } from "@/components/ui";
+import { Button, DateInput, Input, LinkButton, PageHeader, Select, Textarea } from "@/components/ui";
 import { Upload } from "./Upload";
 import { useRouter } from "next/navigation";
 import {
@@ -31,7 +31,7 @@ function Reason({ required = false }: { required?: boolean }) {
   return (
     <label>
       Correction / review reason
-      <input
+      <Input
         name="reason"
         maxLength={2000}
         required={required}
@@ -47,7 +47,7 @@ function ProcedureFields({ value }: { value: Omit<SmokeProfileData, "name"> }) {
     <>
       <label>
         Product
-        <input
+        <Input
           name="product"
           defaultValue={value.product}
           list="smoke-products"
@@ -57,18 +57,18 @@ function ProcedureFields({ value }: { value: Omit<SmokeProfileData, "name"> }) {
       </label>
       <label>
         Smoking method
-        <select
+        <Select
           aria-label="Smoking method"
           name="mode"
           defaultValue={value.mode}
         >
           <option value="HOT">Hot smoking</option>
           <option value="COLD">Cold smoking</option>
-        </select>
+        </Select>
       </label>
       <label>
         Planned target temperature
-        <input
+        <Input
           name="targetTemperature"
           type="number"
           step="any"
@@ -79,18 +79,18 @@ function ProcedureFields({ value }: { value: Omit<SmokeProfileData, "name"> }) {
       </label>
       <label>
         Temperature unit
-        <select
+        <Select
           aria-label="Temperature unit"
           name="temperatureUnit"
           defaultValue={value.temperatureUnit}
         >
           <option>F</option>
           <option>C</option>
-        </select>
+        </Select>
       </label>
       <label>
         Smoker settings
-        <input
+        <Input
           name="smokerSettings"
           defaultValue={value.smokerSettings}
           maxLength={1000}
@@ -98,11 +98,11 @@ function ProcedureFields({ value }: { value: Omit<SmokeProfileData, "name"> }) {
       </label>
       <label>
         Wood / fuel
-        <input name="woodFuel" defaultValue={value.woodFuel} maxLength={500} />
+        <Input name="woodFuel" defaultValue={value.woodFuel} maxLength={500} />
       </label>
       <label>
         Seasoning / brine
-        <input
+        <Input
           name="seasoning"
           defaultValue={value.seasoning}
           maxLength={1000}
@@ -110,7 +110,7 @@ function ProcedureFields({ value }: { value: Omit<SmokeProfileData, "name"> }) {
       </label>
       <label className="smoke-wide">
         Procedure
-        <textarea
+        <Textarea
           name="procedure"
           rows={3}
           defaultValue={value.procedure}
@@ -179,13 +179,12 @@ export function RunForm({
       <fieldset disabled={pending} className="smoke-grid">
         <label>
           Run name
-          <input name="name" required maxLength={160} />
+          <Input name="name" required maxLength={160} />
         </label>
         <label>
           Run date
-          <input
+          <DateInput
             name="date"
-            type="date"
             defaultValue={new Date().toLocaleDateString("en-CA", {
               timeZone: "America/Chicago",
             })}
@@ -194,22 +193,22 @@ export function RunForm({
         </label>
         <label>
           Venue
-          <select aria-label="Venue" name="venueId" required>
+          <Select aria-label="Venue" name="venueId" required>
             <option value="">Choose venue</option>
             {venues.map((v) => (
               <option value={v.id} key={v.id}>
                 {v.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Smoker / equipment
-          <input name="smoker" required maxLength={160} />
+          <Input name="smoker" required maxLength={160} />
         </label>
         <label>
           Responsible cook
-          <input
+          <Input
             name="cookName"
             defaultValue={cookName}
             required
@@ -218,7 +217,7 @@ export function RunForm({
         </label>
         <label className="smoke-wide">
           Run notes
-          <textarea name="notes" maxLength={5000} />
+          <Textarea name="notes" maxLength={5000} />
         </label>
       </fieldset>
       {copyId && (
@@ -231,13 +230,13 @@ export function RunForm({
       {!venues.length && (
         <p>Ask a manager to assign your home venue before creating a run.</p>
       )}
-      <button disabled={pending || !venues.length}>
+      <Button type="submit" disabled={pending || !venues.length}>
         {pending
           ? "Creating…"
           : copyId
             ? "Create from this setup"
             : "Create smoker run"}
-      </button>
+      </Button>
       <p role="status">{message}</p>
     </form>
   );
@@ -259,7 +258,7 @@ export function ProfileManager({
         <>
           <label>
             Procedure to edit
-            <select
+            <Select
               value={selected}
               onChange={(e) => setSelected(e.target.value)}
             >
@@ -269,7 +268,7 @@ export function ProfileManager({
                   {p.data.name} · {p.data.mode}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <SaveForm
             key={selected + String(profile?.revision)}
@@ -286,7 +285,7 @@ export function ProfileManager({
             <div className="smoke-grid">
               <label>
                 Procedure name
-                <input
+                <Input
                   name="name"
                   defaultValue={value.name}
                   required
@@ -373,7 +372,7 @@ function LotForm({
     >
       <label>
         Apply reusable procedure
-        <select
+        <Select
           defaultValue=""
           onChange={(e) => {
             const p = choices.profiles.find((p) => p.id === e.target.value);
@@ -394,12 +393,12 @@ function LotForm({
               {p.data.name} · {p.data.mode}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <div className="smoke-grid" key={templateKey}>
         <label>
           Lot label
-          <input
+          <Input
             name="label"
             defaultValue={plan.label}
             required
@@ -409,7 +408,7 @@ function LotForm({
         <ProcedureFields value={plan} />
         <label>
           Lot cook
-          <input
+          <Input
             name="cookName"
             defaultValue={plan.cookName}
             required
@@ -418,7 +417,7 @@ function LotForm({
         </label>
         <label>
           Assigned cook
-          <select
+          <Select
             aria-label="Assigned cook"
             name="assignedUserId"
             defaultValue={plan.assignedUserId ?? ""}
@@ -430,7 +429,7 @@ function LotForm({
                 {u.name}
               </option>
             ))}
-          </select>
+          </Select>
           {user.role === "STAFF" && (
             <input
               type="hidden"
@@ -441,7 +440,7 @@ function LotForm({
         </label>
         <label>
           Recipe
-          <select
+          <Select
             aria-label="Recipe"
             name="recipeId"
             defaultValue={plan.recipeId ?? ""}
@@ -458,11 +457,11 @@ function LotForm({
                 {r.name} · v{r.version}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Existing production project
-          <select
+          <Select
             aria-label="Existing production project"
             name="projectId"
             defaultValue={plan.projectId ?? ""}
@@ -479,7 +478,7 @@ function LotForm({
                 {p.recipeName} · {p.contextLabel}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <MeasureFields
           name="planned"
@@ -490,7 +489,7 @@ function LotForm({
           <div className="smoke-pair" key={i}>
             <label>
               Probe {i + 1} name
-              <input
+              <Input
                 name={`probe${i}`}
                 defaultValue={plan.probes[i]?.name ?? ""}
                 maxLength={80}
@@ -498,7 +497,7 @@ function LotForm({
             </label>
             <label>
               Probe {i + 1} type
-              <select
+              <Select
                 aria-label={`Probe ${i + 1} type`}
                 name={`probeKind${i}`}
                 defaultValue={plan.probes[i]?.kind ?? "UNKNOWN"}
@@ -506,7 +505,7 @@ function LotForm({
                 <option value="UNKNOWN">Unknown</option>
                 <option value="FOOD">Food</option>
                 <option value="AMBIENT">Ambient</option>
-              </select>
+              </Select>
             </label>
           </div>
         ))}
@@ -515,7 +514,7 @@ function LotForm({
       <div className="smoke-grid">
         <label>
           Hands-on labor (minutes, if recorded)
-          <input
+          <Input
             name="handsOnMinutes"
             type="number"
             min={0}
@@ -533,7 +532,7 @@ function LotForm({
         />
         <label>
           Trim / waste notes
-          <textarea
+          <Textarea
             name="wasteNotes"
             defaultValue={actual.wasteNotes}
             maxLength={1000}
@@ -541,7 +540,7 @@ function LotForm({
         </label>
         <label className="smoke-wide">
           Quality / process notes
-          <textarea
+          <Textarea
             name="qualityNotes"
             defaultValue={actual.qualityNotes}
             maxLength={5000}
@@ -604,7 +603,7 @@ function ReadingForm({
       <div className="smoke-grid">
         <label>
           Checkpoint
-          <select
+          <Select
             aria-label="Checkpoint"
             name="kind"
             defaultValue={d?.kind ?? "CHECK"}
@@ -612,27 +611,26 @@ function ReadingForm({
             {CHECKPOINTS.map((k) => (
               <option key={k}>{k}</option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Time (your device time)
-          <input
+          <Input
             name="at"
             type="datetime-local"
             required
             value={at}
             onChange={(e) => setAt(e.target.value)}
           />
-          <button
-            type="button"
+          <Button type="button" variant="secondary"
             onClick={() => setAt(localTime(new Date().toISOString()))}
           >
             Use current time
-          </button>
+          </Button>
         </label>
         <label>
           Reading temperature
-          <input
+          <Input
             name="readingTemperature"
             type="number"
             step="any"
@@ -643,18 +641,18 @@ function ReadingForm({
         </label>
         <label>
           Reading unit
-          <select
+          <Select
             aria-label="Reading unit"
             name="readingUnit"
             defaultValue={d?.temperatureUnit ?? lot.data.plan.temperatureUnit}
           >
             <option>F</option>
             <option>C</option>
-          </select>
+          </Select>
         </label>
         <label>
           Reading probe
-          <input
+          <Input
             name="readingProbe"
             defaultValue={d?.probeName ?? ""}
             maxLength={80}
@@ -662,7 +660,7 @@ function ReadingForm({
         </label>
         <label>
           Reading probe type
-          <select
+          <Select
             aria-label="Reading probe type"
             name="readingProbeKind"
             defaultValue={d?.probeKind ?? "UNKNOWN"}
@@ -670,11 +668,11 @@ function ReadingForm({
             <option value="UNKNOWN">Unknown</option>
             <option value="FOOD">Food</option>
             <option value="AMBIENT">Ambient</option>
-          </select>
+          </Select>
         </label>
         <label className="smoke-wide">
           Checkpoint notes
-          <textarea
+          <Textarea
             name="readingNotes"
             defaultValue={d?.notes ?? ""}
             maxLength={2000}
@@ -714,7 +712,7 @@ export function SmokeRunWorkspace({
       <PageHeader
         title={run.data.name}
         context={[run.businessDate.slice(0, 10), run.venue.name, run.data.smoker, run.data.cookName, `${run.lots.length} product lots`]}
-        action={<Link className="smoke-link-button" href={`/smoking/${run.id}/print`} target="_blank">Print smoke sheets</Link>}
+        action={<LinkButton href={`/smoking/${run.id}/print`} target="_blank" variant="secondary">Print smoke sheets</LinkButton>}
       />
       {run.data.notes && <p className="smoke-prewrap">{run.data.notes}</p>}
       <details className="smoke-card">
@@ -743,7 +741,7 @@ export function SmokeRunWorkspace({
             <div className="smoke-grid">
               <label>
                 Run name
-                <input
+                <Input
                   name="name"
                   defaultValue={run.data.name}
                   required
@@ -752,7 +750,7 @@ export function SmokeRunWorkspace({
               </label>
               <label>
                 Smoker / equipment
-                <input
+                <Input
                   name="smoker"
                   defaultValue={run.data.smoker}
                   required
@@ -761,7 +759,7 @@ export function SmokeRunWorkspace({
               </label>
               <label>
                 Responsible cook
-                <input
+                <Input
                   name="cookName"
                   defaultValue={run.data.cookName}
                   required
@@ -770,7 +768,7 @@ export function SmokeRunWorkspace({
               </label>
               <label className="smoke-wide">
                 Run notes
-                <textarea
+                <Textarea
                   name="notes"
                   defaultValue={run.data.notes}
                   maxLength={5000}
@@ -1020,7 +1018,7 @@ export function SmokeRunWorkspace({
                   >
                     <label>
                       Lot status
-                      <select
+                      <Select
                         aria-label="Lot status"
                         name="status"
                         defaultValue={d.status}
@@ -1031,7 +1029,7 @@ export function SmokeRunWorkspace({
                           <option value="REVIEWED">Manager reviewed</option>
                         )}
                         <option value="VOID">Void lot (retain record)</option>
-                      </select>
+                      </Select>
                     </label>
                     <Reason required />
                   </SaveForm>

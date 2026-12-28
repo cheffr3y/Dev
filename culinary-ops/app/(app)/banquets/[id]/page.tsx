@@ -11,7 +11,7 @@ import { getVenues } from "@/lib/venues/venue";
 import { money, num } from "@/lib/recipes/costing";
 import { unitLabel } from "@/lib/recipes/units";
 import { buildBanquetPlan, banquetRecipeSelect, type BanquetLine } from "@/lib/banquets/banquet";
-import { Badge, Button, Card, CardHeader, Field, Input, LinkButton, PageHeader, Select, StatCard, Textarea } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Field, DateInput, Input, LinkButton, PageHeader, Select, StatCard, Textarea } from "@/components/ui";
 import { STATUS_COLOR, EVENT_STATUSES as STATUSES, statusLabel } from "@/lib/banquets/event-status";
 import { AddBanquetItemForm } from "../AddBanquetItemForm";
 import { updateBanquetMenuItem, removeBanquetMenuItem, updateBanquet, deleteBanquet } from "../actions";
@@ -142,7 +142,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
             <tbody className="divide-y divide-zinc-100">
               {banquet.menuItems.length === 0 && (
                 <tr>
-                  <td colSpan={canEdit ? 4 : 3} className="px-4 py-6 text-center text-zinc-400">
+                  <td colSpan={canEdit ? 4 : 3} className="px-4 py-6 text-center text-zinc-500">
                     No food lines yet.
                   </td>
                 </tr>
@@ -176,7 +176,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
                             defaultValue={num(mi.orderedQty)}
                             className="w-16 rounded border border-zinc-300 px-1.5 py-0.5 text-right text-sm"
                           />
-                          <span className="text-xs text-zinc-400">{unitLabel(mi.unit)}</span>
+                          <span className="text-xs text-zinc-500">{unitLabel(mi.unit)}</span>
                           <button className="no-print rounded border border-zinc-300 px-1.5 py-0.5 text-xs hover:bg-zinc-100">
                             ✓
                           </button>
@@ -230,7 +230,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
             </div>
           </CardHeader>
           {plan.shoppingList.itemCount === 0 ? (
-            <p className="p-4 text-sm text-zinc-400">Add food lines to generate the prep list.</p>
+            <p className="p-4 text-sm text-zinc-500">Add food lines to generate the prep list.</p>
           ) : (
             <div className="p-4">
               {plan.shoppingList.unscaledRecipes.length > 0 && (
@@ -253,7 +253,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
                             <td className="py-1.5 text-right tabular-nums text-zinc-600">
                               {it.amounts.map((a, j) => (
                                 <div key={j}>
-                                  {num(a.qty)} <span className="text-zinc-400">{a.unit}</span>
+                                  {num(a.qty)} <span className="text-zinc-500">{a.unit}</span>
                                 </div>
                               ))}
                             </td>
@@ -264,7 +264,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
                   </section>
                 ))}
               </div>
-              <p className="mt-4 text-xs text-zinc-400">
+              <p className="mt-4 text-xs text-zinc-500">
                 {plan.shoppingList.itemCount} ingredient{plan.shoppingList.itemCount === 1 ? "" : "s"} · sub-recipes broken
                 down to raw items.
               </p>
@@ -312,7 +312,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
                 </Select>
               </Field>
               <Field label="Date">
-                <Input name="date" type="date" required defaultValue={banquet.date.toISOString().slice(0, 10)} />
+                <DateInput name="date" required defaultValue={banquet.date.toISOString().slice(0, 10)} />
               </Field>
               <Field label="Service window">
                 <Input name="timeLabel" defaultValue={banquet.timeLabel ?? ""} />

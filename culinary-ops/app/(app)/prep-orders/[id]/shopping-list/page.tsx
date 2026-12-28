@@ -90,7 +90,7 @@ export default async function ShoppingListPage({
               ? "No printed lines yet."
               : "No ingredients to list."}
           </p>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-zinc-500">
             {printed.length === 0
               ? "Generate the cook packet from the order to build the shopping list."
               : "The printed recipes have no ingredients recorded."}
@@ -114,7 +114,7 @@ export default async function ShoppingListPage({
 
           <ShoppingListBody list={list} />
 
-          <p className="mt-10 border-t border-zinc-200 pt-4 text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+          <p className="mt-10 border-t border-zinc-200 pt-4 text-[10px] uppercase tracking-[0.14em] text-zinc-500">
             Printed {printedOn} · Quantities summed across all printed batches ·
             angryshallot
           </p>

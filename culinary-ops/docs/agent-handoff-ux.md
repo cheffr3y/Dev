@@ -2,7 +2,7 @@
 
 **This is the active work list.** `ROADMAP.md` is inactive; don't take work from it unless Jeff asks.
 
-Source: Jeff's improvement brief from a live inspection of the app (December 27, 2026). Every item in the brief is here under its original number. File references were checked against commit `8b206cf`. Batch 1 is built; Batches 2 and 3 are not started.
+Source: Jeff's improvement brief from a live inspection of the app (December 27, 2026). Every item in the brief is here under its original number. File references were checked against commit `8b206cf`. Batch 1 is merged and Batch 2 is built; Batch 3 is not started.
 
 How to read each item:
 - **Cause** was confirmed by reading the code, unless marked *likely* or *seen live only*.
@@ -59,7 +59,7 @@ Run the full CI suite list before opening a pull request. Some suites depend on 
 
 ## Batch 1: trust and logic
 
-**Built December 27, 2026** on branch `claude/magical-thompson-i3k8ck`. Not merged or live yet. What differs from the plan below:
+**Built December 27, 2026** and merged to main as pull request 40. What differs from the plan below:
 - **0.1:** An event linked to an À la carte menu no longer asks for guests either. When an event and its linked plan fall on the same day, the event's row is the one shown.
 - **0.2:** Found another cause: Today counted unchecked labels by ingredient name, so two ingredients with the same name counted once. Custom menus now check every dish for missing prices and labels, including dishes with no orders entered yet.
 - **0.4:** The Invoices tab and hover menu show the red number too. The Ordering part of 3.2 is done.
@@ -147,14 +147,24 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ## Batch 2: visual and accessibility
 
+**Built December 28, 2026** in pull request 41. What differs from the plan below:
+
+- **Create drawer:** `components/Drawer.tsx` (`DrawerButton`, `Drawer`). Every page with a "+ New" toggle uses it, not only the five named: Banquets, Events, Festivals, Proposals, Home Meal Replacement, Ingredients and Vendors too. It is the browser's own modal dialog. Custom Menus and Home Meal Replacement no longer open the form by themselves when the list is empty.
+- **Invoices:** the upload form closes on submit, and progress shows at the top of the page. An open invoice has "+ Add Invoices" beside its status.
+- **`?new=1`** also opens the Custom Menus and Invoices forms, and is dropped when the drawer closes so a refresh doesn't reopen it.
+- **Watchlist on Today:** per-guest and ticketed menus are judged on the guest or ticket price, because their dishes aren't sold one by one. Only complete costs can flag anything. The rule is in `lib/dashboard/custom-menu-watchlist.ts`.
+- **Page width:** wide screens carry the class `page-wide`: invoice review, Schedule, Monthly Tracker and Ingredients. The Ingredients table still scrolls sideways at 1,440px, as it did before.
+- **Smoking:** fields and buttons are the shared ones on a desktop. Phones and tablets keep 16px text and 44px buttons.
+- **New browser suite:** `page-frame` checks left edges, widths, create drawers and who sees them.
+
 ### 2.4 The ⌘K backdrop covers only the top of the screen
 
 **Cause.** The dialog in `components/CommandSearch.tsx` is `fixed inset-0`, but it renders inside the header, and the header's `backdrop-blur` makes `fixed` measure from the header instead of the window.
 
 **Do**
-- [ ] Render the overlay with `createPortal` into `document.body`.
-- [ ] Put `ops-theme` on the portal's wrapper; some screen styles only apply inside it.
-- [ ] Keep it above the sidebar (`z-40`). Keep the focus trap, Escape, focus return and scroll lock.
+- [x] Render the overlay with `createPortal` into `document.body`.
+- [x] Put `ops-theme` on the portal's wrapper; some screen styles only apply inside it.
+- [x] Keep it above the sidebar (`z-40`). Keep the focus trap, Escape, focus return and scroll lock.
 
 **Done when** the whole window dims, sidebar included, and `command-search` passes.
 
@@ -169,15 +179,15 @@ It doesn't filter Today or the banquet, event and proposal lists.
 | Suggested `zinc-500` `#756266` | 5.56 | 4.98 | 4.57 |
 
 **Do**
-- [ ] Change `--color-zinc-500` to `#756266`.
-- [ ] Move readable text from `text-zinc-400` to `text-zinc-500`, placeholders included (about 90 uses). Leave `zinc-400` for borders and decoration. Darkening `zinc-400` enough to pass would make the two shades nearly identical.
-- [ ] Check a printed recipe card and packet, since tokens are shared.
+- [x] Change `--color-zinc-500` to `#756266`.
+- [x] Move readable text from `text-zinc-400` to `text-zinc-500`, placeholders included (about 90 uses). Leave `zinc-400` for borders and decoration. Darkening `zinc-400` enough to pass would make the two shades nearly identical.
+- [x] Check a printed recipe card and packet, since tokens are shared.
 
 ### 3.2 Names that don't match the visible text
 
 - [x] **Ordering link** (`Sidebar.tsx`): name it "Ordering" and move the count explanation to `aria-describedby`. Do this with 0.4.
-- [ ] **Search button** (`CommandSearch.tsx`): use "Search or run an action…" as the name. Keep an `aria-label`, because the text is hidden on small screens.
-- [ ] **Invoice submit** (`InvoiceArchive.tsx`): remove `aria-label="Store invoice"` so the name is "Scan & review".
+- [x] **Search button** (`CommandSearch.tsx`): use "Search or run an action…" as the name. Keep an `aria-label`, because the text is hidden on small screens.
+- [x] **Invoice submit** (`InvoiceArchive.tsx`): remove `aria-label="Store invoice"` so the name is "Scan & review".
 
 **Tests to update:** "Store invoice" is used in `accounting-invoices`, `local-invoices`, `invoice-workflow`, `invoice-quick-create` and `inbox-conversions`. The search button name is used in `url-state` and `morning-pulse`.
 
@@ -185,35 +195,35 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ### 2.5 Small visual fixes
 
-- [ ] **Recipe title** (`components/RecipeWorkspace.tsx:129`): match `PageHeader`: `font-display text-[30px] font-semibold`.
-- [ ] **Recipe cost numbers** (`RecipeWorkspace.tsx:156-157`): one typeface, 2 decimals, full precision in a tooltip.
+- [x] **Recipe title** (`components/RecipeWorkspace.tsx:129`): match `PageHeader`: `font-display text-[30px] font-semibold`.
+- [x] **Recipe cost numbers** (`RecipeWorkspace.tsx:156-157`): one typeface, 2 decimals, full precision in a tooltip.
   - **Corrected:** don't fix this by adding `tabular-nums`. In this app that class also switches to the monospace font (`app/styles/utilities.css`), which is what caused the mismatch. Use the `.recipe-kpi-value` CSS, which sets aligned digits without changing the font.
   - For costs under $1, use `unitMoney` so a per-gram cost doesn't show as $0.00.
-- [ ] **Timing fields** (`app/(app)/recipes/[id]/page.tsx:263`): rename to "Labor (min)" and keep person-minutes in the hint. Align the three inputs by their tops: that field has a hint below its input, so `items-end` alone would misalign it.
-- [ ] **Ingredient row actions:** `recipe-workspace.css` fades them to 35% until hover. Remove the fade and separate Edit from Remove. **Also found:** Remove deletes the line immediately. Use `ConfirmSubmitButton` for ingredients and sub-recipes.
-- [ ] **Cost-share bar:** it is 3px with a tooltip already. Make it 4px, strengthen the contrast, and word the tooltip "N% of batch cost".
-- [ ] **Menu Rollouts** (`app/(app)/menus/page.tsx`): show packet links as chips named Launch Book, Costing, Order Guide, Allergens and Recipes. Add a short label to `PACKET_MODES`; its current labels are print titles. Don't show the venue name twice.
-- [ ] **Today rows:** add a `›` to each "Needs you now" row. They already have a hover background; make it easier to see.
-- [ ] **Today empty states:** tighten them. When the margin watchlist is empty, show over-target dishes from upcoming confirmed custom menus, using `buildCustomMenuPlan` rather than new math. Add quick actions: Upload invoice (managers), Paste a recipe, New custom menu.
+- [x] **Timing fields** (`app/(app)/recipes/[id]/page.tsx:263`): rename to "Labor (min)" and keep person-minutes in the hint. Align the three inputs by their tops: that field has a hint below its input, so `items-end` alone would misalign it.
+- [x] **Ingredient row actions:** `recipe-workspace.css` fades them to 35% until hover. Remove the fade and separate Edit from Remove. **Also found:** Remove deletes the line immediately. Use `ConfirmSubmitButton` for ingredients and sub-recipes.
+- [x] **Cost-share bar:** it is 3px with a tooltip already. Make it 4px, strengthen the contrast, and word the tooltip "N% of batch cost".
+- [x] **Menu Rollouts** (`app/(app)/menus/page.tsx`): show packet links as chips named Launch Book, Costing, Order Guide, Allergens and Recipes. Add a short label to `PACKET_MODES`; its current labels are print titles. Don't show the venue name twice.
+- [x] **Today rows:** add a `›` to each "Needs you now" row. They already have a hover background; make it easier to see.
+- [x] **Today empty states:** tighten them. When the margin watchlist is empty, show over-target dishes from upcoming confirmed custom menus, using `buildCustomMenuPlan` rather than new math. Add quick actions: Upload invoice (managers), Paste a recipe, New custom menu.
 
 ### 2.3 One set of form controls
 
 **Cause.** `components/ui.tsx` has `Button`, `Input`, `Select` and `Textarea`, but no date input. Smoking styles its own fields in `smoking.css`. Production uses raw inputs and buttons.
 
 **Do**
-- [ ] Add `DateInput` to `ui.tsx`, built on the same field style and the browser's date picker.
-- [ ] Convert the screens in the brief first: `/production`, `/smoking` (including the misaligned "Clear filters") and `/invoices`. Then the other visible pages with `type="date"`.
-- [ ] Skip the hidden `/prep-orders` pages. Leave print layouts alone.
-- [ ] Keep field names, labels and form behavior the same.
+- [x] Add `DateInput` to `ui.tsx`, built on the same field style and the browser's date picker.
+- [x] Convert the screens in the brief first: `/production`, `/smoking` (including the misaligned "Clear filters") and `/invoices`. Then the other visible pages with `type="date"`.
+- [x] Skip the hidden `/prep-orders` pages. Leave print layouts alone.
+- [x] Keep field names, labels and form behavior the same.
 
 ### 2.1 One page width
 
 **Cause.** `<main>` in `app/(app)/layout.tsx` allows 1,600px (`max-w-[100rem]`) and is centered. Smoking adds its own centered 1,200px column and 24px padding (`smoking.css`).
 
 **Do**
-- [ ] Use one left-aligned width for tabs and content; start with `max-w-7xl`.
-- [ ] Let wide work screens opt out: invoice review, Schedule, Monthly Tracker, and any table that would start scrolling sideways at 1,440px.
-- [ ] Remove Smoking's own width, centering and outer padding.
+- [x] Use one left-aligned width for tabs and content; start with `max-w-7xl`.
+- [x] Let wide work screens opt out: invoice review, Schedule, Monthly Tracker, and any table that would start scrolling sideways at 1,440px.
+- [x] Remove Smoking's own width, centering and outer padding.
 
 **Done when** the title, tabs and content share a left edge on every sidebar page at 1,440px and 1,920px.
 
@@ -222,11 +232,11 @@ It doesn't filter Today or the banquet, event and proposal lists.
 **Cause.** Index pages use `<details>` toggles or links. `PageHeader` already has an `action` slot at the top right.
 
 **Do**
-- [ ] Put one primary button there: + New Recipe, + Start Smoker Run, + New Custom Menu, + Add Invoices, and the same for Menu Rollouts. Open the existing form in one shared drawer.
-- [ ] On Recipes, "Paste a recipe" becomes the secondary button.
-- [ ] Keep `/recipes?new=1` and the ⌘K "new recipe" action working. `CommandSearch.tsx` looks for the `#new-recipe` toggle, so change both together.
-- [ ] Style Production's "Preservation batches" and "Accounting closeout" links as secondary buttons.
-- [ ] Hide create buttons from people who can't create.
+- [x] Put one primary button there: + New Recipe, + Start Smoker Run, + New Custom Menu, + Add Invoices, and the same for Menu Rollouts. Open the existing form in one shared drawer.
+- [x] On Recipes, "Paste a recipe" becomes the secondary button.
+- [x] Keep `/recipes?new=1` and the ⌘K "new recipe" action working. `CommandSearch.tsx` looks for the `#new-recipe` toggle, so change both together.
+- [x] Style Production's "Preservation batches" and "Accounting closeout" links as secondary buttons.
+- [x] Hide create buttons from people who can't create.
 
 ---
 

@@ -73,7 +73,7 @@ export default async function BanquetPrepSheetPage({ params }: { params: Promise
       {list.itemCount === 0 ? (
         <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-12 text-center">
           <p className="text-sm font-medium text-zinc-600">No ingredients to list.</p>
-          <p className="mt-1 text-sm text-zinc-400">Add food lines to the banquet to build the prep sheet.</p>
+          <p className="mt-1 text-sm text-zinc-500">Add food lines to the banquet to build the prep sheet.</p>
         </div>
       ) : (
         <div className="print-sheet atelier-paper">
@@ -163,7 +163,7 @@ export default async function BanquetPrepSheetPage({ params }: { params: Promise
             </div>
           )}
 
-          <p className="mt-10 border-t border-zinc-200 pt-4 text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+          <p className="mt-10 border-t border-zinc-200 pt-4 text-[10px] uppercase tracking-[0.14em] text-zinc-500">
             Printed {printedOn} · Quantities summed across all ordered dishes · angryshallot
           </p>
         </div>

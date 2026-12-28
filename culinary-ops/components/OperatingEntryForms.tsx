@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Input, Select, Textarea } from "./ui";
+import { Button, DateInput, Input, Select, Textarea } from "./ui";
 import { money } from "@/lib/recipes/costing";
 import type { FoodExpenseData, OperatingDayData, OperatingEdit } from "@/lib/accounting/operating-calendar";
 import type { OperatingSaveResult } from "@/lib/accounting/operating-calendar-data";
@@ -75,7 +75,7 @@ export function FoodExpenseForm({ expense, invoice, invoices = [], venues, initi
   }}>
     <fieldset disabled={busy} className="space-y-3">
       <label className="block text-sm">Venue<Select name="venueId" required defaultValue={invoiceLineRevision != null ? initialVenueId : expense?.venueId || initialVenueId || ""}><option value="">Choose venue</option>{venues.map(venue => <option key={venue.id} value={venue.id}>{venue.name}</option>)}</Select></label>
-      <label className="block text-sm">Invoice date<Input aria-label="Invoice date" name="invoiceDate" type="date" required min="1900-01-01" max="2100-12-31" defaultValue={invoiceLineRevision != null ? initialDate : expense?.invoiceDate || initialDate} /><span className="mt-1 block text-xs text-zinc-500">Use the date printed on the invoice or credit.</span></label>
+      <label className="block text-sm">Invoice date<DateInput aria-label="Invoice date" name="invoiceDate" required min="1900-01-01" max="2100-12-31" defaultValue={invoiceLineRevision != null ? initialDate : expense?.invoiceDate || initialDate} /><span className="mt-1 block text-xs text-zinc-500">Use the date printed on the invoice or credit.</span></label>
       <label className="block text-sm">Food amount ($)<Input aria-label="Food amount ($)" name="amount" required type="number" step="0.01" min="-20000000" max="20000000" readOnly={invoiceLineRevision != null} defaultValue={inputDollars(invoiceLineRevision != null ? initialAmount : expense?.amountCents ?? initialAmount)} /><span className="mt-1 block text-xs text-zinc-500">Enter the food portion you want tracked. Use a negative amount for a credit.</span></label>
       <label className="block text-sm">Description<Input name="description" required maxLength={500} defaultValue={expense?.description || [invoice?.vendor, invoice?.invoiceNumber].filter(Boolean).join(" · ")} placeholder="Vendor / invoice or purchase note" /></label>
       {linkedId ? <p className="text-sm"><Link className="text-gold underline" href={`/invoices?id=${encodeURIComponent(linkedId)}`}>View linked invoice</Link></p>

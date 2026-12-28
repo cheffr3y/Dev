@@ -32,7 +32,7 @@ try {
 
   const page = await login("manager");
   await page.goto(`${base}/proposals`);
-  await page.getByText("+ New proposal", { exact: true }).click();
+  await page.getByText("+ New Proposal", { exact: true }).click();
   await page.getByLabel("Event name").fill(title);
   await page.getByLabel("Date").fill("2027-02-13");
   await page.getByLabel("Property").selectOption(station.id);

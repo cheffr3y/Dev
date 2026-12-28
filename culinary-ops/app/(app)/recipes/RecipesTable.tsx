@@ -81,14 +81,14 @@ export function RecipesTable({ rows, gaps }: { rows: RecipeRow[]; gaps: { unpric
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter by name, category, station…"
             aria-label="Filter recipes"
-            className="w-full rounded-sm border border-zinc-300 bg-canvas py-2 pl-9 pr-9 text-sm text-ink placeholder:text-zinc-400 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
+            className="w-full rounded-sm border border-zinc-300 bg-canvas py-2 pl-9 pr-9 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
               aria-label="Clear filter"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-zinc-400 hover:text-ink"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-zinc-500 hover:text-ink"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-4 w-4">
                 <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" />
@@ -142,7 +142,7 @@ export function RecipesTable({ rows, gaps }: { rows: RecipeRow[]; gaps: { unpric
             <tbody className="divide-y divide-hairline">
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-zinc-400">
+                  <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
                     {rows.length === 0 ? "No recipes yet." : "No recipes match your filters."}
                   </td>
                 </tr>
@@ -153,18 +153,18 @@ export function RecipesTable({ rows, gaps }: { rows: RecipeRow[]; gaps: { unpric
                     <InspectorLink kind="recipe" id={r.id} className="font-medium text-zinc-800 hover:underline">
                       {r.name}
                     </InspectorLink>
-                    {r.station && <span className="ml-2 text-xs text-zinc-400">{r.station}</span>}
+                    {r.station && <span className="ml-2 text-xs text-zinc-500">{r.station}</span>}
                   </td>
                   <td className="px-3 py-1">
                     <Badge>{r.category}</Badge>
                   </td>
                   <td className="whitespace-nowrap px-3 py-1"><RecipePriceStatus row={r} /></td>
-                  <td className="whitespace-nowrap px-3 py-1 text-right tabular-nums text-zinc-600">{r.complete ? money(r.cost) : <span className="text-zinc-400" title={r.blockers.join("; ")}>—</span>}</td>
-                  <td className="px-3 py-1 text-right tabular-nums text-zinc-600">{r.complete ? <>{unitMoney(r.perUnit)} / {r.costUnit}</> : <span className="text-zinc-400">—</span>}</td>
+                  <td className="whitespace-nowrap px-3 py-1 text-right tabular-nums text-zinc-600">{r.complete ? money(r.cost) : <span className="text-zinc-500" title={r.blockers.join("; ")}>—</span>}</td>
+                  <td className="px-3 py-1 text-right tabular-nums text-zinc-600">{r.complete ? <>{unitMoney(r.perUnit)} / {r.costUnit}</> : <span className="text-zinc-500">—</span>}</td>
                   <td className="px-3 py-1 text-right tabular-nums text-zinc-600">{r.menuPrice ? money(r.menuPrice) : "—"}</td>
                   <td className="px-3 py-1 text-right tabular-nums">
                     {r.fcp == null ? (
-                      <span className="text-zinc-400">—</span>
+                      <span className="text-zinc-500">—</span>
                     ) : (
                       <Badge color={r.fcp <= 30 ? "green" : r.fcp <= 38 ? "amber" : "red"}>{pct(r.fcp)}</Badge>
                     )}

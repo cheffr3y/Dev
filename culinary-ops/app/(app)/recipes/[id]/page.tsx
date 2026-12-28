@@ -23,6 +23,7 @@ import { DietSection } from "@/components/DietSection";
 import { effectiveDiet } from "@/lib/recipes/diet";
 import { AllergenBadges } from "@/components/AllergenBadges";
 import { RecipeIngredientEditor } from "@/components/RecipeIngredientEditor";
+import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { MethodEditor } from "@/components/MethodEditor";
 import { splitStep } from "@/lib/recipes/method";
 import { SubRecipeForm } from "../SubRecipeForm";
@@ -188,7 +189,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
                         <td className="text-right tabular-nums"><ScaledQuantity quantity={ri.quantity} unit={ri.unit} />{ri.item.measurementReviewedAt && <span className="block text-xs text-zinc-500">Purchased: {purchased == null ? "Needs review" : <ScaledQuantity quantity={purchased} unit={ri.item.unit} purchased />}</span>}</td>
                         <td className="text-right text-xs">{freshness.unpriced ? <Badge color="amber">No price</Badge> : <><span className="tabular-nums">{money(ri.item.unitCost, 5)}/{unitLabel(ri.item.unit)}</span><span className={`mt-1 block text-xs ${freshness.stale ? "text-watch-700" : freshness.untracked ? "text-zinc-500" : "text-good-600"}`}>{freshness.stale ? <Badge color="amber">90d+ stale</Badge> : freshness.label}</span>{priceTrends[ri.item.id] && <PriceTrend trend={priceTrends[ri.item.id]} />}</>}</td>
                         <td className="text-right font-medium"><ScaledCost value={freshness.unpriced ? null : lc.cost} share={complete && totalCost > 0 ? lc.cost / totalCost * 100 : null} /></td>
-                        {canEdit && <td className="recipe-row-actions"><RecipeIngredientEditor recipeId={recipe.id} line={ri} groupNames={groupNames} /><form action={removeRecipeItem}><input type="hidden" name="id" value={ri.id} /><input type="hidden" name="recipeId" value={recipe.id} /><button className="text-xs text-safety-600 hover:underline" aria-label={`Remove ${ri.item.name}`}>Remove</button></form></td>}
+                        {canEdit && <td className="recipe-row-actions"><RecipeIngredientEditor recipeId={recipe.id} line={ri} groupNames={groupNames} /><form action={removeRecipeItem}><input type="hidden" name="id" value={ri.id} /><input type="hidden" name="recipeId" value={recipe.id} /><ConfirmSubmitButton message={`Remove ${ri.item.name} from ${recipe.name}?`} className="text-xs text-safety-600 hover:underline" aria-label={`Remove ${ri.item.name}`}>Remove</ConfirmSubmitButton></form></td>}
                       </tr>;
                     })}
                   </tbody>
@@ -203,7 +204,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
                         <td className="text-right tabular-nums"><ScaledQuantity quantity={c.quantity} unit={c.unit} /></td>
                         <td className="text-right text-xs">{money(childComplete ? (costMap.get(c.childId) ?? 0) / c.child.yieldQty : null, 5)}/{unitLabel(c.child.yieldUnit)}<span className="mt-1 block text-xs text-zinc-500">{childGap?.stale.size ? <Badge color="amber">90d+ stale input</Badge> : childComplete ? "Rolled-up cost" : "Needs review"}</span></td>
                         <td className="text-right font-medium"><ScaledCost value={childComplete ? childCost : null} share={complete && totalCost > 0 ? childCost / totalCost * 100 : null} /></td>
-                        {canEdit && <td className="recipe-row-actions"><details><summary className="cursor-pointer text-xs text-gold">Edit</summary><SubRecipeForm parentId={recipe.id} options={subOptions} linked={linked} initialChildId={c.childId} /></details><form action={removeSubRecipe}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="parentId" value={recipe.id} /><button className="text-xs text-safety-600 hover:underline" aria-label={`Remove ${c.child.name}`}>Remove</button></form></td>}
+                        {canEdit && <td className="recipe-row-actions"><details><summary className="cursor-pointer text-xs text-gold">Edit</summary><SubRecipeForm parentId={recipe.id} options={subOptions} linked={linked} initialChildId={c.childId} /></details><form action={removeSubRecipe}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="parentId" value={recipe.id} /><ConfirmSubmitButton message={`Remove ${c.child.name} from ${recipe.name}?`} className="text-xs text-safety-600 hover:underline" aria-label={`Remove ${c.child.name}`}>Remove</ConfirmSubmitButton></form></td>}
                       </tr>;
                     })}
                   </tbody>
@@ -253,14 +254,14 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
                   </Section>
 
                   <Section title="Timing">
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 items-start gap-2 sm:grid-cols-3">
                       <Field label="Prep (min)">
                         <Input form="recipeForm" name="prepMinutes" type="number" min="0" defaultValue={recipe.prepMinutes ?? ""} placeholder="—" />
                       </Field>
                       <Field label="Cook (min)">
                         <Input form="recipeForm" name="cookMinutes" type="number" min="0" defaultValue={recipe.cookMinutes ?? ""} placeholder="—" />
                       </Field>
-                      <Field label="Production person-min" hint="Standard hands-on estimate per recipe yield.">
+                      <Field label="Labor (min)" hint="Hands-on person-minutes per recipe yield.">
                         <Input form="recipeForm" name="productionPersonMinutes" type="number" min="0" step="0.1" defaultValue={recipe.productionPersonMinutes ?? ""} placeholder="—" />
                       </Field>
                     </div>
@@ -317,7 +318,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
       <Card id="recipe-history" className="scroll-mt-20">
         <CardHeader><h2>Changelog</h2></CardHeader>
         {recipe.changes.length === 0 ? (
-          <p className="p-4 text-sm text-zinc-400">No changes recorded yet.</p>
+          <p className="p-4 text-sm text-zinc-500">No changes recorded yet.</p>
         ) : (
           <ul className="divide-y divide-zinc-100">
             {groupChangesByVersion(recipe.changes).map((g) => {
@@ -331,7 +332,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                       <p className="text-sm font-medium text-zinc-800">{summarizeSession(g.entries)}</p>
-                      <p className="text-xs uppercase tracking-[0.02em] text-zinc-400 font-semibold">
+                      <p className="text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">
                         <LocalTime date={latest.createdAt} />
                       </p>
                     </div>
@@ -351,7 +352,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
                       </ul>
                     )}
                     {editors.length > 0 && (
-                      <p className="mt-0.5 text-xs text-zinc-400">by {editors.join(", ")}</p>
+                      <p className="mt-0.5 text-xs text-zinc-500">by {editors.join(", ")}</p>
                     )}
                   </div>
                 </li>

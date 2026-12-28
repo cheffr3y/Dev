@@ -1,4 +1,5 @@
 "use client";
+import { Button, Input } from "@/components/ui";
 import { useRouter } from "next/navigation";
 import type { RunView } from "@/lib/smoking/view";
 import { useDocumentQueue } from "@/components/useDocumentQueue";
@@ -14,9 +15,9 @@ export function Upload({ run, lotId = null }: { run: RunView; lotId?: string | n
     form.reset();
   }}>
     <label>Photo / supporting PDF (under 8 MB)
-      <input type="file" name="file" multiple accept="image/png,image/jpeg,application/pdf" required />
+      <Input type="file" name="file" multiple accept="image/png,image/jpeg,application/pdf" required />
     </label>
-    <button>Attach source document</button>
+    <Button type="submit">Attach source document</Button>
     <p className="smoke-muted">Select multiple files to queue them for this run or lot. Keep this page open until the queue finishes.</p>
     <DocumentQueueStatus entries={entries} retry={retry} />
   </form>;

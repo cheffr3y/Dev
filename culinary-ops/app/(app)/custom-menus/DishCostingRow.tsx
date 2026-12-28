@@ -76,7 +76,7 @@ export function DishCostingRow({ customMenuId, dish, targetFcp, canEdit, childre
         : <span className="tabular-nums">{money(effectivePrice)}</span>}
       {canEdit && ownPrice == null && dish.recipePrice != null && <span className="mt-1 block text-xs text-zinc-500">Recipe price</span>}
     </td>
-    <td className={`whitespace-nowrap text-right align-top font-semibold tabular-nums ${fcp == null ? "text-zinc-400" : over ? "text-safety-700" : "text-good-700"}`}>
+    <td className={`whitespace-nowrap text-right align-top font-semibold tabular-nums ${fcp == null ? "text-zinc-500" : over ? "text-safety-700" : "text-good-700"}`}>
       {fcp == null ? "—" : pct(fcp)}{fcp != null && <span className="block text-xs font-normal">{over ? "Over target" : "On target"}</span>}
     </td>
     <td className="whitespace-nowrap text-right align-top tabular-nums">{money(margin)}</td>

@@ -17,7 +17,7 @@ import { invoiceNormalizationMeasure } from "@/lib/invoices/invoice-purchases";
 import type { InvoicePurchaseData, InvoicePurchaseInput } from "@/lib/invoices/invoice-purchases";
 import type { FoodExpenseData } from "@/lib/accounting/operating-calendar";
 import type { InvoiceChoice } from "./OperatingEntryForms";
-import { Badge, Button, Input, Select } from "./ui";
+import { Badge, Button, DateInput, Input, Select } from "./ui";
 import { ComboPicker, type ComboOption } from "./ComboPicker";
 import { useInvoiceDraft } from "./InvoiceDraftProvider";
 import { useInvoiceSource } from "./InvoiceWorkspace";
@@ -267,7 +267,7 @@ function InvoicePurchaseGrid({invoice,vendorId,lineRevision,lines,expense,vendor
     <div className="grid grid-cols-2 items-end gap-3 border-b border-hairline bg-canvas p-3 md:grid-cols-3 lg:sticky lg:top-16 lg:z-30 lg:shadow-sm 2xl:grid-cols-5">
       <label className="min-w-0 text-xs">Supplier<Select aria-label="Invoice supplier" value={supplier} disabled={busy||supplierLocked} title={supplierLocked?"Approved lines fix this invoice's supplier.":undefined} onChange={event=>void changeSupplier(event.target.value)}>{!vendorId&&<option value="">Choose supplier</option>}{vendors.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</Select></label>
       <label className="min-w-0 text-xs">Venue<Select aria-label="Invoice venue" value={venue} disabled={busy} onChange={event=>update(previous=>({...previous,venue:event.target.value}))}><option value="">Choose venue</option>{venues.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</Select></label>
-      <label className="min-w-0 text-xs">Invoice date<Input aria-label="Invoice date" type="date" className="min-w-0" value={date} disabled={busy} onChange={event=>update(previous=>({...previous,date:event.target.value}))}/></label>
+      <label className="min-w-0 text-xs">Invoice date<DateInput aria-label="Invoice date" className="min-w-0" value={date} disabled={busy} onChange={event=>update(previous=>({...previous,date:event.target.value}))}/></label>
       <label className="min-w-0 text-xs">Invoice total ($)<Input aria-label="Invoice total ($)" type="number" step="0.01" value={draft.invoiceTotal??""} disabled={busy} onChange={event=>update(previous=>({...previous,invoiceTotal:event.target.value}))}/></label>
       <div className="col-span-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs tabular-nums 2xl:col-span-1 2xl:block" aria-live="polite">Food-line total ($)<strong className="block text-sm">{money(total/100)}</strong>{comparison!==null&&<span className={comparison===0?"text-good-700":"text-watch-700"}>{comparison===0?"Matches invoice":`${money(comparison/100)} difference`}</span>}</div>
     </div>

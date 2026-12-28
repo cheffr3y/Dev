@@ -63,7 +63,7 @@ try {
   await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
   assert.equal(await nav.getByRole("link", { name: "Recipes & Menus", exact: true }).getAttribute("title"), "Recipes & Menus");
   await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
-  await page.goto(`${base}/recipes?q=Clipboard&sort=name&new=1`);
+  await page.goto(`${base}/recipes?q=Clipboard&sort=name&keep=1`);
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => { window.urlStateMarker = "same-document"; });
   assert.equal(await page.getByLabel("Filter recipes").inputValue(), "Clipboard");
@@ -78,7 +78,7 @@ try {
   await page.getByRole("link", { name: "Clipboard Nested Dish", exact: true }).click();
   const inspector = page.getByRole("dialog");
   await inspector.getByRole("heading", { name: "Clipboard Nested Dish", exact: true }).first().waitFor();
-  assert.equal(new URL(page.url()).searchParams.get("new"), "1");
+  assert.equal(new URL(page.url()).searchParams.get("keep"), "1");
   const deepLink = page.url();
   await inspector.getByRole("link", { name: "Clipboard Sauce", exact: true }).click();
   await inspector.getByRole("heading", { name: "Clipboard Sauce", exact: true }).first().waitFor();
@@ -166,7 +166,7 @@ try {
   await page.waitForURL(url => url.searchParams.get("q") === "nonexistent");
   await page.waitForFunction(() => document.querySelector('input[name="q"]')?.value === "nonexistent");
   assert.equal(await page.getByLabel("Search invoices", { exact: true }).inputValue(), "nonexistent");
-  await page.getByRole("button", { name: "Search actions, recipes & ingredients", exact: true }).click();
+  await page.getByRole("button", { name: "Search or run an action…", exact: true }).click();
   await page.getByRole("combobox", { name: "Search actions, recipes & ingredients", exact: true }).fill("Clipboard Nested Dish");
   await page.getByRole("option").filter({ hasText: "Clipboard Nested Dish" }).click();
   await page.waitForURL(url => url.pathname === "/recipes" && url.searchParams.get("inspect") === "recipe:clipboard-dish");

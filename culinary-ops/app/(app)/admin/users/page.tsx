@@ -77,7 +77,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               <tr key={u.id} className={`align-top ${u.deactivatedAt ? "bg-zinc-50 text-zinc-500" : ""}`}>
                 <td className="px-4 py-2.5 font-medium text-zinc-800">
                   {u.name}
-                  {u.id === me.id && <span className="ml-1 text-xs text-zinc-400">(you)</span>}
+                  {u.id === me.id && <span className="ml-1 text-xs text-zinc-500">(you)</span>}
                   <details className="mt-1">
                     <summary className="cursor-pointer text-xs text-action">edit</summary>
                     <form action={updateUser} className="mt-2 space-y-2 rounded-lg bg-zinc-50 p-3">

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Button, Card, Field, Input, Select, Textarea, cn } from "@/components/ui";
+import { Button, Card, Field, DateInput, Input, Select, Textarea, cn } from "@/components/ui";
 import { SaveStatus, type SaveState } from "@/components/SaveStatus";
 import {
   EXPENSE_KINDS, LEVELS, PROPOSAL_STAGES, RACI, RACI_LABEL, RECOMMENDATIONS, SIGNOFF_STATUSES, STAGE_LABEL, documentRef, newId,
@@ -183,7 +183,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Event title"><Input value={header.title} onChange={e => setH("title", e.target.value)} disabled={ro} maxLength={200} /></Field>
               <Field label="Proposed by"><Input value={plan.sponsor} onChange={e => set("sponsor", e.target.value)} disabled={ro} placeholder="Jeff, Chef" /></Field>
-              <Field label="Date"><Input type="date" value={header.date} onChange={e => setH("date", e.target.value)} disabled={ro} /></Field>
+              <Field label="Date"><DateInput value={header.date} onChange={e => setH("date", e.target.value)} disabled={ro} /></Field>
               <Field label="Property">
                 <Select value={header.venueId} onChange={e => setH("venueId", e.target.value)} disabled={ro}>
                   <option value="">Choose…</option>
@@ -240,7 +240,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
         <Section id="control" title="Document control" hint="The top block of the Word template.">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="Event title"><Input value={header.title} onChange={e => setH("title", e.target.value)} disabled={ro} maxLength={200} /></Field>
-            <Field label="Date"><Input type="date" value={header.date} onChange={e => setH("date", e.target.value)} disabled={ro} /></Field>
+            <Field label="Date"><DateInput value={header.date} onChange={e => setH("date", e.target.value)} disabled={ro} /></Field>
             <Field label="Target property">
               <Select value={header.venueId} onChange={e => setH("venueId", e.target.value)} disabled={ro}>
                 <option value="">Choose…</option>
@@ -458,7 +458,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
                 <Input key="r" aria-label="Role" value={r.role} onChange={e => u({ role: e.target.value })} disabled={ro} />,
                 <Input key="n" aria-label="Name" value={r.name} onChange={e => u({ name: e.target.value })} disabled={ro} />,
                 <Select key="s" aria-label="Status" value={r.status} onChange={e => u({ status: e.target.value as (typeof SIGNOFF_STATUSES)[number] })} disabled={ro}>{SIGNOFF_STATUSES.map(s => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}</Select>,
-                <Input key="d" aria-label="Date" type="date" value={r.date} onChange={e => u({ date: e.target.value })} disabled={ro} />,
+                <DateInput key="d" aria-label="Date" value={r.date} onChange={e => u({ date: e.target.value })} disabled={ro} />,
               ]}
             />
           </div>)}

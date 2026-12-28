@@ -6,7 +6,7 @@ import { addDays, isoDate } from "@/lib/banquets/banquet-week";
 import { planningRange, buildPurchasingList } from "@/lib/production/production-planning";
 import { loadProductionPlanning } from "@/lib/production/production-planning-data";
 import { preciseNum } from "@/lib/recipes/costing";
-import { Card, PageHeader } from "@/components/ui";
+import { Button, Card, DateInput, LinkButton, PageHeader } from "@/components/ui";
 import { PrintController } from "@/components/PrintController";
 import { PrintSpecHeader } from "@/components/PrintSpecHeader";
 import { startPurchaseCount } from "./counts/actions";
@@ -29,20 +29,22 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
   const list = shopping && data ? buildPurchasingList(selected, data.recipes, data.items) : null;
   const staleSelection = requested.size !== selected.length;
   return <PrintController className="production-planning">
-    <div className="no-print"><PageHeader title="Production planning" subtitle="Separate event work for cooks · Combined shopping for purchasing" />
-      <div className="mb-4 flex flex-wrap gap-4 text-sm"><Link className="text-gold underline" href="/production/preservation">Preservation batches</Link>{user.role === "ADMIN" && <Link className="text-gold underline" href="/prep-orders/closeout">Accounting closeout</Link>}</div>
+    <div className="no-print"><PageHeader title="Production planning" subtitle="Separate event work for cooks · Combined shopping for purchasing" action={<>
+        <LinkButton href="/production/preservation" variant="secondary">Preservation batches</LinkButton>
+        {user.role === "ADMIN" && <LinkButton href="/prep-orders/closeout" variant="secondary">Accounting closeout</LinkButton>}
+      </>} />
       <form className="mb-6 space-y-4 rounded border border-hairline p-4">
         <div className="flex flex-wrap items-end gap-3">
-          <label className="text-sm">From<input className="block rounded border p-2" aria-label="Planning from" name="from" type="date" defaultValue={from} required /></label>
-          <label className="text-sm">Through<input className="block rounded border p-2" aria-label="Planning through" name="to" type="date" defaultValue={to} required /></label>
-          <label className="text-sm"><input type="checkbox" name="undated" value="1" defaultChecked={undated} /> Include undated Home Meal Replacement plans</label>
-          <button className="rounded border px-3 py-2 text-sm" name="view" value="events">Show event work</button>
+          <label className="text-sm">From<DateInput aria-label="Planning from" name="from" defaultValue={from} required /></label>
+          <label className="text-sm">Through<DateInput aria-label="Planning through" name="to" defaultValue={to} required /></label>
+          <label className="flex min-h-[38px] items-center gap-2 text-sm"><input type="checkbox" name="undated" value="1" defaultChecked={undated} /> Include undated Home Meal Replacement plans</label>
+          <Button variant="secondary" className="min-h-[38px]" name="view" value="events">Show event work</Button>
         </div>
         <p className="text-xs text-zinc-500">Up to 31 days · Active banquets, festivals and dated custom menus (events link to one), plus any unfinished prep. Home Meal Replacement dates are order cutoffs, not service dates; undated plans are included only when selected above. Prep deadlines require confirmation on each event sheet.</p>
         {canPurchase && data && <fieldset className="space-y-2"><legend className="mb-2 font-semibold">Select events / jobs for purchasing</legend>
           {data.sources.map(source => <label key={source.id} className="flex items-start gap-2 rounded border border-hairline p-2 text-sm"><input className="mt-1" type="checkbox" name="source" value={source.id} defaultChecked={requested.has(source.id)} />
             <span>{source.name} <span className="text-xs text-zinc-500">· {source.kind} · {source.date ?? "Undated"} · {source.destination}</span></span></label>)}
-          <button name="view" value="shopping" className="rounded border border-gold px-3 py-2 text-sm font-semibold">Combine selected shopping lists</button>
+          <Button variant="secondary" name="view" value="shopping">Combine selected shopping lists</Button>
           <p className="text-xs text-zinc-500">Combines ingredient needs for purchasing. Each cook packet stays with its own event. Check for duplicated demand if the same event is also represented by a Daily Prep request.</p>
         </fieldset>}
       </form>
@@ -57,7 +59,7 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
           <input type="hidden" name="from" value={from} /><input type="hidden" name="to" value={to} />
           {undated && <input type="hidden" name="undated" value="1" />}
           {selected.map(source => <input key={source.id} type="hidden" name="source" value={source.id} />)}
-          <button className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white">Start a count</button>
+          <Button>Start a count</Button>
           <span className="text-sm text-zinc-600">Count what&apos;s on hand on your phone or a printed sheet; To order fills in for you. Each count starts blank.</span>
         </form>}
         {staleSelection && <p role="alert" className="my-3 border-2 border-watch-500 p-3">Some selected jobs are no longer in this range or are completed/cancelled. Reselect jobs before ordering.</p>}

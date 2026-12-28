@@ -307,7 +307,7 @@ function Stat({
       <p className="mt-2 font-display text-3xl leading-none tracking-tight text-ink">
         {value}
       </p>
-      {sub && <p className="mt-2 text-xs text-zinc-400">{sub}</p>}
+      {sub && <p className="mt-2 text-xs text-zinc-500">{sub}</p>}
     </div>
   );
 }

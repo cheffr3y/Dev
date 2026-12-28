@@ -113,7 +113,7 @@ export default async function FestivalPrepSheetPage({ params }: { params: Promis
       {linked.length === 0 ? (
         <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-12 text-center">
           <p className="text-sm font-medium text-zinc-600">Nothing to prep yet.</p>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-zinc-500">
             Link recipes to menu items on the{" "}
             <Link href={`/festivals/${festival.id}/menu`} className="text-action hover:underline">
               Menu &amp; Forecast
@@ -192,7 +192,7 @@ export default async function FestivalPrepSheetPage({ params }: { params: Promis
                       <td className="py-2 pr-4 align-top text-zinc-900">{r.recipeName}</td>
                       <td className="py-2 text-right align-top font-semibold tabular-nums text-zinc-900">
                         {num(r.totalQty)} <span className="font-normal text-zinc-600">{unitLabel(r.yieldUnit)}</span>
-                        <span className="ml-1 font-normal text-zinc-400">({num(r.totalBatches)}×)</span>
+                        <span className="ml-1 font-normal text-zinc-500">({num(r.totalBatches)}×)</span>
                       </td>
                     </tr>
                   ))}
@@ -255,7 +255,7 @@ export default async function FestivalPrepSheetPage({ params }: { params: Promis
             </div>
           )}
 
-          <p className="mt-10 border-t border-zinc-200 pt-4 text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+          <p className="mt-10 border-t border-zinc-200 pt-4 text-[10px] uppercase tracking-[0.14em] text-zinc-500">
             Printed {printedOn} · Scaled from final prep portions (forecast + buffer) · angryshallot
           </p>
         </div>

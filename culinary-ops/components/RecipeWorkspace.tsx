@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import Link from "next/link";
 import { AllergenBadges } from "./AllergenBadges";
 import { Button, Input } from "./ui";
-import { costPerYieldUnit, costUnitLabel, foodCostPct, money, num, pct, preciseNum } from "@/lib/recipes/costing";
+import { costPerYieldUnit, costUnitLabel, foodCostPct, money, num, pct, preciseNum, unitMoney } from "@/lib/recipes/costing";
 import { parseAllergens } from "@/lib/recipes/allergens";
 import { displayMeasure } from "@/lib/recipes/units";
 
@@ -126,7 +126,7 @@ export function RecipeWorkspace({ recipe, canEdit, totalCost, ingredientsCost, s
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <Link href="/recipes" className="text-xs text-zinc-500 hover:text-ink">← Recipes</Link>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl">{recipe.name}</h1>
+            <h1 className="mt-1 font-display text-[30px] font-semibold leading-tight tracking-[-0.015em] text-ink">{recipe.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
               <span className="recipe-code">{recipe.prodCode}</span><span>v{recipe.version}</span><span>· {recipe.category}</span>
               {recipe.station && <span>· {recipe.station}</span>}<span>· Standard yield {num(recipe.yieldQty)} {recipe.yieldUnit}</span>
@@ -153,11 +153,11 @@ export function RecipeWorkspace({ recipe, canEdit, totalCost, ingredientsCost, s
       </header>
 
       <section aria-label="Recipe cost overview" className="recipe-kpis">
-        <Kpi label="Total Cost"><p className="recipe-kpi-value"><ScaledCost value={complete ? totalCost : null} /></p><p className="recipe-kpi-note">{complete ? <><ScaledCost value={ingredientsCost} /> raw · <ScaledCost value={subRecipesCost} /> sub-recipes</> : "Review inputs for a batch total"}</p></Kpi>
-        <Kpi label={`Cost / ${costUnit}`}><p className="recipe-kpi-value">{money(perUnit, 5)}</p><p className="recipe-kpi-note">{complete ? "All inputs costed" : <RecipeTabButton tab="dependencies">Cost needs review ↗</RecipeTabButton>}</p></Kpi>
+        <Kpi label="Total Cost"><p className="recipe-kpi-value"><ScaledCost plain value={complete ? totalCost : null} /></p><p className="recipe-kpi-note">{complete ? <><ScaledCost plain value={ingredientsCost} /> raw · <ScaledCost plain value={subRecipesCost} /> sub-recipes</> : "Review inputs for a batch total"}</p></Kpi>
+        <Kpi label={`Cost / ${costUnit}`}><p className="recipe-kpi-value" title={money(perUnit, 5)}>{unitMoney(perUnit)}</p><p className="recipe-kpi-note">{complete ? "All inputs costed" : <RecipeTabButton tab="dependencies">Cost needs review ↗</RecipeTabButton>}</p></Kpi>
         <Kpi label="Menu Price & Food Cost %">
-          {canEdit ? <label className="flex items-center gap-1"><span className="text-xl text-zinc-500">$</span><Input aria-label="Menu Price ($)" form="recipeForm" name="menuPrice" type="number" step="0.00001" min="0" value={menuPrice} onChange={event => setMenuPrice(event.target.value)} placeholder="—" className="recipe-price-input" /></label> : <p className="recipe-kpi-value">{money(price, 5)}</p>}
-          <p className="recipe-kpi-note">{foodCost == null ? "—" : pct(foodCost)} food cost{perUnit != null && price != null ? ` · ${money(price - perUnit, 5)} margin / ${costUnit}` : ""}</p>
+          {canEdit ? <label className="flex items-center gap-1"><span className="text-xl text-zinc-500">$</span><Input aria-label="Menu Price ($)" form="recipeForm" name="menuPrice" type="number" step="0.00001" min="0" value={menuPrice} onChange={event => setMenuPrice(event.target.value)} placeholder="—" className="recipe-price-input" /></label> : <p className="recipe-kpi-value" title={money(price, 5)}>{unitMoney(price)}</p>}
+          <p className="recipe-kpi-note">{foodCost == null ? "—" : pct(foodCost)} food cost{perUnit != null && price != null && <> · <span title={money(price - perUnit, 5)}>{unitMoney(price - perUnit)}</span> margin / {costUnit}</>}</p>
         </Kpi>
         <Kpi label="Active Allergens & Yield"><div className="my-2"><RecipeAllergenSummary /></div><p className="recipe-kpi-note"><ScaledQuantity quantity={recipe.yieldQty} unit={recipe.yieldUnit} /> yield · <RecipeTabButton tab="compliance">Review HACCP ↗</RecipeTabButton></p></Kpi>
       </section>
@@ -190,9 +190,14 @@ export function ScaledQuantity({ quantity, unit, purchased = false }: { quantity
   const measured = purchased ? { qty: quantity * scale, label: unit } : displayMeasure(quantity * scale, unit);
   return <>{purchased ? preciseNum(measured.qty) : num(measured.qty)} {measured.label}</>;
 }
-export function ScaledCost({ value, share }: { value: number | null; share?: number | null }) {
+/** `plain` keeps the surrounding typeface: in this app `tabular-nums` also switches to the monospace font. */
+export function ScaledCost({ value, share, plain = false }: { value: number | null; share?: number | null; plain?: boolean }) {
   const { scale } = useWorkspace();
-  return <><span className="tabular-nums">{money(value === null || scale === null ? null : value * scale)}</span>{share != null && scale !== null && <span className="recipe-cost-share" title={`${num(share)}% of batch cost`}><span style={{ width: `${Math.max(0, Math.min(100, share))}%` }} /></span>}</>;
+  const scaled = value === null || scale === null ? null : value * scale;
+  const cost = <span className={plain ? undefined : "tabular-nums"} title={plain ? money(scaled, 5) : undefined}>{money(scaled)}</span>;
+  if (share == null || scale === null) return cost;
+  // The tooltip covers the number too: a 4px bar alone is hard to hit.
+  return <span title={`${num(share)}% of batch cost`}>{cost}<span className="recipe-cost-share"><span style={{ width: `${Math.max(0, Math.min(100, share))}%` }} /></span></span>;
 }
 export function FormulaQuickAdd({ raw, subRecipe }: { raw: ReactNode; subRecipe: ReactNode }) {
   const [kind, setKind] = useState("raw");

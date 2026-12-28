@@ -24,7 +24,8 @@ export function PageHeader({
   const line = (context ?? []).filter(Boolean).join(" · ");
   return (
     <div className="workday-page-header mb-6 flex flex-wrap items-center justify-between gap-4">
-      <div className="min-w-0">
+      {/* The text gives way first, so the action stays top right on a desktop. */}
+      <div className="min-w-0 max-w-3xl flex-1 basis-80">
         <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.015em] text-ink">
           {title}
         </h1>
@@ -35,7 +36,7 @@ export function PageHeader({
           </p>
         )}
       </div>
-      {(action || more?.length) && <div className="no-print flex flex-wrap items-center gap-2">
+      {(action || more?.length) && <div className="no-print ml-auto flex flex-wrap items-center gap-2 max-sm:ml-0">
         {action}
         {more && more.length > 0 && <details className="relative">
           <summary className="flex min-h-10 cursor-pointer list-none items-center rounded-md border border-hairline bg-canvas px-3 text-sm text-ink hover:border-zinc-400" aria-label="More actions">More ▾</summary>
@@ -117,17 +118,20 @@ export function Button({
 export function LinkButton({
   children,
   href,
+  target,
   variant = "primary",
   className,
 }: {
   children: ReactNode;
   href: string;
+  target?: string;
   variant?: keyof typeof buttonStyles;
   className?: string;
 }) {
   return (
     <Link
       href={href}
+      target={target}
       className={cn(
         "inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
         buttonStyles[variant],
@@ -140,7 +144,7 @@ export function LinkButton({
 }
 
 const fieldBase =
-  "w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink placeholder:text-zinc-400 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus";
+  "w-full rounded-sm border border-zinc-300 bg-canvas px-3 py-2 text-sm text-ink placeholder:text-zinc-500 focus:border-form-focus focus:outline-none focus:ring-1 focus:ring-form-focus file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-stone file:px-3 file:py-1 file:text-sm file:font-medium file:text-ink";
 
 export function Field({
   label,
@@ -157,13 +161,18 @@ export function Field({
         {label}
       </span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-zinc-400">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-zinc-500">{hint}</span>}
     </label>
   );
 }
 
 export function Input(props: ComponentProps<"input">) {
   return <input {...props} className={cn(fieldBase, props.className)} />;
+}
+
+/** The browser's own date picker in the shared field style. */
+export function DateInput(props: Omit<ComponentProps<"input">, "type">) {
+  return <Input {...props} type="date" className={cn("min-h-[38px]", props.className)} />;
 }
 
 export function Textarea(props: ComponentProps<"textarea">) {
@@ -208,7 +217,7 @@ export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   return (
     <div className="rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-6 py-12 text-center">
       <p className="text-sm font-medium text-zinc-600">{title}</p>
-      {hint && <p className="mt-1 text-sm text-zinc-400">{hint}</p>}
+      {hint && <p className="mt-1 text-sm text-zinc-500">{hint}</p>}
     </div>
   );
 }
