@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { AllergenSuggestions } from "@/components/AllergenSuggestions";
 import { FoodCostBar, ValueBars } from "@/components/Bars";
 import { InspectorLink } from "@/components/InspectorLink";
@@ -16,7 +16,7 @@ import { unitLabel } from "@/lib/recipes/units";
 import { removeCustomMenuItem, saveMenuPrice } from "./actions";
 import type { CustomMenuIngredientOption, CustomMenuRecipeOption } from "./CustomMenuForms";
 import { DishEditForm } from "./DishEditForm";
-import { DishSaveStatus, useDish, useDishValues } from "./DishSaves";
+import { DishSaveStatus, useDish, useDishRefreshing, useDishValues } from "./DishSaves";
 import { MarginPlot, type PlotDish } from "./MarginPlot";
 import { SectionMoves } from "./SectionMoves";
 
@@ -40,8 +40,10 @@ const priceText = (value: number) => Number.isInteger(value) ? `$${value}` : mon
 export function EventBoard({ menu, dishes, canEdit, children }: { menu: Menu; dishes: EventDish[]; canEdit: boolean; children: ReactNode }) {
   const { params, update } = useWorkspaceUrl();
   const [tests, test] = useState<Record<string, number>>({});
-  const chosen = dishes.find((dish) => dish.id === params.get("dish")) ?? dishes[0];
-  return <BoardContext value={{ menu, dishes, canEdit, chosen, choose: (id) => update({ dish: id }, true), tests, test }}>{children}</BoardContext>;
+  const [choice, choose] = useState(() => params.get("dish")), refreshing = useDishRefreshing();
+  const chosen = dishes.find((dish) => dish.id === choice) ?? dishes[0];
+  useEffect(() => { if (choice && !refreshing && params.get("dish") !== choice) update({ dish: choice }, true); });
+  return <BoardContext value={{ menu, dishes, canEdit, chosen, choose, tests, test }}>{children}</BoardContext>;
 }
 
 /** Every dish at today's numbers, with typing and any price being tried. */

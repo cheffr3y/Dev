@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, startTransition, useContext, useEffect, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, useTransition, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { SaveStatus } from "@/components/SaveStatus";
 import { useLeaveGuard } from "@/components/useLeaveGuard";
 import { DISH_FIELDS, readDishChange, sameDishValue, type DishField, type DishValues } from "@/lib/menus/custom-menu-dish";
@@ -10,17 +10,18 @@ import { LOST_CONNECTION, RowSaves, rowStatus, rowValue, type SaveReply } from "
 // Every dish on the page saves when the chef leaves its form. What's typed is held here, above the
 // table and the panel, so it survives a refresh or a dish moving to another section.
 
-type Saves = { store: RowSaves; version: number; style: string };
+type Saves = { store: RowSaves; version: number; style: string; refreshing: boolean };
 const DishSavesContext = createContext<Saves | null>(null);
 
 export function DishSavesProvider({ customMenuId, version, style, dishIds, children }: {
   customMenuId: string; version: number; style: string; dishIds: string[]; children: ReactNode;
 }) {
   const router = useRouter();
+  const [refreshing, refresh] = useTransition();
   const [store] = useState(() => new RowSaves(async (id, patch): Promise<SaveReply> => {
     const response = await fetch(`/api/custom-menus/${customMenuId}/dishes/${id}`, { method: "PATCH", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
     try { return await response.json(); } catch { return { ok: false, error: LOST_CONNECTION }; }
-  }, sameDishValue, () => startTransition(() => router.refresh())));
+  }, sameDishValue, () => refresh(() => router.refresh())));
 
   const ids = dishIds.join(" ");
   useEffect(() => store.keepOnly(ids.split(" ")), [store, ids]);
@@ -34,7 +35,7 @@ export function DishSavesProvider({ customMenuId, version, style, dishIds, child
     holdsForm: (form) => form.dataset.dish === undefined,
   });
 
-  return <DishSavesContext value={{ store, version, style }}>{children}</DishSavesContext>;
+  return <DishSavesContext value={{ store, version, style, refreshing }}>{children}</DishSavesContext>;
 }
 
 export function useDish(id: string, saved: DishValues) {
@@ -76,6 +77,9 @@ export function useDish(id: string, saved: DishValues) {
     },
   };
 }
+
+/** True while saved dishes are loading back into the page. The address can't change until it's done: Next reloads the whole page if it does. */
+export const useDishRefreshing = () => useContext(DishSavesContext)!.refreshing;
 
 /** Every dish as it reads now, typing included. */
 export function useDishValues<T extends { id: string; saved: DishValues }>(dishes: T[]): { dish: T; values: DishValues }[] {

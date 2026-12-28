@@ -31,7 +31,7 @@ try {
   const away = () => page.locator("h1").click();
   const screenOrder = () => page.locator("main button[aria-label^='Move '][aria-label$=' up']").evaluateAll((all) => all.map((b) => b.getAttribute("aria-label").slice(5, -3)));
 
-  await page.goto(url); await page.waitForLoadState("networkidle");
+  await page.goto(url); await page.waitForLoadState("networkidle"); await page.evaluate(() => { window.stayed = true; });
   assert.deepEqual(await screenOrder(), ["Mains", "Dessert", "Snacks"], "course order, then custom names; Main and Mains together");
   assert.equal(await page.getByRole("button", { name: /^Save( line)?$/ }).count(), 0, "no Save buttons on dishes");
 
@@ -39,6 +39,7 @@ try {
   await (await price("Brisket")).fill("12.50"); await (await price("Chicken")).fill("11"); await (await orders("Chicken")).fill("30"); await (await price("Torte")).fill("8"); await (await price("Nuts")).fill("5");
   await away();
   for (const title of ["Brisket", "Chicken", "Torte", "Nuts"]) await says(title, "Saved");
+  assert.equal(await page.evaluate(() => window.stayed), true, "choosing dishes while others save never reloads the page"); assert.match(page.url(), /\?dish=/);
   await page.reload();
   assert.deepEqual([await (await price("Brisket")).inputValue(), await (await price("Chicken")).inputValue(), await (await orders("Chicken")).inputValue(), await (await price("Torte")).inputValue(), await (await price("Nuts")).inputValue()], ["12.5", "11", "30", "8", "5"]);
 
