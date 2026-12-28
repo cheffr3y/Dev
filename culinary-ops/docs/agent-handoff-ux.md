@@ -280,7 +280,7 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ### 1.1 Recipe page: view first, edit on purpose
 
-**Built December 28, 2026.** What differs from the plan below:
+**Built December 28, 2026** in pull request 44. What differs from the plan below:
 
 - **Allergens are a full-width strip** under the header, in View and Edit. It carries the label warning, shelf life and hold days. The fourth summary card is now Yield, next to Menu Price.
 - **Back button:** leaving Edit with the browser's Back button asks too, because `?edit=1` makes Back the natural way out. A half-added or half-edited ingredient row counts as unsaved.
