@@ -710,6 +710,7 @@ model Banquet {
   venue      Venue       @relation(fields: [venueId], references: [id], onDelete: Cascade)
   date       DateTime
   timeLabel  String? // free-text service window as printed, e.g. "5:00 pm – 1:00 am"
+  serviceClock String? // "17:00": when food goes out, set by a person. Prep counts back from it.
   guestCount Int         @default(0)
   status     EventStatus @default(PLANNED)
   location   String? // venue / building, e.g. "Foxtown Station"
@@ -1044,6 +1045,7 @@ model Festival {
   id                 String             @id @default(cuid())
   name               String
   date               DateTime
+  serviceClock       String? // "17:00": when food goes out, set by a person. Prep counts back from it.
   // Optional hint at a venue whose on-site inventory the chef can reference;
   // festivals are off-site so counts live in FestivalOnHand, not InventoryItem.
   venueId            String?

@@ -26,7 +26,7 @@ try {
   await picker.selectOption(target.id);
   // Today shows every venue (Jeff, 2026-11-29); the choice is saved and other pages follow it.
   await page.waitForFunction(id => document.querySelector('select[aria-label="Default venue"]')?.value === id && !document.querySelector('select[aria-label="Default venue"]')?.disabled, target.id);
-  await page.getByText(/ · All venues · Welcome/).waitFor();
+  await page.getByText("All venues", { exact: true }).waitFor();
   assert.equal(await contents(), before, "Changing the default venue leaves Today the same");
   console.log(`Picker switched to ${name}; Today still shows all venues.`);
   const output = "/tmp/venue-switcher-review"; await mkdir(output, { recursive: true });

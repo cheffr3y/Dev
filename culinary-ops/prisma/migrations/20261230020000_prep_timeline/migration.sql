@@ -1,6 +1,12 @@
--- Confirmed prep times, prep done per event, and a service clock time. New tables and one nullable column.
+-- Confirmed prep times, prep done per event, and a service clock time. New tables and nullable columns only.
 -- AlterTable
 ALTER TABLE "CustomMenu" ADD COLUMN     "serviceClock" TEXT;
+
+-- AlterTable
+ALTER TABLE "Banquet" ADD COLUMN     "serviceClock" TEXT;
+
+-- AlterTable
+ALTER TABLE "Festival" ADD COLUMN     "serviceClock" TEXT;
 
 -- CreateTable
 CREATE TABLE "RecipeTimeStep" (

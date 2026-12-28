@@ -6,9 +6,10 @@ import { addDays, isoDate } from "@/lib/banquets/banquet-week";
 import { planningRange, buildPurchasingList } from "@/lib/production/production-planning";
 import { loadProductionPlanning } from "@/lib/production/production-planning-data";
 import { preciseNum } from "@/lib/recipes/costing";
-import { Button, Card, DateInput, LinkButton, PageHeader } from "@/components/ui";
+import { Button, Card, DateInput, PageHeader } from "@/components/ui";
 import { PrintController } from "@/components/PrintController";
 import { PrintSpecHeader } from "@/components/PrintSpecHeader";
+import { KitchenLinks, PrepTimeline } from "./PrepTimeline";
 import { startPurchaseCount } from "./counts/actions";
 
 type Query = Record<string, string | string[] | undefined>;
@@ -17,6 +18,8 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
   const user = await requirePrepUser();
   const canPurchase = hasRole(user, "MANAGER");
   const query = await searchParams;
+  // A date range, a source or a chosen view opens the work sheets; the plain address is the timeline.
+  if (!["from", "to", "source", "undated", "view"].some(key => query[key] !== undefined)) return <PrepTimeline user={user} event={first(query.event)} recipe={first(query.recipe)} />;
   const from = first(query.from) || chicagoToday();
   const to = first(query.to) || isoDate(addDays(new Date(`${chicagoToday()}T00:00:00Z`), 6));
   const undated = query.undated === "1";
@@ -29,10 +32,7 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
   const list = shopping && data ? buildPurchasingList(selected, data.recipes, data.items) : null;
   const staleSelection = requested.size !== selected.length;
   return <PrintController className="production-planning">
-    <div className="no-print"><PageHeader title="Production planning" subtitle="Separate event work for cooks · Combined shopping for purchasing" action={<>
-        <LinkButton href="/production/preservation" variant="secondary">Preservation batches</LinkButton>
-        {user.role === "ADMIN" && <LinkButton href="/prep-orders/closeout" variant="secondary">Accounting closeout</LinkButton>}
-      </>} />
+    <div className="no-print"><PageHeader title="Event work and shopping" subtitle="Separate event work for cooks. Combined shopping for purchasing." /><KitchenLinks user={user} view="events" />
       <form className="mb-6 space-y-4 rounded border border-hairline p-4">
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm">From<DateInput aria-label="Planning from" name="from" defaultValue={from} required /></label>

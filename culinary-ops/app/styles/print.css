@@ -433,6 +433,8 @@
 
   @media print {
     .workspace-inspector { display: none !important; }
+    /* The prep list prints as a list; the chosen recipe stays on screen. */
+    .two-pane:has(.prep-table) .two-pane-panel { display: none; }
     .inline-cell { border: none !important; }
   }
 
