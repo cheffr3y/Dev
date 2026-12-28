@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { allergenText, buildCustomMenuPlan, describeQuantity, expectedOrdersTotal, formatMenuDate, lineQuantity, menuSections, needsGuestCount, rawItemUnits, type CustomMenuLine, type CustomMenuRecipe } from "./custom-menu";
+import { allergenText, buildCustomMenuPlan, describeQuantity, expectedOrdersTotal, formatMenuDate, isPastMenu, lineQuantity, menuSections, needsGuestCount, rawItemUnits, sortConfirmedMenus, type CustomMenuLine, type CustomMenuRecipe } from "./custom-menu";
 
 const now = new Date("2026-11-25T12:00:00Z");
 const close = (actual: number | null, expected: number) => assert.ok(actual != null && Math.abs(actual - expected) < 1e-9, `${actual} ≠ ${expected}`);
@@ -304,4 +304,16 @@ test("price and label gaps cover every dish on the menu, even one with no orders
   ], [lobster], now);
   assert.deepEqual(plan.priceGaps.unpriced, ["Bun", "Tail"]);
   assert.deepEqual(plan.priceGaps.unreviewed, ["Bun", "Tail"]);
+});
+
+test("confirmed menus list upcoming first, then undated, then the most recent past", () => {
+  const menu = (name: string, day: string | null) => ({ name, date: day ? new Date(`${day}T00:00:00Z`) : null });
+  const menus = [menu("last month", "2026-10-20"), menu("last week", "2026-11-18"), menu("tonight", "2026-11-25"), menu("next month", "2026-12-20"), menu("next week", "2026-12-02"), menu("undated A", null), menu("undated B", null)];
+  // Nov 25, 11:30 pm Central is already Nov 26 in UTC; tonight's menu is still on.
+  const duringService = new Date("2026-11-26T05:30:00Z");
+  assert.deepEqual(sortConfirmedMenus(menus, duringService).map((m) => m.name), ["tonight", "next week", "next month", "undated A", "undated B", "last week", "last month"]);
+  assert.equal(menus[0].name, "last month", "the original list is left alone");
+  const afterMidnight = new Date("2026-11-26T06:30:00Z");
+  assert.deepEqual(sortConfirmedMenus(menus, afterMidnight).map((m) => m.name), ["next week", "next month", "undated A", "undated B", "tonight", "last week", "last month"]);
+  assert.equal(isPastMenu(menu("undated", null), afterMidnight), false);
 });
