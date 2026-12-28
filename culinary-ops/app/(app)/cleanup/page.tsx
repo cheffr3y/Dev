@@ -3,14 +3,16 @@ import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
 import { allergenReview, money, priceFreshness, PRICE_STALE_DAYS } from "@/lib/recipes/costing";
 import { allergenLabels, parseAllergens } from "@/lib/recipes/allergens";
-import { DIETS, parseDiet } from "@/lib/recipes/diet";
+import { parseDiet } from "@/lib/recipes/diet";
 import { splitMethodAndNotes } from "@/lib/recipes/method";
 import { measurementSelect } from "@/lib/ingredients/measurements";
 import { duplicateIngredientGroups } from "@/lib/ingredients/ingredient-cleanup";
 import { nameHasNotes, similarCategoryGroups, stepLooksClipped, unitProblems } from "@/lib/cleanup/cleanup-checks";
 import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
-import { clearOldInventoryRecords, moveIngredientCategory, reviewIngredientLabel } from "./actions";
+import { clearOldInventoryRecords, moveIngredientCategory } from "./actions";
 import { countRetiredRecords } from "@/lib/cleanup/retired-records";
+import { labelTags } from "@/lib/cleanup/label-tags";
+import { LabelReview } from "./LabelReview";
 import { OldRecordsClear } from "@/components/OldRecordsClear";
 import { ingredientUsageSelect } from "@/lib/ingredients/ingredient-replacement";
 import { ingredientIntegrity } from "@/lib/dashboard/morning-pulse";
@@ -112,27 +114,20 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
       <Card>
         <CardHeader><h3>Label review <span className="text-sm font-normal text-zinc-500">· {review.length} due · {untagged} with no diet</span></h3></CardHeader>
         <div className="p-4 sm:p-5">
-          <p className="mb-3 text-sm text-zinc-600">Check each product label, set the diet, and press Label checked. Fix allergen tags on the ingredient page if they&apos;re wrong.</p>
-          {!review.length ? <Done>Every ingredient has been reviewed in the last 6 months.</Done> : <ul className="divide-y divide-hairline">
-            {limit(review).map(({ item, status }) => <li key={item.id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-              <div className="min-w-0">
-                <Link href={`/items/${item.id}`} className="font-medium text-ink underline-offset-2 hover:underline">{item.name}</Link>
-                <span className="block text-xs text-zinc-500">{item.category} · {usedIn(item._count.recipeItems)} · {status.label}</span>
-                <span className="block text-xs text-zinc-600">Allergens: {allergenLabels(parseAllergens(item.allergens)) || "none tagged"}</span>
-              </div>
-              {canEdit ? <form action={reviewIngredientLabel} className="flex flex-wrap items-center gap-2">
-                <input type="hidden" name="id" value={item.id} />
-                <label className="sr-only" htmlFor={`diet-${item.id}`}>Diet for {item.name}</label>
-                <select id={`diet-${item.id}`} name="diet" defaultValue={item.diet ?? ""} className="rounded border border-hairline bg-canvas px-2 py-1.5 text-sm">
-                  <option value="">Diet not tagged</option>
-                  {DIETS.map((diet) => <option key={diet.key} value={diet.key}>{diet.label}</option>)}
-                </select>
-                <button className="rounded-full border border-ink px-3 py-1.5 text-sm font-medium text-ink hover:bg-ink hover:text-white">Label checked</button>
-                <Link href={`/items/${item.id}`} className="text-xs text-gold underline">Edit allergens</Link>
-              </form> : <Badge color="amber">{parseDiet(item.diet) ?? "diet not tagged"}</Badge>}
-            </li>)}
-          </ul>}
-          <ShowAll shown={limit(review).length} total={review.length} anchor="allergens" />
+          <p className="mb-3 text-sm text-zinc-600">{canEdit ? "Tick ingredients to work on several at once. Setting a diet or allergens saves the tags only. Mark a label checked after you've read it." : "Ingredient labels that need checking."}</p>
+          {!review.length ? <Done>Every ingredient has been reviewed in the last 6 months.</Done>
+            : canEdit ? <LabelReview limit={LIST_LIMIT} showAll={showAll} rows={review.map(({ item, status }) => ({ ...labelTags(item), name: item.name, category: item.category, detail: `${usedIn(item._count.recipeItems)} · ${status.label}` }))} />
+            : <><ul className="divide-y divide-hairline">
+              {limit(review).map(({ item, status }) => <li key={item.id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <div className="min-w-0">
+                  <Link href={`/items/${item.id}`} className="font-medium text-ink underline-offset-2 hover:underline">{item.name}</Link>
+                  <span className="block text-xs text-zinc-500">{item.category} · {usedIn(item._count.recipeItems)} · {status.label}</span>
+                  <span className="block text-xs text-zinc-600">Allergens: {allergenLabels(parseAllergens(item.allergens)) || "none tagged"}</span>
+                </div>
+                <Badge color="amber">{parseDiet(item.diet) ?? "diet not tagged"}</Badge>
+              </li>)}
+            </ul>
+            <ShowAll shown={limit(review).length} total={review.length} anchor="allergens" /></>}
         </div>
       </Card>
       <Card>
