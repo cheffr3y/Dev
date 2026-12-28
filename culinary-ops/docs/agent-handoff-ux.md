@@ -147,7 +147,7 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ## Batch 2: visual and accessibility
 
-**Built December 28, 2026** in pull request 41. What differs from the plan below:
+**Built December 28, 2026** and merged to main as pull request 41. What differs from the plan below:
 
 - **Create drawer:** `components/Drawer.tsx` (`DrawerButton`, `Drawer`). Every page with a "+ New" toggle uses it, not only the five named: Banquets, Events, Festivals, Proposals, Home Meal Replacement, Ingredients and Vendors too. It is the browser's own modal dialog. Custom Menus and Home Meal Replacement no longer open the form by themselves when the list is empty.
 - **Invoices:** the upload form closes on submit, and progress shows at the top of the page. An open invoice has "+ Add Invoices" beside its status.
@@ -244,7 +244,7 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ### 1.6 Past events sit above upcoming ones
 
-**Built December 28, 2026.** Past menus list the most recent first. If the menu was moved to a new date or its status changed since the page loaded, Mark complete leaves it alone and the list refreshes. A completed menu drops out of Production planning for its date, as it did before; set its status back on the menu page to undo.
+**Built December 28, 2026** in pull request 42. Past menus list the most recent first. If the menu was moved to a new date or its status changed since the page loaded, Mark complete leaves it alone and the list refreshes. A completed menu drops out of Production planning for its date, as it did before; set its status back on the menu page to undo.
 
 **Cause.** `app/(app)/custom-menus/page.tsx` sorts by date, oldest first, within each status.
 
