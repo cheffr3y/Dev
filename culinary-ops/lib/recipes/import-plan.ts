@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { convertIngredientQty, ingredientUnits, recipePurchaseQuantity, type IngredientMeasure } from "../ingredients/measurements";
 import { componentBatchFactor } from "./costing";
+import { isRecipeCategory } from "./recipe-categories";
 import { convertQty, unitFamily, unitLabel, UNIT_OPTIONS } from "./units";
 import { tidy, type Measure } from "./import-parse";
 
@@ -15,7 +16,7 @@ export const importTargetSchema = z.discriminatedUnion("kind", [
 ]);
 const text = (max: number) => z.string().trim().max(max);
 export const recipeImportSchema = z.object({
-  name: text(200).min(1, "Give the recipe a name."), category: text(100).min(1), station: text(100),
+  name: text(200).min(1, "Give the recipe a name."), category: text(100).refine(isRecipeCategory, "Pick a category from the list."), station: text(100),
   yieldQty: z.number().finite().positive("Enter a yield above 0."), yieldUnit: text(40).min(1, "Enter a yield unit."),
   prepMinutes: z.number().int().min(0).max(100000).nullable(), cookMinutes: z.number().int().min(0).max(100000).nullable(),
   shelfLife: text(500), storage: text(5000), criticalNotes: text(5000), allergens: z.array(z.string().max(40)).max(30),

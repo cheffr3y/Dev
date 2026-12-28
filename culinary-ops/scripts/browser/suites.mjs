@@ -19,6 +19,7 @@ export const suites = {
   "recipe-import": "prep_workflow_test",
   "recipe-view-edit": "prep_workflow_test",
   "cleanup-bulk": "prep_workflow_test",
+  "recipe-categories": "prep_workflow_test",
   "schedule-editor": "prep_workflow_test",
   "style-cascade": "prep_workflow_test",
   smoking: "prep_workflow_test",

@@ -33,6 +33,7 @@ export function ComboPicker({
   selectOnTab = false,
   ariaLabel,
   gridColumn,
+  browse = false,
 }: {
   options: ComboOption[];
   name: string;
@@ -44,6 +45,8 @@ export function ComboPicker({
   selectOnTab?: boolean;
   ariaLabel?: string;
   gridColumn?: string;
+  /** For filters: opening lists every option, and typing only searches. The choice changes when an option is picked. */
+  browse?: boolean;
 }) {
   const listId = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -53,6 +56,7 @@ export function ComboPicker({
   const [selectedId, setSelectedId] = useState(initial?.id ?? "");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  const [typed, setTyped] = useState(false);
   const [observedId, setObservedId] = useState(valueId);
   if (valueId !== undefined && valueId !== observedId) {
     setObservedId(valueId);
@@ -73,23 +77,27 @@ export function ComboPicker({
 
   return ()=>{window.removeEventListener("scroll",place,true);window.removeEventListener("resize",place);};
   },[open,gridColumn]);
+  useEffect(() => { if (browse && open) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" }); }, [browse, open, active, listId]);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const results = useMemo(() => {
-    const tokens = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const tokens = (browse && !typed ? "" : query).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
     const matches = tokens.length
       ? options.filter(
           (o) => tokens.every(token => `${o.label} ${o.keywords ?? ""}`.toLowerCase().includes(token)),
         )
       : options;
-    return matches.slice(0, LIMIT);
-  }, [query, options]);
+    return browse ? matches : matches.slice(0, LIMIT);
+  }, [query, options, browse, typed]);
 
   const select = (o: ComboOption) => {
     setSelectedId(o.id);
     setQuery(o.label);
+    setTyped(false);
     setOpen(false);
     onSelect?.(o);
+    // The next thing typed is a new search, not more of the chosen name.
+    if (browse) requestAnimationFrame(() => { const field = root.current?.querySelector<HTMLInputElement>("[role=combobox]"); if (field && field === document.activeElement) field.select(); });
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -162,17 +170,25 @@ export function ComboPicker({
           disabled={disabled}
           onChange={(e) => {
             setQuery(e.target.value);
-            if (selectedId) onSelect?.(null);
-            setSelectedId("");
+            setTyped(true);
+            if (!browse) {
+              if (selectedId) onSelect?.(null);
+              setSelectedId("");
+            }
             setActive(0);
             setOpen(true);
           }}
           onFocus={(e) => {
             e.currentTarget.select();
+            if (browse) setActive(Math.max(0, options.findIndex((o) => o.id === selectedId)));
             setOpen(true);
           }}
+          onClick={browse ? () => setOpen(true) : undefined}
           onBlur={() => {
-            blurTimer.current = setTimeout(() => setOpen(false), 120);
+            blurTimer.current = setTimeout(() => {
+              setOpen(false);
+              if (browse) { setTyped(false); setQuery(options.find((o) => o.id === selectedId)?.label ?? ""); }
+            }, 120);
           }}
           onKeyDown={onKeyDown}
           placeholder={placeholder}

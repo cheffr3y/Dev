@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { requireActiveUser } from "@/lib/auth/session";
+import { moveRecipeCategory, RecipeCategoryChanged } from "@/lib/recipes/move-recipe-category";
 import { ALLERGENS } from "@/lib/recipes/allergens";
 import { DIETS } from "@/lib/recipes/diet";
 import { acceptSuggestions, changeAllergens, LabelsChanged, markLabelsChecked, setDiets, type SeenLabel, type SeenSuggestion } from "@/lib/cleanup/label-tags";
@@ -62,6 +63,21 @@ export async function moveIngredientCategory(formData: FormData) {
   const { count } = await prisma.item.updateMany({ where: { category: from }, data: { category: to } });
   revalidatePath("/", "layout");
   redirect(`/cleanup?${new URLSearchParams({ moved: String(count), from, to })}#duplicates`);
+}
+
+const recipeCategorySchema = z.object({ from: z.string().max(200), to: z.string().min(1).max(100), expected: z.number().int().positive().max(100000) });
+
+// Move every recipe in an old category into an approved one. The page names the recipes and asks first.
+export async function mergeRecipeCategory(input: { from: string; to: string; expected: number }): Promise<LabelReply> {
+  const user = await requireActiveUser("MANAGER");
+  const move = recipeCategorySchema.parse(input);
+  try { await moveRecipeCategory(prisma, { ...move, user }); } catch (error) {
+    if (!(error instanceof RecipeCategoryChanged)) throw error;
+    revalidatePath("/", "layout");
+    return { ok: false, error: error.message };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 const clearSchema = z.object({ inventory: z.coerce.number().int().min(0), guides: z.coerce.number().int().min(0), lines: z.coerce.number().int().min(0) });
