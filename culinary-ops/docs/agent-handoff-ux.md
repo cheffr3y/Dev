@@ -244,7 +244,7 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ### 1.6 Past events sit above upcoming ones
 
-**Built December 28, 2026** in pull request 42. Past menus list the most recent first. If the menu was moved to a new date or its status changed since the page loaded, Mark complete leaves it alone and the list refreshes. A completed menu drops out of Production planning for its date, as it did before; set its status back on the menu page to undo.
+**Built December 28, 2026** and merged to main as pull request 42. Past menus list the most recent first. If the menu was moved to a new date or its status changed since the page loaded, Mark complete leaves it alone and the list refreshes. A completed menu drops out of Production planning for its date, as it did before; set its status back on the menu page to undo.
 
 **Cause.** `app/(app)/custom-menus/page.tsx` sorts by date, oldest first, within each status.
 
@@ -256,17 +256,25 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ### 1.2 Custom menu: autosave and course order
 
+**Built December 28, 2026** in pull request 43. What differs from the plan below:
+
+- **Both dish forms save on leave:** the costing row and "Edit dish" share one queue per dish (`lib/workspace/row-saves.ts`). Only changed fields are sent, so two people editing different parts of a dish both keep their work.
+- **Leaving the page:** a link, form or ⌘K waits for running saves, then goes. It asks only if something still isn't saved. Closing or reloading the tab always asks. The browser's Back button inside the app isn't covered.
+- **Everyday course names** (Entrees, Desserts, Appetizers, Drinks and similar) keep the chef's wording and sort with that course. Without this, an existing menu could have printed Dessert before Entrees.
+- **Existing menus change order** if their sections weren't already in course order. Custom names such as "Relish" now come last until they are moved.
+- **Migration:** `20261228000000_custom_menu_section_order` adds one optional column.
+
 **Cause**
 - Each dish is its own form with a Save button (`DishCostingRow.tsx`).
 - Sections appear in the order of their first dish (`buildCustomMenuPlan`, `lib/menus/custom-menu.ts:359`). `CUSTOM_MENU_SECTIONS` already lists the right course order but isn't used for sorting.
 
 **Do**
-- [ ] Save a row when the chef leaves it. Show Saving, Saved or Retry with the existing `SaveStatus`, and remove the Save buttons.
-- [ ] Send one save at a time per row, in order. A slow reply must not overwrite newer typing. Keep typed values after an error. Don't save invalid or half-typed numbers.
-- [ ] Warn before leaving the page while a save is pending or failed.
-- [ ] Sort sections by `CUSTOM_MENU_SECTIONS`, with custom names after them. Treat "Main" as "Mains": the database default is "Main", which isn't in the list.
-- [ ] Add move up and move down for sections. This needs a new optional field for the saved order; empty means course order.
-- [ ] Apply the order inside `buildCustomMenuPlan`, so the screen, packet and proposal match.
+- [x] Save a row when the chef leaves it. Show Saving, Saved or Retry with the existing `SaveStatus`, and remove the Save buttons.
+- [x] Send one save at a time per row, in order. A slow reply must not overwrite newer typing. Keep typed values after an error. Don't save invalid or half-typed numbers.
+- [x] Warn before leaving the page while a save is pending or failed.
+- [x] Sort sections by `CUSTOM_MENU_SECTIONS`, with custom names after them. Treat "Main" as "Mains": the database default is "Main", which isn't in the list.
+- [x] Add move up and move down for sections. This needs a new optional field for the saved order; empty means course order.
+- [x] Apply the order inside `buildCustomMenuPlan`, so the screen, packet and proposal match.
 
 **Done when** editing several dishes quickly, then reloading, keeps every value, and the printed packet has the same section order as the screen.
 

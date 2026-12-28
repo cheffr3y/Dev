@@ -60,7 +60,7 @@ jobs:
           PREP_BROWSER_SMOKE: "1"
           BROWSER_CONTINUE: "1"
           BROWSER_SUITES: >-
-            morning-pulse specials invoice-workflow recipe-dependencies url-state access-revocation delete-confirmations invoice-quick-create venue-switcher cost-completeness ticketed-dinner custom-menu-list recipe-import command-search page-frame schedule-editor
+            morning-pulse specials invoice-workflow recipe-dependencies url-state access-revocation delete-confirmations invoice-quick-create venue-switcher cost-completeness ticketed-dinner custom-menu-list custom-menu-dishes recipe-import command-search page-frame schedule-editor
             workspace purchase-counts dietary-review banquet-setup recipe-costing ingredient-allergens
             ingredient-cleanup production-jobs operating-calendar inbox-conversions price-trends style-cascade
             print-controller menu-rollout local-invoices accounting-invoices event-planning event-calendar event-proposals

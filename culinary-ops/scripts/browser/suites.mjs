@@ -13,6 +13,7 @@ export const suites = {
   "cost-completeness": "prep_workflow_test",
   "ticketed-dinner": "prep_workflow_test",
   "custom-menu-list": "prep_workflow_test",
+  "custom-menu-dishes": "prep_workflow_test",
   "command-search": "prep_workflow_test",
   "page-frame": "prep_workflow_test",
   "recipe-import": "prep_workflow_test",

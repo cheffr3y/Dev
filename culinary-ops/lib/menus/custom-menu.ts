@@ -84,12 +84,42 @@ export function expectedOrdersTotal(items: Array<{ expectedOrders?: number | nul
 }
 
 export const CUSTOM_MENU_SECTIONS = ["Passed", "Starters", "Mains", "Sides", "Sauces & Condiments", "Bread", "Dessert", "Beverages"];
+// Other everyday names for a course. They keep the chef's wording and sort with that course.
+const COURSE_ALSO: Record<string, string> = {
+  "entree": "Mains", "entrees": "Mains", "entrée": "Mains", "entrées": "Mains", "desserts": "Dessert",
+  "appetizer": "Starters", "appetizers": "Starters", "breads": "Bread", "sauces": "Sauces & Condiments", "drinks": "Beverages",
+};
+
+/** One name per course: "Main" (the column default), "mains" and "Mains" are the same section. */
+export function sectionName(section: string): string {
+  const name = section.trim();
+  if (!name || name.toLowerCase() === "main") return "Mains";
+  return CUSTOM_MENU_SECTIONS.find((known) => known.toLowerCase() === name.toLowerCase()) ?? name;
+}
+
+/**
+ * Course order, then the chef's own section names in the order they appear. Once sections have been
+ * moved, the saved order leads. A course added later goes in ahead of the next course; anything else
+ * goes last.
+ */
+export function orderSections(sections: string[], saved: string[] = []): string[] {
+  const course = (name: string) => CUSTOM_MENU_SECTIONS.indexOf(COURSE_ALSO[name.toLowerCase()] ?? name);
+  const rank = (name: string) => (course(name) < 0 ? CUSTOM_MENU_SECTIONS.length : course(name));
+  const names = [...new Set(sections.map(sectionName))].sort((a, b) => rank(a) - rank(b));
+  const order = [...new Set(saved.map(sectionName))].filter((name) => names.includes(name));
+  for (const name of names) if (!order.includes(name)) {
+    const later = course(name) < 0 ? -1 : order.findIndex((other) => course(other) > course(name));
+    if (later < 0) order.push(name); else order.splice(later, 0, name);
+  }
+  return order;
+}
 
 export type CustomMenuHeader = {
   style?: string | null; // CustomMenuStyle; anything else is per guest
   guestCount: number;
   pricePerGuest: number | null;
   targetFcp: number;
+  sectionOrder?: string[]; // empty = course order
 };
 
 export type CustomMenuRawItem = IngredientMeasure & {
@@ -266,7 +296,11 @@ export function buildCustomMenuPlan(
   const portionCostable: Array<{ index: number; line: BanquetLine }> = [];
   const virtualRecipes: CustomMenuRecipe[] = [];
   const portionOf = (line: CustomMenuLine) => (line.portionQty != null && line.portionQty > 0 ? line.portionQty : 0);
-  const rows: CustomMenuRow[] = sortLines(lines).map((line, index) => {
+  // Sorted once here, so the screen, the packet and the proposal always agree.
+  const byDish = sortLines(lines).map((line) => ({ ...line, section: sectionName(line.section) }));
+  const order = orderSections(byDish.map((line) => line.section), menu.sectionOrder);
+  const inOrder = byDish.sort((a, b) => order.indexOf(a.section) - order.indexOf(b.section));
+  const rows: CustomMenuRow[] = inOrder.map((line, index) => {
     const portion = portionOf(line);
     const byOrders = countsOrders(menu.style, line.role);
     const perPlate = { portionCost: null, portionCostComplete: false, price: null, priceSource: null, recipePrice: null, fcp: null, margin: null, priceAtTarget: null, orders: byOrders ? line.expectedOrders ?? null : null } as const;
@@ -373,7 +407,7 @@ export function buildCustomMenuPlan(
 
   const sections: CustomMenuSection[] = [];
   for (const row of rows) {
-    const name = row.section.trim() || "Main";
+    const name = row.section;
     let section = sections.find((s) => s.name === name);
     if (!section) sections.push((section = { name, rows: [] }));
     section.rows.push(row);
@@ -436,7 +470,7 @@ function buildTicketPlan(menu: CustomMenuHeader, rows: CustomMenuRow[]): TicketP
   const includedCost = sum(included.map((dish) => dish.perTicket));
   const bySection = new Map<string, CustomMenuRow[]>();
   for (const row of rows) if (dishRole(row.role) === "CHOICE") {
-    const name = row.section.trim() || "Main";
+    const name = row.section;
     bySection.set(name, [...(bySection.get(name) ?? []), row]);
   }
   const costOf = (row: CustomMenuRow) => (row.issue ? null : row.portionCost);

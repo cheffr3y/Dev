@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { requireActiveUser } from "@/lib/auth/session";
 import { businessDate, chicagoToday } from "@/lib/prep/prep-dates";
-import { countsOrders, CUSTOM_MENU_STATUSES, CUSTOM_MENU_STYLES, DISH_ROLES } from "@/lib/menus/custom-menu";
+import { countsOrders, CUSTOM_MENU_STATUSES, CUSTOM_MENU_STYLES, DISH_ROLES, orderSections, sectionName } from "@/lib/menus/custom-menu";
 
 // Writes check the account's current database role (requireActiveUser), not
 // only the role captured at sign-in.
@@ -94,11 +94,11 @@ export async function saveCustomMenu(_previous: CustomMenuFormState, form: FormD
   return { error: "", saved: true };
 }
 
-export async function saveCustomMenuItem(_previous: CustomMenuFormState, form: FormData): Promise<CustomMenuFormState> {
+// Adds a dish. Changes to a dish already on the menu save through /api/custom-menus as the chef leaves its row.
+export async function addCustomMenuItem(_previous: CustomMenuFormState, form: FormData): Promise<CustomMenuFormState> {
   await requireActiveUser("MANAGER");
   try {
     const customMenuId = z.string().min(1).parse(form.get("customMenuId"));
-    const id = String(form.get("id") || "");
     const kind = form.get("kind") === "item" ? "item" : "recipe";
     const data = lineSchema.parse({
       recipeId: kind === "recipe" ? field(form, "recipeId") : null,
@@ -119,17 +119,7 @@ export async function saveCustomMenuItem(_previous: CustomMenuFormState, form: F
       return { error: "Enter a portion per guest or a fixed total.", saved: false };
     }
     await prisma.$transaction(async (tx) => {
-      // Bind the dish to its actual menu rather than trusting a submitted id.
-      if (id) {
-        const existing = await tx.customMenuItem.findFirst({ where: { id, customMenuId } });
-        if (!existing) throw new Error("This dish is no longer on the menu. Refresh the page.");
-        // A saved line keeps its source; only its amounts and menu text change.
-        const { recipeId: _recipeId, itemId: _itemId, ...editable } = data;
-        void _recipeId; void _itemId;
-        await tx.customMenuItem.update({ where: { id }, data: editable });
-      } else {
-        await tx.customMenuItem.create({ data: { ...data, customMenuId } });
-      }
+      await tx.customMenuItem.create({ data: { ...data, customMenuId } });
       await tx.customMenu.update({ where: { id: customMenuId }, data: { updatedAt: new Date() } });
     });
     refresh(customMenuId);
@@ -169,31 +159,24 @@ export async function markCustomMenuComplete(form: FormData) {
   refresh(id);
 }
 
-// À la carte row edit from the costing table: portion, price and forecast only.
-const dishCostingSchema = z.object({
-  portionQty: z.preprocess(blankToNull, z.coerce.number().positive("Enter a portion size above zero").max(1_000_000)),
-  portionUnit: z.string().trim().min(1, "Choose a portion unit").max(40),
-  menuPrice: optionalNumber,
-  expectedOrders: optionalNumber,
-});
-
-export async function saveCustomMenuDishCosting(_previous: CustomMenuFormState, form: FormData): Promise<CustomMenuFormState> {
+// Move one section up or down. The whole order is stored, worked out from the saved dishes, so two
+// people moving sections at once can't lose one.
+export async function moveCustomMenuSection(form: FormData) {
   await requireActiveUser("MANAGER");
-  try {
-    const customMenuId = z.string().min(1).parse(form.get("customMenuId"));
-    const id = z.string().min(1).parse(form.get("id"));
-    const data = dishCostingSchema.parse({
-      portionQty: field(form, "portionQty"), portionUnit: field(form, "portionUnit"),
-      menuPrice: field(form, "menuPrice"), expectedOrders: field(form, "expectedOrders"),
-    });
-    const { count } = await prisma.customMenuItem.updateMany({ where: { id, customMenuId }, data });
-    if (!count) return { error: "This dish is no longer on the menu. Refresh the page.", saved: false };
-    await prisma.customMenu.update({ where: { id: customMenuId }, data: { updatedAt: new Date() } });
-    refresh(customMenuId);
-    return { error: "", saved: true };
-  } catch (error) {
-    return { error: message(error), saved: false };
-  }
+  const id = z.string().min(1).parse(form.get("id"));
+  const section = sectionName(z.string().min(1).max(100).parse(form.get("section")));
+  const step = form.get("direction") === "up" ? -1 : 1;
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "CustomMenu" WHERE id = ${id} FOR UPDATE`;
+    const menu = await tx.customMenu.findUnique({ where: { id }, select: { sectionOrder: true, items: { select: { section: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] } } });
+    if (!menu) return;
+    const order = orderSections(menu.items.map((item) => item.section), menu.sectionOrder);
+    const from = order.indexOf(section), to = from + step;
+    if (from < 0 || to < 0 || to >= order.length) return;
+    [order[from], order[to]] = [order[to], order[from]];
+    await tx.customMenu.update({ where: { id }, data: { sectionOrder: order } });
+  });
+  refresh(id);
 }
 
 // Start next year's version of a recurring one-off from this one.
@@ -205,7 +188,7 @@ export async function duplicateCustomMenu(form: FormData) {
   const copy = await prisma.customMenu.create({
     data: {
       name: `${source.name} (copy)`.slice(0, 200), style: source.style, subtitle: source.subtitle, date: null, serviceTime: source.serviceTime,
-      venueId: source.venueId, guestCount: source.guestCount, pricePerGuest: source.pricePerGuest, targetFcp: source.targetFcp,
+      venueId: source.venueId, guestCount: source.guestCount, pricePerGuest: source.pricePerGuest, targetFcp: source.targetFcp, sectionOrder: source.sectionOrder,
       status: "DRAFT", notes: source.notes, serviceNotes: source.serviceNotes,
       items: {
         create: source.items.map((item) => ({

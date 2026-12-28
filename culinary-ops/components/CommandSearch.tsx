@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { commandActions, type CommandAction } from "@/lib/navigation/command-actions";
 import { navFor } from "@/lib/navigation/nav";
+import { canLeave } from "@/lib/workspace/leave-guard";
 import { openDrawer } from "./Drawer";
 
 type Recipe = { id: string; name: string; category: string; station: string | null };
@@ -108,6 +109,7 @@ export function CommandSearch({ role }: { role: "ADMIN" | "MANAGER" | "STAFF" })
     if (result.kind !== "action" || result.behavior !== "download") {
       closePalette();
       if (result.kind === "action" && result.id === "new-recipe" && window.location.pathname === "/recipes" && openDrawer("new-recipe")) return;
+      if (!(await canLeave())) return;
       router.push(result.href);
       return;
     }

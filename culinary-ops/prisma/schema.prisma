@@ -413,6 +413,7 @@ model CustomMenu {
   status        String           @default("DRAFT")
   notes         String? // internal planning notes; costed copy only
   serviceNotes  String? // prints on both copies
+  sectionOrder  String[]         @default([]) // the chef's own section order; empty = course order
   items         CustomMenuItem[]
   events        Event[]
   proposals     EventProposal[]
