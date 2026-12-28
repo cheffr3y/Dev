@@ -1,3 +1,4 @@
+import { byproductSelect, byproductUseSelect } from "@/lib/recipes/byproducts";
 import { measurementSelect } from "@/lib/ingredients/measurements";
 import { loadPriceTrends } from "@/lib/invoices/price-trends-data";
 import Link from "next/link";
@@ -11,7 +12,7 @@ import { recipeCostSheet } from "@/lib/recipes/recipe-cost-sheet";
 import { PrintController, PrintOptionLink } from "@/components/PrintController";
 import { PrintSpecHeader } from "@/components/PrintSpecHeader";
 import { printScale, printOptionHref, type PrintQuery } from "@/lib/printing/print-options";
-import { RecipeDossier, RecipeDossierWorkspace, type MiseLine } from "@/components/RecipeDossier";
+import { byproductLines, RecipeDossier, RecipeDossierWorkspace, type MiseLine } from "@/components/RecipeDossier";
 import { RecipeCosting } from "@/components/RecipeCosting";
 import { labelReviewGaps } from "@/lib/recipes/label-review";
 
@@ -31,7 +32,7 @@ export default async function RecipePrintPage({
       where: { id },
       include: {
         items: { include: { item: true }, orderBy: [{ sortOrder: "asc" }, { item: { name: "asc" } }] },
-        components: { include: { child: true }, orderBy: { child: { name: "asc" } } },
+        byproductUses: byproductUseSelect, byproducts: byproductSelect, components: { include: { child: true }, orderBy: { child: { name: "asc" } } },
       },
     }),
     // Retain recursive allergen inheritance, including nested sub-recipes.
@@ -39,7 +40,7 @@ export default async function RecipePrintPage({
       select: {
         id: true, allergens: true, yieldQty: true, yieldUnit: true,
         items: { select: { quantity: true, unit: true, item: { select: { id: true, priceUpdatedAt: true, allergens: true, allergenReviewedAt: true, ...measurementSelect, unitCost: true, unit: true } } } },
-        components: { select: { childId: true, quantity: true, unit: true } },
+        byproductUses: byproductUseSelect, components: { select: { childId: true, quantity: true, unit: true } },
       },
     }),
   ]);
@@ -49,9 +50,9 @@ export default async function RecipePrintPage({
   const scale = printScale(query.scale);
   const byId = new Map(allRecipes.map((r) => [r.id, r]));
   const allergenKeys = effectiveAllergens(recipe.id, byId);
-  const labelReview = labelReviewGaps(recipe.id, new Map(allRecipes.map(node => [node.id, { components: node.components, items: node.items.map(({ item }) => ({ key: item.id, allergenReviewedAt: item.allergenReviewedAt })) }])));
+  const labelReview = labelReviewGaps(recipe.id, new Map(allRecipes.map(node => [node.id, { components: node.components, byproductUses: node.byproductUses, items: node.items.map(({ item }) => ({ key: item.id, allergenReviewedAt: item.allergenReviewedAt })) }])));
   const costs = showCosts ? recipeCostSheet(recipe, allRecipes, scale) : null;
-  const gap = showCosts ? buildPriceGapMap(allRecipes.map(node => ({ id: node.id, components: node.components, items: node.items.map(({ item }) => ({ itemId: item.id, unitCost: item.unitCost, priceUpdatedAt: item.priceUpdatedAt })) }))).get(id) : null;
+  const gap = showCosts ? buildPriceGapMap(allRecipes.map(node => ({ id: node.id, components: node.components, byproductUses: node.byproductUses, items: node.items.map(({ item }) => ({ itemId: item.id, unitCost: item.unitCost, priceUpdatedAt: item.priceUpdatedAt })) }))).get(id) : null;
   const lines: MiseLine[] = [
     ...recipe.components.map((component) => ({
       id: component.id, name: component.child.name, quantity: component.quantity,
@@ -62,6 +63,7 @@ export default async function RecipePrintPage({
       id: ri.id, name: ri.item.name, quantity: ri.quantity, unit: ri.unit,
       category: ri.item.category, groupName: ri.groupName, sortOrder: ri.sortOrder, note: ri.note,
     })),
+    ...byproductLines(recipe.byproductUses),
   ];
 
   return (

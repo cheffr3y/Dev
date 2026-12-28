@@ -1,3 +1,4 @@
+import { byproductUseSelect } from "../recipes/byproducts";
 import { z } from "zod";
 import { prisma } from "../db/prisma";
 import { json, serializable, type Tx } from "../prep/prep-workflow";
@@ -35,7 +36,7 @@ export async function mutatePreservation(userId: string, raw: unknown) {
       const recipe = input.recipeId ? await tx.recipe.findUnique({ where: { id: input.recipeId } }) : null;
       const item = input.itemId ? await tx.item.findUnique({ where: { id: input.itemId } }) : null;
       if (input.recipeId && !recipe || input.itemId && !item) throw new Error("A selected recipe or ingredient was removed. Reload before creating this batch.");
-      const recipes = recipe ? await tx.recipe.findMany({ select: { id: true, allergens: true, items: { select: { item: { select: { allergens: true } } } }, components: { select: { childId: true } } } }) : [];
+      const recipes = recipe ? await tx.recipe.findMany({ select: { id: true, allergens: true, items: { select: { item: { select: { allergens: true } } } }, byproductUses: byproductUseSelect, components: { select: { childId: true } } } }) : [];
       const tags = new Set([...input.allergens, ...parseAllergens(item?.allergens), ...(recipe ? effectiveAllergens(recipe.id, new Map(recipes.map(row => [row.id, row]))) : [])]);
       const facts: PreservationFacts = { version: 1, input, venueName: venue.name,
         recipe: recipe ? { id: recipe.id, name: recipe.name, version: recipe.version } : null,

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useWorkspaceUrl } from "./useWorkspaceUrl";
 import { inspectorStack } from "@/lib/workspace/url-state";
 import { InspectorContext, type InspectorTarget } from "./InspectorLink";
-import { RecipeDossier, type DossierRecipe } from "./RecipeDossier";
+import type { ByproductUse } from "@/lib/recipes/byproducts";
+import { byproductLines, RecipeDossier, type DossierRecipe } from "./RecipeDossier";
 import { InlineCell } from "./InlineCell";
 import { CatalogCell, catalogColumns } from "./CatalogCells";
 import { Button } from "./ui";
@@ -16,6 +17,7 @@ import { AllergenBadges } from "./AllergenBadges";
 type InspectorData = { kind: "item"; canEdit: boolean; item: CatalogItem; vendors: { id: string; name: string }[] } | {
   kind: "recipe"; canEdit: boolean; totalCost: number; costComplete: boolean; costBlockers: string[]; allergenKeys: string[];
   recipe: DossierRecipe & {
+    byproductUses: ByproductUse[];
     items: { id: string; quantity: number; unit: string; note: string | null; groupName: string | null; sortOrder: number; item: CatalogItem }[];
     components: { id: string; childId: string; quantity: number; unit: string; note: string | null; child: { name: string } }[];
   };
@@ -103,6 +105,7 @@ export function WorkspaceInspector({ children }: { children: ReactNode }) {
           <div className="inspector-dossier"><RecipeDossier recipe={data.recipe} scale={1} allergenKeys={data.allergenKeys} lines={[
             ...data.recipe.items.map(line => ({ ...line, name: line.item.name, category: line.item.category, reference: { kind: "item" as const, id: line.item.id } })),
             ...data.recipe.components.map(line => ({ ...line, name: line.child.name, subRecipe: true, reference: { kind: "recipe" as const, id: line.childId } })),
+            ...byproductLines(data.recipe.byproductUses),
           ]} /></div>
           <p className="text-xs text-zinc-500">Select an ingredient or sub-recipe in the card to inspect it here.</p>
         </>}

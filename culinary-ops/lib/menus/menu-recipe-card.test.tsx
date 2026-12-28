@@ -48,7 +48,7 @@ test("unsupported serving yields remain explicit and never imply a serving conve
 
 test("vendor order guide renders blank ordering lines and no theoretical pulls or totals", () => {
   const stock: RolloutRecipe = { ...recipe, station: null, menuPrice: null, allergens: null,
-    components: [], items: [{ quantity: 0.000001, unit: "oz", item: { id: "spice", name: "Nutmeg", category: "Spices", unitCost: 1.25, priceUpdatedAt: null, unit: "oz", sku: "N01", gcode: "G01", packSize: "1 lb", vendor: { id: "v", name: "Vendor" } } }] };
+    byproductUses: undefined, components: [], items: [{ quantity: 0.000001, unit: "oz", item: { id: "spice", name: "Nutmeg", category: "Spices", unitCost: 1.25, priceUpdatedAt: null, unit: "oz", sku: "N01", gcode: "G01", packSize: "1 lb", vendor: { id: "v", name: "Vendor" } } }] };
   const plan = buildMenuRollout({ items: [{ id: "r", recipeId: stock.id, section: "Small Plates", menuTitle: null, menuDescription: null, menuPrice: null, parBatches: 25, sortOrder: 0 }] }, [stock]);
   const html = renderToStaticMarkup(<MenuOrderGuide plan={plan} />);
   assert.match(text(html), /Item NameCategorySKU \/ GCodePack SizeUnit CostOrder Qty/);

@@ -121,6 +121,8 @@
     .two-pane { display: flex; flex-wrap: wrap; flex: 1; min-width: 0; }
     .two-pane-main { flex: 999 1 640px; min-width: 0; max-width: 100%; padding: 2rem 1.75rem 2.5rem; }
     .two-pane-panel { flex: 1 1 460px; min-width: 0; max-width: 100%; padding: 2rem 1.75rem 2.5rem; background: var(--color-panel); border-left: 1px solid var(--color-line-strong); }
+    /* A long list keeps its panel in view; a long panel scrolls inside itself. */
+    @media (min-width: 1100px) { .two-pane-stay { position: sticky; top: calc(var(--top-bar) + 1rem); max-height: calc(100dvh - var(--top-bar) - 2rem); overflow-y: auto; scrollbar-width: thin; margin: -0.25rem; padding: 0.25rem; } }
     @media (max-width: 767px) { .two-pane-main, .two-pane-panel { flex-basis: 100%; padding: 1.25rem 1rem; } }
     /* Below the list, the edge that matters is the top one. */
     @media (max-width: 1099px) { .two-pane-panel { border-left: 0; border-top: 1px solid var(--color-line-strong); } }

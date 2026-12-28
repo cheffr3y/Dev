@@ -73,7 +73,7 @@ export default async function FestivalBuildsPage({ params }: { params: Promise<{
     recipeRows.map((r) => ({
       id: r.id,
       items: r.items.map((ri) => ({ itemId: ri.item.id, unitCost: ri.item.unitCost, priceUpdatedAt: ri.item.priceUpdatedAt, allergenReviewedAt: ri.item.allergenReviewedAt })),
-      components: r.components,
+      components: r.components, byproductUses: r.byproductUses,
     })),
     linked.map((mi) => mi.recipeId!),
     nameByItemId,

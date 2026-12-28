@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
 import { allergenReview, money, priceFreshness, PRICE_STALE_DAYS } from "@/lib/recipes/costing";
 import { allergenLabels, parseAllergens } from "@/lib/recipes/allergens";
+import { dismissedAllergens, hintSelect } from "@/lib/recipes/allergen-suggestions";
 import { parseDiet } from "@/lib/recipes/diet";
 import { splitMethodAndNotes } from "@/lib/recipes/method";
 import { measurementSelect } from "@/lib/ingredients/measurements";
@@ -37,7 +38,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
   const showAll = query.all === "1";
   const [items, recipes, lines] = await Promise.all([
     prisma.item.findMany({
-      select: { id: true, name: true, category: true, allergens: true, diet: true, allergenReviewedAt: true, unitCost: true, unit: true, priceUpdatedAt: true, sku: true, gcode: true, vendorId: true, vendor: { select: { name: true } }, _count: { select: ingredientUsageSelect } },
+      select: { id: true, name: true, category: true, allergens: true, diet: true, allergenReviewedAt: true, unitCost: true, unit: true, priceUpdatedAt: true, sku: true, gcode: true, vendorId: true, allergenDismissals: hintSelect.allergenDismissals, vendor: { select: { name: true } }, _count: { select: ingredientUsageSelect } },
       orderBy: { name: "asc" },
     }),
     prisma.recipe.findMany({ select: { id: true, name: true, category: true, instructions: true }, orderBy: { name: "asc" } }),
@@ -119,7 +120,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
         <div className="p-4 sm:p-5">
           <p className="mb-3 text-sm text-zinc-600">{canEdit ? "Tick ingredients to work on several at once. Setting a diet or allergens saves the tags only. Mark a label checked after you've read it." : "Ingredient labels that need checking."}</p>
           {!review.length ? <Done>Every ingredient has been reviewed in the last 6 months.</Done>
-            : canEdit ? <LabelReview limit={LIST_LIMIT} showAll={showAll} rows={review.map(({ item, status }) => ({ ...labelTags(item), name: item.name, category: item.category, detail: `${usedIn(item._count.recipeItems)} · ${status.label}` }))} />
+            : canEdit ? <LabelReview limit={LIST_LIMIT} showAll={showAll} rows={review.map(({ item, status }) => ({ ...labelTags(item), name: item.name, category: item.category, detail: `${usedIn(item._count.recipeItems)}, ${status.label.toLowerCase()}`, dismissed: dismissedAllergens(item, item.allergenDismissals) }))} />
             : <><ul className="divide-y divide-hairline">
               {limit(review).map(({ item, status }) => <li key={item.id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                 <div className="min-w-0">

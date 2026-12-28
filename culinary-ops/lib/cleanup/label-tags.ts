@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { parseAllergens, serializeAllergens } from "../recipes/allergens";
 import { parseDiet, type Diet } from "../recipes/diet";
+import { dismissedAllergens, suggestAllergens, untaggedHints } from "../recipes/allergen-suggestions";
 import { suggestLabel } from "./label-suggestions";
 
 // Saves behind the Cleanup label list. Diet, allergens and suggestions only change tags. The one thing
@@ -26,7 +27,7 @@ export class LabelsChanged extends Error {
 async function lockItems(tx: Prisma.TransactionClient, ids: string[]) {
   const wanted = [...new Set(ids)];
   await tx.$queryRaw`SELECT "id" FROM "Item" WHERE "id" IN (${Prisma.join(wanted)}) ORDER BY "id" FOR UPDATE`;
-  const items = await tx.item.findMany({ where: { id: { in: wanted } }, select: { id: true, name: true, category: true, allergens: true, diet: true }, orderBy: { name: "asc" } });
+  const items = await tx.item.findMany({ where: { id: { in: wanted } }, select: { id: true, name: true, category: true, allergens: true, diet: true, vendorId: true, sku: true, allergenDismissals: true }, orderBy: { name: "asc" } });
   if (items.length !== wanted.length) throw new LabelsChanged([]);
   return items;
 }
@@ -55,13 +56,43 @@ export async function changeAllergens(prisma: PrismaClient, id: string, change: 
   });
 }
 
+export type Person = { id: string; name?: string | null };
+/** The suggestion on screen no longer applies: tagged, dismissed or renamed since. Nothing was saved. */
+export class SuggestionGone extends Error {}
+
+type LockedItem = Awaited<ReturnType<typeof lockItems>>[number];
+const logTag = (tx: Prisma.TransactionClient, item: LockedItem, allergen: string, user: Person, after: string) =>
+  tx.allergenTagChange.create({ data: { itemId: item.id, allergen, before: item.allergens, after, userId: user.id, userName: user.name ?? null } });
+
+/** Adds one suggested tag to one ingredient because a person pressed the button. Never marks the label checked. */
+export async function addSuggestedTag(prisma: PrismaClient, input: { itemId: string; allergen: string; user: Person }) {
+  await prisma.$transaction(async (tx) => {
+    const [item] = await lockItems(tx, [input.itemId]);
+    // Someone else may have added it a moment ago; the tag is what matters.
+    if (parseAllergens(item.allergens).includes(input.allergen)) return;
+    if (!suggestAllergens(item).some((hint) => hint.key === input.allergen)) throw new SuggestionGone(`${item.name} changed since this page loaded, so nothing was tagged. Reload and look again.`);
+    const after = serializeAllergens([...parseAllergens(item.allergens), input.allergen]);
+    await tx.item.update({ where: { id: item.id }, data: { allergens: after } });
+    await logTag(tx, item, input.allergen, input.user, after);
+  });
+}
+
+/** "This doesn't contain eggs", with a reason, for this name, vendor and item number only. Not a label check. */
+export async function dismissSuggestion(prisma: PrismaClient, input: { itemId: string; allergen: string; reason: string; user: Person }) {
+  await prisma.$transaction(async (tx) => {
+    const [item] = await lockItems(tx, [input.itemId]);
+    if (!untaggedHints(item).some((hint) => hint.key === input.allergen)) throw new SuggestionGone(`${item.name} changed since this page loaded, so nothing was dismissed. Reload and look again.`);
+    await tx.allergenDismissal.create({ data: { itemId: item.id, allergen: input.allergen, reason: input.reason, itemName: item.name, vendorId: item.vendorId, sku: item.sku, userId: input.user.id, userName: input.user.name ?? null } });
+  });
+}
+
 /** Fills in exactly the suggestions that were on screen: never replaces a diet, never removes an allergen. */
-export async function acceptSuggestions(prisma: PrismaClient, rows: SeenSuggestion[]) {
+export async function acceptSuggestions(prisma: PrismaClient, rows: SeenSuggestion[], user?: Person) {
   await prisma.$transaction(async (tx) => {
     const items = await lockItems(tx, rows.map((row) => row.id));
     assertSeen(items, rows);
     const shown = new Map(rows.map((row) => [row.id, row.suggested]));
-    const now = items.map((item) => ({ item, hint: suggestLabel(item) }));
+    const now = items.map((item) => ({ item, hint: suggestLabel({ ...item, dismissed: dismissedAllergens(item, item.allergenDismissals) }) }));
     const moved = now.filter(({ item, hint }) => { const then = shown.get(item.id)!; return !hint || hint.diet !== then.diet || hint.allergens.join() !== then.allergens.join(); });
     if (moved.length) throw new LabelsChanged(moved.map(({ item }) => item.name));
     for (const { item, hint } of now) {
@@ -69,6 +100,7 @@ export async function acceptSuggestions(prisma: PrismaClient, rows: SeenSuggesti
         ...(hint!.diet ? { diet: hint!.diet } : {}),
         ...(hint!.allergens.length ? { allergens: serializeAllergens([...parseAllergens(item.allergens), ...hint!.allergens]) } : {}),
       } });
+      if (user) for (const allergen of hint!.allergens) await logTag(tx, item, allergen, user, serializeAllergens([...parseAllergens(item.allergens), ...hint!.allergens]));
     }
   });
 }

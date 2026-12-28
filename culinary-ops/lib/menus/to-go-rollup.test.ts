@@ -9,7 +9,7 @@ const now = new Date("2026-10-20T12:00:00Z");
 const butter = { id: "butter", name: "Butter", category: "Dairy", unitCost: 4, unit: "lb", priceUpdatedAt: now, allergens: "milk" };
 const node = (id: string, overrides: Partial<RolloutRecipe> = {}): RolloutRecipe => ({
   id, name: id, station: null, menuPrice: 99, allergens: null, yieldQty: 10, yieldUnit: "lb",
-  items: [{ quantity: 5, unit: "lb", item: butter }], components: [], ...overrides,
+  items: [{ quantity: 5, unit: "lb", item: butter }], byproductUses: undefined, components: [], ...overrides,
 });
 const line = (overrides: Partial<ToGoLine> = {}): ToGoLine => ({
   id: "line", name: "Potatoes", recipeId: "potatoes", section: "Sides", description: null, sellingUnit: "lb",
@@ -107,7 +107,7 @@ test("incompatible yields, nested conversions and cycles never produce guessed d
   const mismatched = plan([line({ sellingUnit: "quart" })]);
   assert.equal(mismatched.rows[0].productionYield, null);
   assert.equal(mismatched.productionExcluded.length, 1);
-  const broken = [node("potatoes", { components: [{ childId: "stock", quantity: 2, unit: "lb" }] }), node("stock", { yieldUnit: "quart" })];
+  const broken = [node("potatoes", { byproductUses: undefined, components: [{ childId: "stock", quantity: 2, unit: "lb" }] }), node("stock", { yieldUnit: "quart" })];
   assert.equal(plan([line()], broken).rows[0].productionYield, null);
   broken[0].components[0].unit = "quart";
   broken[1].components = [{ childId: "potatoes", quantity: 1, unit: "lb" }];
@@ -120,8 +120,8 @@ test("incompatible yields, nested conversions and cycles never produce guessed d
 
 test("shared sub-recipes aggregate every path and every selling format exactly once", () => {
   const base = node("base", { yieldQty: 2 });
-  const sauce = node("sauce", { yieldQty: 1, items: [], components: [{ childId: "base", quantity: 1, unit: "lb" }] });
-  const potatoes = node("potatoes", { components: [{ childId: "sauce", quantity: 1, unit: "lb" }, { childId: "base", quantity: 1, unit: "lb" }] });
+  const sauce = node("sauce", { yieldQty: 1, items: [], byproductUses: undefined, components: [{ childId: "base", quantity: 1, unit: "lb" }] });
+  const potatoes = node("potatoes", { byproductUses: undefined, components: [{ childId: "sauce", quantity: 1, unit: "lb" }, { childId: "base", quantity: 1, unit: "lb" }] });
   const result = plan([line({ forecastQty: 10 }), line({ id: "tray", sellingUnit: "tray", recipeQtyPerUnit: 5, forecastQty: 2 })], [potatoes, sauce, base]);
   const root = result.production.recipeRollup.find(row => row.recipeId === "potatoes")!;
   const foundation = result.production.recipeRollup.find(row => row.recipeId === "base")!;

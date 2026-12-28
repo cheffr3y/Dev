@@ -9,7 +9,7 @@ import { buildFestivalOrderGuide } from "../menus/festival";
 import { normalizedObservation } from "../invoices/price-trends";
 
 const item = { id: "celery", name: "Celery", unit: "each", unitCost: 4, eachLabel: "head", eachWeightOz: 20, densityGPerMl: null, yieldFactor: .9, usableCosting: true, measurementReviewedAt: new Date("2026-11-03"), packQty: 3, packUnit: "each", packSize: "3 heads", sku: null, vendor: { id:"vendor",name: "Produce" }, category: "Produce", allergens: null, priceUpdatedAt: null };
-const recipe = { id:"base", name:"Celery prep", yieldQty:1,yieldUnit:"each",allergens:null,items:[{itemId:item.id,quantity:9,unit:"oz",item}],components:[] };
+const recipe = { id:"base", name:"Celery prep", yieldQty:1,yieldUnit:"each",allergens:null,items:[{itemId:item.id,quantity:9,unit:"oz",item}],byproductUses: undefined, components:[] };
 
 test("celery purchased counts, usable weight and costs reconcile without double trim",()=>{
   assert.equal(convertIngredientQty(3,"ct","oz",item),60);
@@ -20,7 +20,7 @@ test("celery purchased counts, usable weight and costs reconcile without double 
   const oz={...item,unit:"oz",unitCost:.2};
   assert.equal(lineCost({...recipe.items[0],item:oz}).cost,2);
   assert.equal(ingredientPurchaseQuantity(9,"oz",{...item,usableCosting:false}),.45);
-  const parent={...recipe,id:"parent",items:[],components:[{childId:"base",quantity:2,unit:"each"}]};
+  const parent={...recipe,id:"parent",items:[],byproductUses: undefined, components:[{childId:"base",quantity:2,unit:"each"}]};
   assert.equal(buildCostMap([recipe,parent]).get("parent"),4);
   const dependency=buildDependencyPlan("parent",[recipe,parent],1,"each")!;
   assert.equal(dependency.root.cost,4);assert.equal(dependency.ingredients[0].quantity,1);
@@ -56,7 +56,7 @@ test("invoice prices normalize purchased weight and retain their captured measur
 
 test("purchasing combines raw demand before pack rounding and agrees with festival ordering",()=>{
   const source=(id:string):PlanningSource=>({id,kind:"Event",name:id,date:null,dateLabel:"",time:"",destination:"Kitchen",venueId:null,notes:"",href:"/events",packetHref:"/events",lines:[{id,recipeId:"base",name:"Celery prep",quantity:1,unit:"each",notes:""}]});
-  const recipes=[{id:"base",yieldQty:1,yieldUnit:"each",items:[{itemId:item.id,name:item.name,category:"Produce",quantity:9,unit:"oz"}],components:[]}];
+  const recipes=[{id:"base",yieldQty:1,yieldUnit:"each",items:[{itemId:item.id,name:item.name,category:"Produce",quantity:9,unit:"oz"}],byproductUses: undefined, components:[]}];
   const plan=buildPurchasingList([source("a"),source("b")],recipes,[item]);
   assert.equal(plan.rows[0].quantity,1);assert.equal(plan.rows[0].suggestedPacks,1);assert.deepEqual(plan.warnings,[]);
   const guide=buildFestivalOrderGuide({categories:[{category:"Produce",items:[{itemId:item.id,name:item.name,category:"Produce",amounts:[{qty:18,unit:"oz"}]}]}],itemCount:1,unscaledRecipes:[]},new Map([[item.id,item]]),new Map());

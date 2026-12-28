@@ -31,10 +31,10 @@ test("grams reaches nested builds and shared pull amounts without changing defau
   const child: RecipeTreeNode = {
     id: "child", name: "Dough", prodCode: "D", version: 1, yieldQty: 1, yieldUnit: "kg",
     instructions: null, allergens: null, criticalNotes: null,
-    items: [{ id: "flour", name: "Flour", quantity: 500, unit: "g", note: null }], components: [],
+    items: [{ id: "flour", name: "Flour", quantity: 500, unit: "g", note: null }], byproductUses: undefined, components: [],
   };
   const parent: RecipeTreeNode = { ...child, id: "parent", name: "Bread", items: [],
-    components: [{ id: "dough", childId: "child", quantity: 2, unit: "kg" }] };
+    byproductUses: undefined, components: [{ id: "dough", childId: "child", quantity: 2, unit: "kg" }] };
   const props = { node: parent, byId: new Map([[parent.id, parent], [child.id, child]]),
     totalBatches: 2, compact: false, depth: 0, stack: new Set<string>() };
   const grams = renderToStaticMarkup(<RecipeBuildBody {...props} weightInGrams />);
@@ -72,7 +72,7 @@ test("cooling log groups destination splits by lot and preserves separate batche
 function referenceFixture() {
   const node = (id: string, name: string, overrides: Partial<RecipeTreeNode> = {}): RecipeTreeNode => ({
     id, name, prodCode: id.toUpperCase(), version: 3, yieldQty: 1, yieldUnit: "qt",
-    instructions: null, allergens: null, criticalNotes: null, items: [], components: [], ...overrides,
+    instructions: null, allergens: null, criticalNotes: null, items: [], byproductUses: undefined, components: [], ...overrides,
   });
   const garlic = node("garlic", "Roasted garlic", {
     yieldQty: 16, yieldUnit: "oz", instructions: "Puree the roasted cloves.",
@@ -81,19 +81,19 @@ function referenceFixture() {
   });
   const mayo = node("mayo", "House mayonnaise", {
     yieldQty: 2, allergens: "eggs", instructions: "Emulsify the mayonnaise.",
-    components: [{ id: "mayo-garlic", childId: garlic.id, quantity: 4, unit: "oz" }],
+    byproductUses: undefined, components: [{ id: "mayo-garlic", childId: garlic.id, quantity: 4, unit: "oz" }],
   });
   const ranch = node("ranch", "Ranch dressing", {
     allergens: "milk", instructions: "Whisk the ranch dressing.",
-    components: [{ id: "ranch-mayo", childId: mayo.id, quantity: 1, unit: "qt" }],
+    byproductUses: undefined, components: [{ id: "ranch-mayo", childId: mayo.id, quantity: 1, unit: "qt" }],
   });
   const wraps = node("wraps", "Chicken wraps", {
     yieldQty: 10, yieldUnit: "each", instructions: "Assemble the wraps.",
-    components: [{ id: "wraps-ranch", childId: ranch.id, quantity: 2, unit: "qt" }],
+    byproductUses: undefined, components: [{ id: "wraps-ranch", childId: ranch.id, quantity: 2, unit: "qt" }],
   });
   const salad = node("salad", "Garden salad", {
     yieldQty: 10, yieldUnit: "each",
-    components: [{ id: "salad-ranch", childId: ranch.id, quantity: 1, unit: "qt" }],
+    byproductUses: undefined, components: [{ id: "salad-ranch", childId: ranch.id, quantity: 1, unit: "qt" }],
   });
   return { wraps, salad, ranch, mayo, garlic, byId: new Map([wraps, salad, ranch, mayo, garlic].map(r => [r.id, r])) };
 }
@@ -212,7 +212,7 @@ test("new recipe trees retain display metadata and historical snapshots render w
   const row = {
     id: "frozen", name: "Frozen soup", prodCode: "FS", version: 2, yieldQty: 1, yieldUnit: "quart",
     instructions: "Stir the captured soup.", allergens: null, criticalNotes: null,
-    items: [{ id: "carrot", quantity: 1, unit: "lb", note: "diced", item: { name: "Carrot" } }], components: [],
+    items: [{ id: "carrot", quantity: 1, unit: "lb", note: "diced", item: { name: "Carrot" } }], byproductUses: undefined, components: [],
   };
   const legacy = buildRecipeTree([row]).get(row.id)!;
   assert.equal(legacy.category, undefined);

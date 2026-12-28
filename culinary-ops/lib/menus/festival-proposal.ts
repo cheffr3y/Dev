@@ -41,7 +41,7 @@ export function buildFestivalProposal(
         unitCost: item.unitCost,
         priceUpdatedAt: item.priceUpdatedAt,
       })),
-      components: recipe.components,
+      components: recipe.components, byproductUses: recipe.byproductUses,
     })),
     linked.map(({ recipe }) => recipe.id),
     nameByItemId,

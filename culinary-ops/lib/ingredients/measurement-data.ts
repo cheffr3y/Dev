@@ -25,7 +25,7 @@ export async function measurementPreview(tx: Prisma.TransactionClient, id: strin
   if (conversion == null || conversion <= 0) throw new Error("The old cost unit cannot convert to the proposed unit. Confirm each weight, density or pack contents first.");
   const proposedItem = { ...item, ...settings, unitCost: item.unitCost / conversion, measurementReviewedAt: new Date(0) };
   const before = buildCostMap(recipes), after = buildCostMap(recipes.map(recipe => ({ ...recipe, items: recipe.items.map(line => line.itemId === id ? { ...line, item: proposedItem } : line) })));
-  const gaps=buildPriceGapMap(recipes.map(recipe=>({id:recipe.id,components:recipe.components,items:recipe.items.map(({item})=>({itemId:item.id,unitCost:item.unitCost,priceUpdatedAt:item.priceUpdatedAt}))})));
+  const gaps=buildPriceGapMap(recipes.map(recipe=>({id:recipe.id,components:recipe.components,byproductUses:undefined,items:recipe.items.map(({item})=>({itemId:item.id,unitCost:item.unitCost,priceUpdatedAt:item.priceUpdatedAt}))})));
   const rows = affected.map(recipe => ({ id: recipe.id, name: recipe.name,
     pricePending:!!gaps.get(recipe.id)?.unpriced.size,
     before: !gaps.get(recipe.id)?.unpriced.size && Number.isFinite(before.get(recipe.id)) ? before.get(recipe.id)! : null,

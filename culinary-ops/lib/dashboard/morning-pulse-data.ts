@@ -1,3 +1,4 @@
+import { byproductUseSelect } from "../recipes/byproducts";
 import { measurementSelect } from "@/lib/ingredients/measurements";
 import { prisma } from "../db/prisma";
 import { Prisma } from "@prisma/client";
@@ -20,7 +21,7 @@ export async function loadMorningPulse(venueId: string | null, admin: boolean, n
     prisma.menuRollout.findMany({ where: { status: "ACTIVE", ...sharedVenue }, select: { id: true, name: true, targetFcp: true, items: { select: { id: true, recipeId: true, menuTitle: true, menuPrice: true } } } }),
     prisma.recipe.findMany({ select: {
       id: true, name: true, yieldQty: true, yieldUnit: true, menuPrice: true,
-      components: { select: { childId: true, quantity: true, unit: true } },
+      byproductUses: byproductUseSelect, components: { select: { childId: true, quantity: true, unit: true } },
       items: { select: { quantity: true, unit: true, item: { select: { id: true, unit: true, ...measurementSelect, unitCost: true, priceUpdatedAt: true } } } },
     } }),
     admin ? loadCloseoutQueue(dates.start) : Promise.resolve(null),

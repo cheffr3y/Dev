@@ -27,6 +27,13 @@ export function suggestRecipeCategory(name: string): string | null {
   return shared.length === 1 ? shared[0] : null;
 }
 
+/** One name on screen for spellings that differ only by case, accents or a plural ("Entrees" reads "Entrée"). Nothing saved changes. */
+export function categoryLabel(name: string): string {
+  if (isRecipeCategory(name)) return name;
+  const key = partsOf(name).join("/"), same = RECIPE_CATEGORIES.filter((category) => partsOf(category).join("/") === key);
+  return same.length === 1 ? same[0] : name;
+}
+
 export type OtherCategory = { name: string; suggested: string | null; recipes: { id: string; name: string }[] };
 
 /** Categories in use that aren't approved, biggest first. */

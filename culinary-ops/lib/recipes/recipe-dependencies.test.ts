@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { buildConsumerTree, buildDependencyPlan, parentRecipeIds, type DependencyRecipe } from "./recipe-dependencies";
 
 const butter = { id: "butter", name: "Butter", unit: "lb", unitCost: 8, allergens: "milk", priceUpdatedAt: "2026-11-02T00:00:00Z" };
-const base: DependencyRecipe = { id: "base", name: "Base", yieldQty: 2, yieldUnit: "qt", allergens: null, items: [{ item: butter, quantity: 1, unit: "lb" }], components: [] };
-const sauce: DependencyRecipe = { id: "sauce", name: "Sauce", yieldQty: 1, yieldUnit: "qt", allergens: null, items: [], components: [{ childId: "base", quantity: 0.5, unit: "qt" }] };
-const dish: DependencyRecipe = { id: "dish", name: "Dish", yieldQty: 4, yieldUnit: "each", allergens: "milk", items: [], components: [{ childId: "sauce", quantity: 1, unit: "qt" }, { childId: "base", quantity: 16, unit: "fl oz" }] };
+const base: DependencyRecipe = { id: "base", name: "Base", yieldQty: 2, yieldUnit: "qt", allergens: null, items: [{ item: butter, quantity: 1, unit: "lb" }], byproductUses: undefined, components: [] };
+const sauce: DependencyRecipe = { id: "sauce", name: "Sauce", yieldQty: 1, yieldUnit: "qt", allergens: null, items: [], byproductUses: undefined, components: [{ childId: "base", quantity: 0.5, unit: "qt" }] };
+const dish: DependencyRecipe = { id: "dish", name: "Dish", yieldQty: 4, yieldUnit: "each", allergens: "milk", items: [], byproductUses: undefined, components: [{ childId: "sauce", quantity: 1, unit: "qt" }, { childId: "base", quantity: 16, unit: "fl oz" }] };
 const recipes = [dish, sauce, base], now = new Date("2026-11-02T12:00:00Z");
 const plan = (rows = recipes, quantity = 4, unit = "each") => buildDependencyPlan("dish", rows, quantity, unit, now)!;
 
@@ -38,7 +38,7 @@ test("mixed-unit shared ingredients normalize to the cost basis while incompatib
 });
 
 test("unknown edge conversions propagate through descendants instead of treating unlike units as equal", () => {
-  const mismatch = { ...dish, components: [{ childId: "sauce", quantity: 1, unit: "lb" }] };
+  const mismatch = { ...dish, byproductUses: undefined, components: [{ childId: "sauce", quantity: 1, unit: "lb" }] };
   const result = plan([mismatch, sauce, base]);
   assert.equal(result.root.cost, null);
   assert.equal(result.ingredients[0].quantity, null);
@@ -50,11 +50,11 @@ test("unknown edge conversions propagate through descendants instead of treating
 
 test("cycles, missing recipes, invalid yields, empty builds and missing prices never become complete costs", () => {
   for (const replacement of [
-    { ...base, components: [{ childId: "dish", quantity: 1, unit: "each" }] },
+    { ...base, byproductUses: undefined, components: [{ childId: "dish", quantity: 1, unit: "each" }] },
     { ...base, yieldQty: 0 },
-    { ...base, items: [], components: [] },
+    { ...base, items: [], byproductUses: undefined, components: [] },
     { ...base, items: [{ ...base.items[0], item: { ...butter, unitCost: 0 } }] },
-    { ...base, components: [{ childId: "missing", quantity: 1, unit: "qt" }] },
+    { ...base, byproductUses: undefined, components: [{ childId: "missing", quantity: 1, unit: "qt" }] },
   ]) {
     const result = plan([dish, sauce, replacement]);
     assert.equal(result.root.cost, null);
@@ -67,7 +67,7 @@ test("cycles, missing recipes, invalid yields, empty builds and missing prices n
 });
 
 test("large/deep graphs stop with explicitly partial demand rather than unbounded expansion", () => {
-  const deep = Array.from({ length: 40 }, (_, index): DependencyRecipe => ({ ...base, id: String(index), components: index < 39 ? [{ childId: String(index + 1), quantity: 2, unit: "qt" }] : [] }));
+  const deep = Array.from({ length: 40 }, (_, index): DependencyRecipe => ({ ...base, id: String(index), byproductUses: undefined, components: index < 39 ? [{ childId: String(index + 1), quantity: 2, unit: "qt" }] : [] }));
   const result = buildDependencyPlan("0", deep, 2, "qt", now)!;
   assert.equal(result.truncated, true);
   assert.equal(result.complete, false);
@@ -85,7 +85,7 @@ test("consumer tree traces indirect parents and saved plans without changing sto
   assert.match(fromSauce.detail, /Milk/);
   assert.equal(fromSauce.children.find(branch => branch.key === "dish")?.children[0].name, "Dinner menu");
   assert.equal(result.truncated, false);
-  const cyclic = buildConsumerTree("base", [{ ...base, components: [{ childId: "sauce", quantity: 1, unit: "qt" }] }, sauce], []);
+  const cyclic = buildConsumerTree("base", [{ ...base, byproductUses: undefined, components: [{ childId: "sauce", quantity: 1, unit: "qt" }] }, sauce], []);
   assert.match(JSON.stringify(cyclic), /Recipe cycle/);
   assert.equal(JSON.stringify(recipes), original);
 });

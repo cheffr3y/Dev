@@ -1,3 +1,4 @@
+import type { ByproductUse } from "@/lib/recipes/byproducts";
 import { Period, ShallotDivider, ShallotMark, Wordmark } from "./Brand";
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { InspectorLink } from "./InspectorLink";
@@ -28,6 +29,8 @@ export type DossierRecipe = {
   holdLifeDays?: number | null;
   storage?: string | null;
   updatedAt?: Date | string | null;
+  /** What one standard batch leaves behind for other recipes. */
+  byproducts?: { id: string; name: string; quantity: number; unit: string; storage?: string | null; holdLifeDays?: number | null }[];
 };
 
 export function RecipePrintSettings() {
@@ -46,6 +49,12 @@ export type MiseLine = {
   groupName?: string | null;
   sortOrder?: number;
 };
+
+/** By-products a recipe uses, as ingredient lines. They carry no cost. */
+export function byproductLines(uses: ByproductUse[] | undefined): MiseLine[] {
+  return (uses ?? []).map((use, index) => ({ id: use.id ?? `byproduct-${index}`, name: use.byproduct.name, quantity: use.quantity, unit: use.unit, subRecipe: true,
+    note: ["By-product", use.note].filter(Boolean).join(", ") }));
+}
 
 export type RecipeDossierProps = {
   recipe: DossierRecipe;
@@ -217,6 +226,17 @@ export function RecipeDossierWorkspace({ recipe, lines, scale, weightInGrams = f
             <h3 className="font-display text-[15px] italic text-[#4B1F3B]">Kitchen Notes</h3>
             <ul className="mt-2 list-disc space-y-1 pl-3 text-[10px] leading-relaxed marker:text-gold">
               {kitchenNotes.map((note, index) => <li key={index} className="whitespace-pre-wrap">{note}</li>)}
+            </ul>
+          </aside>
+        )}
+        {!!recipe.byproducts?.length && (
+          <aside className="recipe-storage mt-5 border border-[#E2DDD5] p-3">
+            <h3 className="font-display text-[15px] italic text-[#4B1F3B]">Save for Other Recipes</h3>
+            <ul className="mt-2 list-disc space-y-1 pl-3 text-[10px] leading-relaxed marker:text-gold">
+              {recipe.byproducts.map((row) => {
+                const measure = displayMeasure(row.quantity * scale, row.unit, weightInGrams, scale !== 1);
+                return <li key={row.id}><span className="font-semibold">{row.name}:</span> {num(measure.qty)} {measure.label}{row.holdLifeDays != null && `, keeps ${row.holdLifeDays} day${row.holdLifeDays === 1 ? "" : "s"}`}{row.storage && `. ${row.storage}`}</li>;
+              })}
             </ul>
           </aside>
         )}

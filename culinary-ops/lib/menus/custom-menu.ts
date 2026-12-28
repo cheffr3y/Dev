@@ -316,13 +316,13 @@ export function buildCustomMenuPlan(
       else if (recipePurchaseQuantity(1, unit, item) == null) issue = "no-price-unit";
       if (!issue && item) {
         const id = `${RAW_PREFIX}${line.id}`;
-        virtualRecipes.push({ id, name: item.name, yieldQty: 1, yieldUnit: unit, items: [{ quantity: 1, unit, item }], components: [] });
+        virtualRecipes.push({ id, name: item.name, yieldQty: 1, yieldUnit: unit, items: [{ quantity: 1, unit, item }], components: [], byproductUses: undefined });
         if (qty > 0) costable.push({ index, line: { recipeId: id, recipeName: item.name, orderedQty: qty, unit } });
       }
       const portionUnit = line.portionUnit || item?.unit || "";
       if (item && portion > 0 && recipePurchaseQuantity(1, portionUnit, item) != null) {
         const id = `${RAW_PREFIX}portion:${line.id}`;
-        virtualRecipes.push({ id, name: item.name, yieldQty: 1, yieldUnit: portionUnit, items: [{ quantity: 1, unit: portionUnit, item }], components: [] });
+        virtualRecipes.push({ id, name: item.name, yieldQty: 1, yieldUnit: portionUnit, items: [{ quantity: 1, unit: portionUnit, item }], components: [], byproductUses: undefined });
         portionCostable.push({ index, line: { recipeId: id, recipeName: item.name, orderedQty: portion, unit: portionUnit } });
       }
       const keys = item ? new Set(parseAllergens(item.allergens)) : null;

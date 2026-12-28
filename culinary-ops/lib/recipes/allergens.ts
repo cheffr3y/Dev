@@ -1,3 +1,5 @@
+import { tagSources, type ByproductUse } from "./byproducts";
+
 // Allergen catalog + helpers.
 //
 // Ingredients and manual recipe selections store canonical comma-separated
@@ -141,6 +143,7 @@ export type AllergenNode = {
     item?: { name?: string; allergens?: string | null };
   }>;
   components: { childId: string }[];
+  byproductUses: ByproductUse[] | undefined;
 };
 
 // Supports both Prisma recipe-item rows and the flat printable recipe tree.
@@ -165,7 +168,7 @@ export function effectiveAllergens(
     for (const item of ingredientSources(node)) {
       for (const k of parseAllergens(item.allergens)) acc.add(k);
     }
-    for (const c of node.components) visit(c.childId);
+    for (const source of tagSources(node)) visit(source);
   };
   visit(rootId);
   return ALLERGENS.filter((a) => acc.has(a.key)).map((a) => a.key);
@@ -200,11 +203,12 @@ export function inheritedAllergenSources(
         if (!own.has(k) && !sources.has(k)) sources.set(k, viaName);
       }
     }
-    for (const c of node.components) visit(c.childId, viaName);
+    for (const source of tagSources(node)) visit(source, viaName);
   };
   for (const c of root.components) {
     const child = byId.get(c.childId);
     visit(c.childId, child?.name ?? "sub-recipe");
   }
+  for (const use of root.byproductUses ?? []) visit(use.byproduct.recipeId, use.byproduct.name);
   return sources;
 }

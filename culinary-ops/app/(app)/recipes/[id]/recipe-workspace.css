@@ -2,45 +2,30 @@
    existing theme; every panel remains mounted when its tab is hidden. */
 @layer components {
   @media screen {
-    .recipe-editor-workspace {
-      color: var(--color-ink);
-      background: var(--color-cream);
-      color-scheme: light;
-      border-radius: 0.75rem;
-      padding: 0;
-      min-width: 0;
-    }
+    .page-main:has(> .recipe-editor-workspace) { max-width: none; padding: 0; display: flex; }
+    .recipe-editor-workspace { display: flex; flex: 1; min-width: 0; color: var(--color-ink); color-scheme: light; }
     .recipe-editor-workspace [hidden] { display: none !important; }
     .recipe-editor-workspace :is(input, select, textarea) { min-width: 0; }
     .recipe-editor-workspace :is(input:not([type="checkbox"]), select, textarea) { padding: 0.4rem 0.6rem; }
     .recipe-editor-workspace input[type="checkbox"] { accent-color: var(--color-primary); }
     .recipe-editor-workspace button, .recipe-editor-workspace summary, .recipe-editor-workspace a { touch-action: manipulation; }
     .recipe-editor-workspace :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
-    .recipe-command-header { position: sticky; top: var(--top-bar); z-index: 20; background: var(--color-surface); padding: 0.5rem 0 0.85rem; border-bottom: 1px solid var(--color-hairline); }
-    .recipe-eyebrow { font-size: 0.875rem; color: var(--color-muted); }
-    .recipe-code { border-radius: 6px; padding: 0.15rem 0.5rem; color: var(--color-brand); background: var(--color-selected); }
+    .recipe-command-header { background: var(--color-surface); }
+    .recipe-editing .recipe-command-header { position: sticky; top: var(--top-bar); z-index: 20; padding-block: 0.5rem 0.85rem; border-bottom: 1px solid var(--color-hairline); }
     .recipe-print-group { display: flex; border: 1px solid var(--color-field-line); border-radius: 8px; overflow: hidden; }
     .recipe-print-group a { display: flex; gap: 0.25em; align-items: center; min-height: 2.75rem; font-size: 0.9375rem; font-weight: 500; padding: 0 0.875rem; color: var(--color-ink); white-space: nowrap; }
     .recipe-print-group a + a { border-left: 1px solid var(--color-hairline); }
     .recipe-print-group a:hover { background: var(--color-zinc-100); color: var(--color-ink); }
-    .recipe-editor-workspace .recipe-save { min-height: 2.75rem; background: var(--color-primary); color: white; padding: 0.5rem 0.9rem; }
-    .recipe-editor-workspace .recipe-save:hover { background: var(--color-brand-soft); }
     .recipe-scale-pills { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--color-control); }
     .recipe-scale-pills button { min-width: 2.75rem; min-height: 2.5rem; border-radius: 7px; padding: 0 0.625rem; font-size: 0.9375rem; font-weight: 500; color: var(--color-muted); }
     .recipe-scale-pills button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-brand); box-shadow: 0 1px 2px color-mix(in srgb, var(--color-brand) 20%, transparent); }
     .recipe-editor-workspace .recipe-custom-scale { width: 5rem; }
-    .recipe-preview-label { font-size: 0.875rem; color: var(--color-muted); }
-    .recipe-stale-pill { border: 1px solid var(--color-warn-line); background: var(--color-warn-bg); color: var(--color-warn); border-radius: 999px; padding: 0.3rem 0.65rem; font-size: 0.8125rem; font-weight: 600; }
-    .recipe-editor-workspace button.recipe-save:disabled { background: var(--color-zinc-100); color: var(--color-zinc-500); opacity: 1; cursor: default; }
-    .recipe-editor-workspace a.recipe-save, .recipe-done { display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem 0.9rem; }
-    .recipe-allergen-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 1rem; padding: 0.65rem 0.85rem; border: 1px solid var(--color-hairline); border-radius: 7px; background: var(--color-canvas); }
-    .recipe-allergen-warning { border-color: var(--color-warn-line); background: var(--color-warn-bg); }
-    .recipe-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem 2.75rem; margin: 1.5rem 0; }
+    .recipe-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1.25rem 2rem; }
     .recipe-kpi { min-width: 0; }
     .recipe-kpi-value { margin-top: 0.125rem; font-size: 1.875rem; line-height: 1.15; letter-spacing: -0.03em; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
     .recipe-kpi-note { margin-top: 0.25rem; color: var(--color-muted); font-size: 0.8125rem; }
     .recipe-editor-workspace .recipe-price-input { margin-top: 0.25rem; font-size: 1.35rem; font-weight: 600; padding: 0.1rem 0.3rem; border-color: transparent; border-bottom-color: var(--color-zinc-300); background: transparent; }
-    .recipe-tabs { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--color-line); margin-bottom: 1.25rem; overflow-x: auto; }
+    .recipe-tabs { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--color-line); margin-top: 1.25rem; overflow-x: auto; }
     .recipe-tabs button { white-space: nowrap; min-height: 2.75rem; font-size: 0.875rem; color: var(--color-muted); border-bottom: 2px solid transparent; }
     .recipe-editor-workspace .recipe-tabs button:focus-visible { outline-offset: -2px; }
     .recipe-tabs button[aria-selected="true"] { color: var(--color-ink); font-weight: 600; border-bottom-color: var(--color-brand); }
@@ -73,20 +58,11 @@
       .recipe-method-controls { opacity: 0.35; transition: opacity 120ms; }
       .recipe-method-step:is(:hover, :focus-within) .recipe-method-controls { opacity: 1; }
     }
-    @media (max-width: 1100px) {
-      .recipe-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
     @media (max-width: 639px) {
-      .recipe-editor-workspace { padding: 0.65rem; margin-inline: -0.5rem; }
-      /* Reading: let the header scroll away. Editing: keep Save in reach, and print from View. */
-      .recipe-editor-workspace:not(.recipe-editing) .recipe-command-header { position: static; }
+      /* Editing: keep Save in reach, and print from View. */
       .recipe-editing .recipe-print-group { display: none; }
-      .recipe-command-header > div:first-child { flex-direction: column; align-items: stretch; }
-      .recipe-command-header h1 { font-size: 1.1rem; }
+      .recipe-editing .recipe-command-header h1 { font-size: 1.25rem; }
       .recipe-command-header button, .recipe-command-header a, .recipe-tabs button { min-height: 2.5rem; }
-      .recipe-kpis { gap: 0.5rem; }
-      .recipe-kpi { padding: 0.65rem; }
-      .recipe-kpi-value { font-size: 1.25rem; }
       .recipe-editor-workspace .recipe-price-input { font-size: 1.125rem; }
       .recipe-compliance-fields > div > .space-y-3 { grid-template-columns: minmax(0, 1fr); }
       .recipe-method-step { gap: 0.25rem; }

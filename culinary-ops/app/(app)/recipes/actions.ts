@@ -7,7 +7,9 @@ import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
 import { requireRole, requireActiveUser, type AppUser } from "@/lib/auth/session";
 import { money } from "@/lib/recipes/costing";
-import { unitLabel } from "@/lib/recipes/units";
+import { convertQty, unitLabel } from "@/lib/recipes/units";
+import { MAIN_PROTEIN } from "@/lib/recipes/main-protein";
+import { recipeReaches } from "@/lib/recipes/byproducts";
 import { generateProdCode } from "@/lib/prep/prep";
 import { allergenLabels, parseAllergens, serializeAllergens } from "@/lib/recipes/allergens";
 import { parseDiet } from "@/lib/recipes/diet";
@@ -243,7 +245,7 @@ export async function deleteRecipe(formData: FormData) {
   // clear message instead of letting the Postgres FK violation crash the
   // request. Ingredients, changelog, and this recipe's own sub-recipe links
   // cascade away on their own.
-  const [prepLines, productionBatches, eventItems, banquetItems, usedIn, rolloutItems, festivalItems, toGoItems] = await Promise.all([
+  const [prepLines, productionBatches, eventItems, banquetItems, usedIn, rolloutItems, festivalItems, toGoItems, byproductUses] = await Promise.all([
     prisma.prepOrderLine.count({ where: { recipeId: id } }),
     prisma.productionBatch.count({ where: { recipeId: id } }),
     prisma.eventMenuItem.count({ where: { recipeId: id } }),
@@ -252,6 +254,7 @@ export async function deleteRecipe(formData: FormData) {
     prisma.menuRolloutItem.count({ where: { recipeId: id } }),
     prisma.festivalMenuItem.count({ where: { recipeId: id } }),
     prisma.toGoRollupItem.count({ where: { recipeId: id } }),
+    prisma.recipeByproductUse.count({ where: { byproduct: { recipeId: id }, recipeId: { not: id } } }),
   ]);
 
   const plural = (n: number, one: string, many = `${one}s`) =>
@@ -264,6 +267,7 @@ export async function deleteRecipe(formData: FormData) {
   if (rolloutItems) blockers.push(plural(rolloutItems, "menu rollout"));
   if (festivalItems) blockers.push(plural(festivalItems, "festival"));
   if (toGoItems) blockers.push(plural(toGoItems, "Home Meal Replacement item"));
+  if (byproductUses) blockers.push(`${plural(byproductUses, "recipe")} (for its by-product)`);
   if (usedIn) blockers.push(`${plural(usedIn, "recipe")} (as a sub-recipe)`);
 
   if (blockers.length > 0) {
@@ -379,8 +383,8 @@ export async function addSubRecipe(formData: FormData) {
   if (d.childId === d.parentId) {
     throw new Error("A recipe can't be a sub-recipe of itself.");
   }
-  // Guard against cycles: the new child must not already use the parent.
-  if (await usesRecipe(d.childId, d.parentId)) {
+  // Guard against cycles: the new child must not already use the parent, by-products included.
+  if (recipeReaches(d.childId, d.parentId, await loadRecipeGraph())) {
     throw new Error("That would create a circular sub-recipe reference.");
   }
 
@@ -406,20 +410,99 @@ export async function removeSubRecipe(formData: FormData) {
   revalidatePath(`/recipes/${parentId}`);
 }
 
-// Does `recipeId` (transitively) already contain `targetId` as a component?
-async function usesRecipe(recipeId: string, targetId: string): Promise<boolean> {
-  const seen = new Set<string>();
-  const stack = [recipeId];
-  while (stack.length) {
-    const current = stack.pop()!;
-    if (current === targetId) return true;
-    if (seen.has(current)) continue;
-    seen.add(current);
-    const components = await prisma.recipeComponent.findMany({
-      where: { parentId: current },
-      select: { childId: true },
-    });
-    for (const c of components) stack.push(c.childId);
-  }
-  return false;
+// Every recipe link, sub-recipes and by-products, for the loop check.
+function loadRecipeGraph() {
+  return prisma.recipe.findMany({ select: { id: true, components: { select: { childId: true } }, byproductUses: { select: { byproduct: { select: { recipeId: true } } } } } });
+}
+
+// --- By-products ---------------------------------------------------------
+// What a recipe leaves behind (whey from ricotta) and the recipes that use it. No cost, no extra batches.
+
+export type ByproductReply = { error: string };
+const optionalText = (max: number) => z.string().trim().max(max).optional().transform((value) => value || null);
+const byproductSchema = z.object({
+  recipeId: z.string().min(1),
+  name: z.string().trim().min(1, "Name the by-product.").max(100),
+  quantity: z.coerce.number().positive("Enter how much one batch leaves."),
+  unit: z.string().trim().min(1).max(40),
+  holdLifeDays: z.union([z.literal("").transform(() => null), z.coerce.number().int().min(0).max(3650)]).optional().transform((value) => value ?? null),
+  storage: optionalText(300),
+});
+const byproductUseSchema = z.object({
+  recipeId: z.string().min(1),
+  byproductId: z.string().min(1, "Pick a by-product."),
+  quantity: z.coerce.number().positive("Enter how much this recipe uses."),
+  unit: z.string().trim().min(1).max(40),
+  note: optionalText(200),
+});
+const read = (formData: FormData, ...names: string[]) => Object.fromEntries(names.map((name) => [name, formData.get(name) ?? undefined]));
+const firstIssue = (error: z.ZodError) => ({ error: error.issues[0]?.message ?? "Check the form." });
+
+function refreshRecipes() { revalidatePath("/", "layout"); }
+
+/** Add or change what a recipe leaves behind. Saving a retired name again brings it back. */
+export async function saveByproduct(_previous: ByproductReply, formData: FormData): Promise<ByproductReply> {
+  const user = await requireRole("MANAGER");
+  const parsed = byproductSchema.safeParse(read(formData, "recipeId", "name", "quantity", "unit", "holdLifeDays", "storage"));
+  if (!parsed.success) return firstIssue(parsed.error);
+  const { recipeId, name, ...rest } = parsed.data, id = String(formData.get("id") ?? "");
+  const same = await prisma.recipeByproduct.findFirst({ where: { recipeId, name: { equals: name, mode: "insensitive" }, ...(id ? { id: { not: id } } : {}) } });
+  if (same && (same.active || id)) return { error: `This recipe already has “${same.name}”.` };
+  const target = id || same?.id;
+  if (target) await prisma.recipeByproduct.update({ where: { id: target, recipeId }, data: { name, ...rest, active: true } });
+  else await prisma.recipeByproduct.create({ data: { recipeId, name, ...rest } });
+  await logChange(recipeId, user, target ? "Updated by-product" : "Added by-product", `${name} (${rest.quantity} ${rest.unit} per batch)`);
+  refreshRecipes();
+  return { error: "" };
+}
+
+/** Deletes a by-product nobody uses. One in use can only be retired: existing recipes keep it and its allergens. */
+export async function retireByproduct(formData: FormData) {
+  const user = await requireRole("MANAGER");
+  const id = String(formData.get("id"));
+  const row = await prisma.recipeByproduct.findUnique({ where: { id }, include: { _count: { select: { uses: true } } } });
+  if (!row) return;
+  if (row._count.uses) await prisma.recipeByproduct.update({ where: { id }, data: { active: false } });
+  else await prisma.recipeByproduct.delete({ where: { id } });
+  await logChange(row.recipeId, user, row._count.uses ? "Retired by-product" : "Removed by-product", row.name);
+  refreshRecipes();
+}
+
+/** Use a by-product in a recipe. Refuses a loop: a recipe can't use what it, or anything it feeds, leaves behind. */
+export async function saveByproductUse(_previous: ByproductReply, formData: FormData): Promise<ByproductReply> {
+  const user = await requireRole("MANAGER");
+  const parsed = byproductUseSchema.safeParse(read(formData, "recipeId", "byproductId", "quantity", "unit", "note"));
+  if (!parsed.success) return firstIssue(parsed.error);
+  const { recipeId, byproductId, ...rest } = parsed.data;
+  const row = await prisma.recipeByproduct.findUnique({ where: { id: byproductId }, include: { recipe: { select: { name: true } }, uses: { where: { recipeId } } } });
+  if (!row || (!row.active && !row.uses.length)) return { error: "That by-product is no longer available." };
+  if (convertQty(1, rest.unit, row.unit) == null) return { error: `${row.name} is measured in ${unitLabel(row.unit)}. Use a unit that converts to it.` };
+  if (recipeReaches(row.recipeId, recipeId, await loadRecipeGraph())) return { error: `${row.recipe.name} already uses this recipe, so this would go round in a circle.` };
+  await prisma.recipeByproductUse.upsert({ where: { recipeId_byproductId: { recipeId, byproductId } }, create: { recipeId, byproductId, ...rest }, update: rest });
+  await logChange(recipeId, user, row.uses.length ? "Updated by-product use" : "Added by-product use", `${row.name} from ${row.recipe.name} (${rest.quantity} ${rest.unit})`);
+  refreshRecipes();
+  return { error: "" };
+}
+
+export async function removeByproductUse(formData: FormData) {
+  const user = await requireRole("MANAGER");
+  const id = String(formData.get("id"));
+  const row = await prisma.recipeByproductUse.findUnique({ where: { id }, include: { byproduct: { select: { name: true } } } });
+  if (!row) return;
+  await prisma.recipeByproductUse.delete({ where: { id } });
+  await logChange(row.recipeId, user, "Removed by-product use", row.byproduct.name);
+  refreshRecipes();
+}
+
+/** "No brisket found" waved off by a person. It comes back if the recipe is renamed. */
+export async function dismissRecipeCheck(_previous: ByproductReply, formData: FormData): Promise<ByproductReply> {
+  const user = await requireActiveUser("MANAGER");
+  const parsed = z.object({ recipeId: z.string().min(1).max(100), check: z.literal(MAIN_PROTEIN), reason: z.string().trim().max(300) }).safeParse(read(formData, "recipeId", "check", "reason"));
+  if (!parsed.success) return firstIssue(parsed.error);
+  const { recipeId, check, reason } = parsed.data;
+  const recipe = await prisma.recipe.findUnique({ where: { id: recipeId }, select: { name: true } });
+  if (!recipe) return { error: "This recipe was deleted." };
+  await prisma.recipeCheckDismissal.create({ data: { recipeId, check, recipeName: recipe.name, reason: reason || "Checked, nothing missing", userId: user.id, userName: user.name ?? null } });
+  refreshRecipes();
+  return { error: "" };
 }

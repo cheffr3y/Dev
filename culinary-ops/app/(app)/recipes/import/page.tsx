@@ -1,3 +1,4 @@
+import { byproductUseSelect } from "@/lib/recipes/byproducts";
 import Link from "next/link";
 import { PageHeader } from "@/components/ui";
 import { prisma } from "@/lib/db/prisma";
@@ -13,7 +14,7 @@ export default async function ImportRecipePage() {
     prisma.item.findMany({ select: { id: true, name: true, category: true, unit: true, unitCost: true, allergens: true, ...measurementSelect }, orderBy: { name: "asc" } }),
     prisma.recipe.findMany({ select: { id: true, name: true, category: true, yieldQty: true, yieldUnit: true, allergens: true,
       items: { select: { quantity: true, unit: true, item: { select: { name: true, allergens: true, unit: true, unitCost: true, ...measurementSelect } } } },
-      components: { select: { childId: true, quantity: true, unit: true } } }, orderBy: { name: "asc" } }),
+      byproductUses: byproductUseSelect, components: { select: { childId: true, quantity: true, unit: true } } }, orderBy: { name: "asc" } }),
     prisma.recipeImportMatch.findMany({ select: { key: true, itemId: true, recipeId: true } }),
   ]);
   const byId = new Map(recipes.map(recipe => [recipe.id, recipe])), costs = buildCostStatus(recipes);

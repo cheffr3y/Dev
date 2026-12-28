@@ -4,7 +4,7 @@ import { buildFestivalProposal } from "./festival-proposal";
 
 const festival = { expectedAttendance: 1000, captureRate: 0.2, bufferPct: 0, laborHours: 0, laborRate: 0, boothFee: 0, equipmentCost: 0, disposablesCost: 0, transportCost: 0, otherCost: 0, salesFeePct: 0, targetMarginPct: 0.3 };
 const item = (id: string, unitCost: number) => ({ id, name: id, category: "Dry goods", unitCost, unit: "lb", priceUpdatedAt: new Date("2026-11-01") });
-const recipe = (id: string, unitCost: number) => ({ id, yieldQty: 10, yieldUnit: "each", items: [{ quantity: 1, unit: "lb", item: item(`${id}-flour`, unitCost) }], components: [] });
+const recipe = (id: string, unitCost: number) => ({ id, yieldQty: 10, yieldUnit: "each", items: [{ quantity: 1, unit: "lb", item: item(`${id}-flour`, unitCost) }], byproductUses: undefined, components: [] });
 const line = (id: string, recipeId: string | null) => ({ id, mixPct: 0.5, price: 5, chefOverride: null, bufferPctOverride: null, recipe: recipeId ? { id: recipeId, name: recipeId, yieldUnit: "each" } : null });
 
 test("festival packet totals are complete only when every item is linked and fully costed (roadmap 3.1)", () => {

@@ -6,8 +6,8 @@ import { buildMenuMarginMatrix } from "./menu-margin";
 const now = new Date("2026-11-01T12:00:00Z");
 function fixture() {
   const item = { id: "item", name: "Ingredient", category: "Produce", unitCost: 4, unit: "lb", priceUpdatedAt: now };
-  const base: RolloutRecipe = { id: "base", name: "Base", yieldQty: 2, yieldUnit: "qt", menuPrice: null, station: null, allergens: null, items: [{ quantity: 1, unit: "lb", item }], components: [] };
-  const dish: RolloutRecipe = { ...base, id: "dish", name: "Dish", yieldQty: 2, yieldUnit: "each", menuPrice: 10, items: [], components: [{ childId: base.id, quantity: 2, unit: "qt" }] };
+  const base: RolloutRecipe = { id: "base", name: "Base", yieldQty: 2, yieldUnit: "qt", menuPrice: null, station: null, allergens: null, items: [{ quantity: 1, unit: "lb", item }], byproductUses: undefined, components: [] };
+  const dish: RolloutRecipe = { ...base, id: "dish", name: "Dish", yieldQty: 2, yieldUnit: "each", menuPrice: 10, items: [], byproductUses: undefined, components: [{ childId: base.id, quantity: 2, unit: "qt" }] };
   const second = { ...dish, id: "second", menuPrice: 5 };
   const recipes = [base, dish, second];
   const menu = { items: [dish, second].map((recipe, index) => ({ id: recipe.id, recipeId: recipe.id, section: index ? "Sides" : "Entrees", menuTitle: null, menuDescription: null, menuPrice: null, parBatches: 1, sortOrder: index })) };

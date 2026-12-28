@@ -1,8 +1,10 @@
 import { allergenReview } from "./costing";
+import { tagSources, type ByproductUse } from "./byproducts";
 
 export type LabelReviewNode = {
   items: Array<{ key: string; allergenReviewedAt?: Date | string | null }>;
   components: Array<{ childId: string }>;
+  byproductUses: ByproductUse[] | undefined;
 };
 export type LabelReviewGaps = { unreviewed: number; overdue: number };
 
@@ -26,7 +28,7 @@ export function labelReviewGaps(rootId: string, byId: Map<string, LabelReviewNod
       if (review.unreviewed) unreviewed.add(item.key);
       else if (review.stale) overdue.add(item.key);
     }
-    for (const component of node.components) queue.push(component.childId);
+    queue.push(...tagSources(node));
   }
   return { unreviewed: unreviewed.size, overdue: overdue.size };
 }

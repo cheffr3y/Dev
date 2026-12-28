@@ -48,7 +48,7 @@ export default async function BanquetPrepSheetPage({ params }: { params: Promise
     recipeRows.map((r) => ({
       id: r.id,
       items: r.items.map((ri) => ({ itemId: ri.item.id, unitCost: ri.item.unitCost, priceUpdatedAt: ri.item.priceUpdatedAt, allergenReviewedAt: ri.item.allergenReviewedAt })),
-      components: r.components,
+      components: r.components, byproductUses: r.byproductUses,
     })),
     lines.map((l) => l.recipeId),
     nameByItemId,

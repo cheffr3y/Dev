@@ -15,7 +15,7 @@ import { acceptLabelSuggestions, markChecked, setLabelAllergens, setLabelDiet, t
 // The label list, worked in bulk. Diet, allergens and suggestions save tags only; "checked" is its own
 // step that names every ingredient first. Ticks, scroll and the category filter stay put after a save.
 
-export type LabelRow = { id: string; name: string; category: string; detail: string; allergens: string; diet: string };
+export type LabelRow = { id: string; name: string; category: string; detail: string; allergens: string; diet: string; dismissed?: string[] };
 
 const seen = ({ id, allergens, diet }: LabelRow) => ({ id, allergens, diet });
 const tagText = (row: { allergens: string; diet: string }) => `${allergenLabels(parseAllergens(row.allergens)) || "No allergens tagged"} · ${row.diet ? dietLabel(parseDiet(row.diet)) : "Diet not tagged"}`;

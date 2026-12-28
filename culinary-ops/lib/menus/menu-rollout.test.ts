@@ -6,11 +6,11 @@ const now = new Date("2026-10-17T12:00:00Z");
 function fixture() {
   const butter = { id: "butter", name: "Butter", category: "Dairy", unitCost: 4, unit: "lb", priceUpdatedAt: now, allergens: "milk", sku: "B01", gcode: "G01", packSize: "4 x 1 lb", vendor: { id: "dairy", name: "Dairy Vendor" } };
   const greens = { ...butter, id: "greens", name: "Greens", category: "Produce", unitCost: 2, allergens: null, vendor: { id: "farm", name: "Farm Vendor" } };
-  const node = (id: string, overrides: Partial<RolloutRecipe>): RolloutRecipe => ({ id, name: id, station: "Cold", menuPrice: null, allergens: null, yieldQty: 1, yieldUnit: "qt", items: [], components: [], ...overrides });
+  const node = (id: string, overrides: Partial<RolloutRecipe>): RolloutRecipe => ({ id, name: id, station: "Cold", menuPrice: null, allergens: null, yieldQty: 1, yieldUnit: "qt", items: [], byproductUses: undefined, components: [], ...overrides });
   const stock = node("Stock", { yieldQty: 2, items: [{ quantity: 16, unit: "oz", item: butter }] });
-  const sauce = node("Sauce", { items: [{ quantity: 2, unit: "oz", item: butter }], components: [{ childId: stock.id, quantity: 16, unit: "fl oz" }] });
-  const dish = node("Dish", { yieldQty: 10, yieldUnit: "each", menuPrice: 3.5, items: [{ quantity: 16, unit: "oz", item: greens }], components: [{ childId: sauce.id, quantity: 32, unit: "fl oz" }] });
-  const second = node("Second", { yieldQty: 5, yieldUnit: "each", menuPrice: 3, components: [{ childId: sauce.id, quantity: 16, unit: "fl oz" }] });
+  const sauce = node("Sauce", { items: [{ quantity: 2, unit: "oz", item: butter }], byproductUses: undefined, components: [{ childId: stock.id, quantity: 16, unit: "fl oz" }] });
+  const dish = node("Dish", { yieldQty: 10, yieldUnit: "each", menuPrice: 3.5, items: [{ quantity: 16, unit: "oz", item: greens }], byproductUses: undefined, components: [{ childId: sauce.id, quantity: 32, unit: "fl oz" }] });
+  const second = node("Second", { yieldQty: 5, yieldUnit: "each", menuPrice: 3, byproductUses: undefined, components: [{ childId: sauce.id, quantity: 16, unit: "fl oz" }] });
   const line = (recipeId: string, parBatches: number, sortOrder: number): RolloutLine => ({ id: recipeId, recipeId, section: "Cold", menuTitle: null, menuDescription: null, menuPrice: null, parBatches, sortOrder });
   return { recipes: [dish, second, sauce, stock], items: [line(dish.id, 2, 1), line(second.id, 3, 2)], butter, dish, second, sauce, stock };
 }

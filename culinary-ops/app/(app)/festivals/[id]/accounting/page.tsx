@@ -65,7 +65,7 @@ export default async function FestivalAccountingPage({ params }: { params: Promi
         priceUpdatedAt: ri.item.priceUpdatedAt,
         allergenReviewedAt: ri.item.allergenReviewedAt,
       })),
-      components: recipe.components,
+      components: recipe.components, byproductUses: recipe.byproductUses,
     })),
     linked.map((item) => item.recipeId!),
     nameByItemId,

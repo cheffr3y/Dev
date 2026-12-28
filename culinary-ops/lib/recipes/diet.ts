@@ -1,3 +1,5 @@
+import { tagSources, type ByproductUse } from "./byproducts";
+
 // Vegan / vegetarian roll-up. Ingredients carry a dietary status; recipes work
 // theirs out from every ingredient and sub-recipe, like allergens. A chef can
 // override a recipe (with a reason). Untagged ingredients mean "unknown" — the
@@ -28,6 +30,7 @@ export type DietNode = {
   dietOverride?: string | null;
   items?: Array<{ name?: string; diet?: string | null; item?: { name?: string; diet?: string | null } }>;
   components: { childId: string }[];
+  byproductUses: ByproductUse[] | undefined;
 };
 
 export type EffectiveDiet = {
@@ -59,8 +62,8 @@ export function effectiveDiet(rootId: string, byId: Map<string, DietNode>): Effe
       if (diet == null && source.name) untagged.add(source.name);
       take(diet);
     }
-    for (const c of node.components) {
-      const child = walk(c.childId, stack);
+    for (const source of tagSources(node)) {
+      const child = walk(source, stack);
       for (const name of child.untagged) untagged.add(name);
       take(child.diet);
     }

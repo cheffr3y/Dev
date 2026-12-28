@@ -1,7 +1,8 @@
 import { num } from "@/lib/recipes/costing";
 import { unitLabel } from "@/lib/recipes/units";
 import { platedServingSpec } from "@/lib/menus/menu-rollout";
-import { RecipeDossier, type DossierRecipe, type MiseLine } from "./RecipeDossier";
+import type { ByproductUse } from "@/lib/recipes/byproducts";
+import { byproductLines, RecipeDossier, type DossierRecipe, type MiseLine } from "./RecipeDossier";
 
 type MenuCardRecipe = DossierRecipe & {
   items: Array<{
@@ -9,6 +10,7 @@ type MenuCardRecipe = DossierRecipe & {
     groupName?: string | null; sortOrder?: number;
     item: { name: string; category: string };
   }>;
+  byproductUses?: ByproductUse[];
   components: Array<{
     id: string; quantity: number; unit: string; note: string | null;
     child: { name: string; prodCode: string };
@@ -26,7 +28,7 @@ export function MenuRecipeCard({ recipe, kind, openingParBatches, context, id, a
 }) {
   const serving = kind === "plated" ? platedServingSpec(recipe) : null;
   const scale = serving?.scale ?? 1;
-  const displayRecipe = serving ? { ...recipe, yieldQty: 1, yieldUnit: "serving" } : recipe;
+  const displayRecipe = serving ? { ...recipe, yieldQty: 1, yieldUnit: "serving", byproducts: undefined } : recipe;
   const lines: MiseLine[] = [
     ...recipe.components.map(component => ({
       id: component.id, name: component.child.name, quantity: component.quantity * scale,
@@ -37,6 +39,7 @@ export function MenuRecipeCard({ recipe, kind, openingParBatches, context, id, a
       id: line.id, name: line.item.name, quantity: line.quantity * scale, unit: line.unit,
       note: line.note, category: line.item.category, groupName: line.groupName, sortOrder: line.sortOrder,
     })),
+    ...byproductLines(recipe.byproductUses).map((line) => ({ ...line, quantity: line.quantity * scale })),
   ];
   const yieldUnit = unitLabel(recipe.yieldUnit);
   return <RecipeDossier id={id} recipe={displayRecipe} scale={1}

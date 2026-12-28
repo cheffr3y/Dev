@@ -118,3 +118,18 @@ export function methodCues(step: string): MethodCue[] {
   const order: Record<MethodCueKind, number> = { technique: 0, time: 1, temperature: 2, endpoint: 3 };
   return selected.sort((a, b) => order[a.kind] - order[b.kind]);
 }
+
+/** A step split so its own times and temperatures can stand out. The words are never changed. */
+export function methodParts(step: string): { text: string; strong: boolean }[] {
+  const spans = [...step.matchAll(TEMPERATURE), ...step.matchAll(TIME)].map((match) => [match.index, match.index + match[0].length]).sort((a, b) => a[0] - b[0]);
+  const parts: { text: string; strong: boolean }[] = [];
+  let at = 0;
+  for (const [from, to] of spans) {
+    if (from < at) continue;
+    if (from > at) parts.push({ text: step.slice(at, from), strong: false });
+    parts.push({ text: step.slice(from, to), strong: true });
+    at = to;
+  }
+  if (at < step.length) parts.push({ text: step.slice(at), strong: false });
+  return parts;
+}
