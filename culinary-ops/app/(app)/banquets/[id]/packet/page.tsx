@@ -1,3 +1,4 @@
+import { packetAllergenCheck } from "@/lib/recipes/likely-missing-data";
 import { loadBanquetRevision } from "@/lib/banquets/banquet-baseline-data";
 import { AtelierHeader } from "@/components/AtelierHeader";
 import { BanquetSetupPacket } from "@/components/BanquetSetupSheet";
@@ -55,6 +56,8 @@ export default async function BanquetCookPacketPage({ params }: { params: Promis
 
   const byId = buildRecipeTree(recipeRows);
 
+  const { problems } = await packetAllergenCheck(banquet.menuItems.map((line) => ({ id: line.id, name: line.recipe.name, recipeId: line.recipeId })), byId);
+
   // Batch math per dish happens up front so shared sub-recipe demand can be
   // totalled across the whole packet before anything renders.
   const dishes = banquet.menuItems.flatMap((mi) => {
@@ -72,7 +75,7 @@ export default async function BanquetCookPacketPage({ params }: { params: Promis
   );
 
   return (
-    <PrintController allowRevisions className="recipe-print recipe-packet atelier-packet mx-auto max-w-[8.5in]" label="Print cook packet">
+    <PrintController allowRevisions className="recipe-print recipe-packet atelier-packet mx-auto max-w-[8.5in]" label="Print cook packet" problems={problems}>
       <div className="no-print mb-5 flex items-center justify-between gap-3">
         <Link href={`/banquets/${banquet.id}`} className="text-sm text-action hover:underline">
           ← Back to banquet

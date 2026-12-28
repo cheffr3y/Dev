@@ -15,7 +15,7 @@ try {
   await page.getByRole("button", { name: "Sign in", exact: true }).click(); await page.waitForURL(`${base}/`);
   await page.goto(`${base}/recipes?q=${encodeURIComponent(name)}`);
   const row = page.getByRole("row").filter({ hasText: name });
-  await row.getByText("Incomplete: no ingredients yet", { exact: true }).waitFor();
+  await row.getByText(/Incomplete$/).waitFor(); await row.getByText("No ingredients", { exact: false }).first().waitFor();
   const text = await row.innerText();
   assert.doesNotMatch(text, /\$0\.00/, "No zero cost for an empty recipe");
   assert.doesNotMatch(text, /Current prices/, "No green badge for an empty recipe");

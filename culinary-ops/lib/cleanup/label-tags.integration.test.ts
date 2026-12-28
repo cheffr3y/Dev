@@ -1,8 +1,9 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "../db/prisma";
-import { acceptSuggestions, changeAllergens, labelTags, LabelsChanged, markLabelsChecked, setDiets } from "./label-tags";
+import { acceptSuggestions, addSuggestedTag, changeAllergens, dismissSuggestion, SuggestionGone, labelTags, LabelsChanged, markLabelsChecked, setDiets } from "./label-tags";
 import { suggestLabel } from "./label-suggestions";
+import { hintSelect, untaggedHints } from "../recipes/allergen-suggestions";
 
 const url = new URL(process.env.DATABASE_URL ?? "postgresql://invalid");
 if (process.env.PREP_DISPOSABLE_DB !== "1" || url.hostname !== "127.0.0.1" || url.pathname !== "/prep_workflow_test") throw new Error("Disposable database required.");
@@ -51,4 +52,30 @@ test("suggestions, diets and allergens never touch the label check; only a perso
     assert.deepEqual(await prisma.item.findMany({ where: { id: { notIn: ids } }, select: { id: true, allergenReviewedAt: true }, orderBy: { id: "asc" } }), others);
     items = await read(); assert.equal(items.get(milk.id)!.allergens, "milk,soy", "marking changes no tags");
   } finally { await prisma.item.deleteMany({ where: { id: { in: ids } } }); }
+});
+
+test("one suggested tag at a time: added or dismissed by a person, on record, and never a label check", async () => {
+  const user = { id: "test-person", name: "Test manager" };
+  const egg = await prisma.item.create({ data: { id: "hint-egg", name: "Egg, Quail", unit: "each", unitCost: 1, category: "Produce", sku: "A1" } });
+  const bread = await prisma.item.create({ data: { id: "hint-bread", name: "Bread, Baguette", unit: "each", unitCost: 1, category: "Bakery" } });
+  const hints = async (id: string) => untaggedHints(await prisma.item.findUniqueOrThrow({ where: { id }, select: { ...hintSelect } })).map((hint) => hint.key).sort();
+  try {
+    assert.deepEqual(await hints(egg.id), ["eggs"]); assert.deepEqual(await hints(bread.id), ["wheat"]);
+    await addSuggestedTag(prisma, { itemId: egg.id, allergen: "eggs", user }); await addSuggestedTag(prisma, { itemId: egg.id, allergen: "eggs", user });
+    let row = await prisma.item.findUniqueOrThrow({ where: { id: egg.id } });
+    assert.equal(row.allergens, "eggs"); assert.equal(row.allergenReviewedAt, null, "a tag isn't a label check");
+    assert.deepEqual((await prisma.allergenTagChange.findMany({ where: { itemId: egg.id } })).map((change) => [change.allergen, change.before, change.after, change.userName]), [["eggs", null, "eggs", "Test manager"]], "recorded once");
+    await assert.rejects(addSuggestedTag(prisma, { itemId: egg.id, allergen: "soy", user }), SuggestionGone, "only what the app suggested");
+
+    // A dismissal covers one allergen on one ingredient, and only while the name, vendor and item number hold.
+    await prisma.item.update({ where: { id: egg.id }, data: { allergens: null } });
+    await dismissSuggestion(prisma, { itemId: egg.id, allergen: "eggs", reason: "Made-up reason", user });
+    assert.deepEqual(await hints(egg.id), []); assert.deepEqual(await hints(bread.id), ["wheat"]);
+    await assert.rejects(dismissSuggestion(prisma, { itemId: egg.id, allergen: "eggs", reason: "Again", user }), SuggestionGone);
+    row = await prisma.item.findUniqueOrThrow({ where: { id: egg.id } }); assert.equal(row.allergens, null); assert.equal(row.allergenReviewedAt, null);
+    for (const change of [{ name: "Egg, Quail, fresh" }, { sku: "B2" }]) {
+      await prisma.item.update({ where: { id: egg.id }, data: change }); assert.deepEqual(await hints(egg.id), ["eggs"], "a changed ingredient is asked about again");
+      await prisma.item.update({ where: { id: egg.id }, data: { name: egg.name, sku: egg.sku } }); assert.deepEqual(await hints(egg.id), []);
+    }
+  } finally { await prisma.item.deleteMany({ where: { id: { in: [egg.id, bread.id] } } }); }
 });

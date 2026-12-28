@@ -212,14 +212,14 @@ export function RecipeWorkspace({ recipe, canEdit, editing, saved, labelWarning,
         if (next !== null) { event.preventDefault(); setActiveTab(tabs[next][0]); document.getElementById(`recipe-tab-${tabs[next][0]}`)?.focus(); }
       }}>{label}</button>)}</div>
       <div hidden={activeTab !== "formula" && activeTab !== "dependencies"} className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold tracking-[-0.02em]">{scale === null ? "Enter a batch size" : `Ingredients for ${num(recipe.yieldQty * scale)} ${recipe.yieldUnit}`}{scale !== null && scale !== 1 && <span className="ml-3 text-sm font-normal tracking-normal text-muted">Standard batch is {num(recipe.yieldQty)} {recipe.yieldUnit}</span>}</h2>
+        <h2 className="text-lg font-semibold tracking-[-0.02em]">{scale === null ? "Enter a batch size" : `Ingredients for ${num(recipe.yieldQty * scale)}${/^\d/.test(recipe.yieldUnit) ? " ×" : ""} ${recipe.yieldUnit}`}{scale !== null && scale !== 1 && <span className="ml-3 text-sm font-normal tracking-normal text-muted">Standard batch is {num(recipe.yieldQty)} {recipe.yieldUnit}</span>}</h2>
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" className="recipe-scale-pills" aria-label="Batch size">{[0.5, 1, 2, 4].map(value => <button key={value} type="button" aria-label={`${value} times standard batch`} aria-pressed={scale === value} onClick={() => setMultiplier(String(value))}>{value === 0.5 ? "½" : value}×</button>)}</div>
           <label className="flex items-center gap-2 text-sm text-muted">Other
             <Input aria-label="Custom batch multiplier" className="recipe-custom-scale" type="number" min="0.000001" step="any" max={100000000 / recipe.yieldQty} value={multiplier} onChange={event => setMultiplier(event.target.value)} aria-invalid={scale === null} /></label>
         </div>
       </div>
-      {staleItems.length > 0 && activeTab === "formula" && <button type="button" onClick={reviewStale} className="mt-2 text-sm text-warn underline underline-offset-4" title={staleItems.map(item => item.name).join(", ")}>{staleItems.length === 1 ? "1 price is" : `${staleItems.length} prices are`} over 90 days old. Show {staleItems.length === 1 ? "it" : "them"}</button>}
+      {staleItems.length > 0 && <button type="button" onClick={reviewStale} className="mt-2 text-sm text-warn underline underline-offset-4" title={staleItems.map(item => item.name).join(", ")}>{staleItems.length === 1 ? "1 price is" : `${staleItems.length} prices are`} over 90 days old. Show {staleItems.length === 1 ? "it" : "them"}</button>}
       <div className="mt-4">{children}</div>
       </div>
       <aside aria-label="Cost and details" data-recipe-tab="formula" hidden={activeTab !== "formula"} className="two-pane-panel">

@@ -73,7 +73,7 @@ try {
   await page.goto(`${base}/recipes/${foundation.id}?edit=1`);
   assert.equal(await page.locator('select[name="category"]').inputValue(), "Stocks");
   await page.getByLabel("Prep (min)", { exact: true }).fill("5");
-  await save(page.locator(".recipe-editor-workspace"), "Save Changes");
+  await save(page.locator(".recipe-editor-workspace"), "Save changes");
   assert.equal((await prisma.recipe.findUniqueOrThrow({ where: { id: foundation.id } })).category, "Stocks");
   await page.goto(`${base}/recipes/${dish.id}/print`);
   await page.locator(".recipe-dossier").waitFor();
@@ -92,7 +92,7 @@ try {
   await page.getByRole("button", { name: "Expand all branches", exact: true }).click();
   assert.match(await page.getByRole("region", { name: "Recipe dependency and rollup explorer", exact: true }).innerText(), /Unpriced seed oil/);
   await page.getByRole("tab", { name: "Formula & Method", exact: true }).click();
-  await page.getByRole("link", { name: "Edit Recipe", exact: true }).click();
+  await page.getByRole("link", { name: "Edit recipe", exact: true }).click();
   const ingredientRow = page.getByRole("row").filter({ hasText: "Leeks" });
   await ingredientRow.getByText("Edit", { exact: true }).click();
   const ingredientForm = ingredientRow.locator("form").first();

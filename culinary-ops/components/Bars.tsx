@@ -29,7 +29,7 @@ export function FoodCostBar({ percent, target, missing = "Not costed" }: { perce
   const place = (value: number) => `${(Math.min(FULL_SCALE, Math.max(0, value)) / FULL_SCALE) * 100}%`;
   const over = percent > target;
   return (
-    <span className="flex items-center gap-2.5">
+    <span className="relative flex items-center gap-2.5">
       <span aria-hidden className="relative h-2 min-w-12 flex-1 rounded bg-control">
         <span className={cn("absolute left-0 top-0 h-2 rounded", over ? "bg-danger-data" : "bg-data")} style={{ width: place(percent) }} />
         <span className="absolute -top-[3px] h-3.5 w-0.5 bg-ink" style={{ left: place(target) }} />

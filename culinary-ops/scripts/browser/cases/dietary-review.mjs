@@ -52,7 +52,7 @@ try {
   // Override by hand needs a note; with one it saves and is labelled.
   await page.getByLabel("Set diet by hand").selectOption("vegetarian");
   await page.getByLabel("Why (required when set by hand)").fill("Finished with butter on the pass");
-  await page.getByRole("button", { name: "Save Changes", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await page.waitForFunction(() => document.body.innerText.includes("Set by hand: Finished with butter on the pass"));
   const dish = await db.recipe.findUniqueOrThrow({ where: { id: "planning-dish" } });
   assert.equal(dish.dietOverride, "vegetarian"); assert.equal(dish.dietOverrideNote, "Finished with butter on the pass");

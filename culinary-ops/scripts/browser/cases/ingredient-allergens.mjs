@@ -46,7 +46,8 @@ try {
   const creamRow = manager.getByRole("row").filter({ hasText: "Allergen test cream" });
   await creamRow.getByRole("list", { name: "Ingredient allergens" }).getByText("Milk", { exact: true }).waitFor();
   await manager.goto(`${base}/recipes`);
-  const soupPath = await manager.getByRole("link", { name: "Allergen test soup", exact: true }).getAttribute("href");
+  await manager.getByRole("button", { name: /^Allergen test soup/ }).click(); await manager.getByRole("heading", { name: "Allergen test soup", exact: true }).waitFor();
+  const soupPath = await manager.getByRole("link", { name: "Open recipe", exact: true }).getAttribute("href");
   await manager.goto(`${base}${soupPath}?edit=1`);
   const soupUrl = base + soupPath;
   const form = manager.locator("#recipeForm");
@@ -60,10 +61,10 @@ try {
   assert.equal(await fields.locator('input[value="wheat"]').isChecked(), true);
   assert.deepEqual(await form.evaluate(el => new FormData(el).getAll("allergen")), ["wheat", "gluten"]); // a Wheat tag always implies Gluten
   console.log("Nested ingredient tags are locked; only the manual selection submits.");
-  assert.equal(await manager.getByRole("button", { name: "Save Changes", exact: true }).isDisabled(), true); // nothing to save yet
+  assert.equal(await manager.getByRole("button", { name: "Save changes", exact: true }).isDisabled(), true); // nothing to save yet
   await fields.locator('[name="shelfLife"]').fill("2 days refrigerated");
   const saveRecipe = manager.waitForResponse(response => response.request().method() === "POST");
-  await manager.getByRole("button", { name: "Save Changes", exact: true }).click();
+  await manager.getByRole("button", { name: "Save changes", exact: true }).click();
   await saveRecipe;
   console.log("Recipe save completed.");
   await manager.reload();

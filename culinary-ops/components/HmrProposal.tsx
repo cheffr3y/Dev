@@ -24,7 +24,7 @@ export function HmrPricing({ plan }: { plan: ToGoPlan }) {
   </div>;
 }
 
-export function HmrAllergens({ plan }: { plan: ToGoPlan }) {
+export function HmrAllergens({ plan, unverified }: { plan: ToGoPlan; unverified?: Set<string> }) {
   const linked = new Map(plan.menuPlan.rows.map(row => [row.id, row]));
-  return <div className="space-y-3"><p className="text-sm text-zinc-600">From linked recipes and sub-recipes. Review the final menu and accompaniments before approving customer labels.</p><table className="atelier-table w-full text-left text-sm"><thead><tr><th>Proposed item</th><th>Recipe allergens</th></tr></thead><tbody>{plan.rows.map(row => <tr key={row.id}><td>{row.name}</td><td>{linked.has(row.id) ? linked.get(row.id)!.allergens.map(key => ALLERGENS.find(allergen => allergen.key === key)?.label ?? key).join(", ") || "None recorded — verify" : "Recipe not linked — not evaluated"}</td></tr>)}</tbody></table></div>;
+  return <div className="space-y-3"><p className="text-sm text-zinc-600">From linked recipes and sub-recipes. Review the final menu and accompaniments before approving customer labels.</p><table className="atelier-table w-full text-left text-sm"><thead><tr><th>Proposed item</th><th>Recipe allergens</th></tr></thead><tbody>{plan.rows.map(row => <tr key={row.id}><td>{row.name}</td><td>{unverified?.has(row.id) && <strong className="block">Allergens not verified</strong>}{linked.has(row.id) ? linked.get(row.id)!.allergens.map(key => ALLERGENS.find(allergen => allergen.key === key)?.label ?? key).join(", ") || !unverified?.has(row.id) && "None recorded — verify" : "Recipe not linked — not evaluated"}</td></tr>)}</tbody></table></div>;
 }

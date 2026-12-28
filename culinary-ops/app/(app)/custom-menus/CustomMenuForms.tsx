@@ -57,7 +57,7 @@ export function CustomMenuForm({ menu, venues, defaultVenueId }: { menu?: Custom
       <Field label="Service time (optional)"><Input name="serviceTime" maxLength={100} defaultValue={menu?.serviceTime ?? ""} placeholder={perGuest ? "5:30 pm buffet" : "5 pm to close"} /></Field>
       {/* Kept in the form while hidden, so switching style never clears them. */}
       <div hidden={!perGuest}><Field label="Guests"><Input name="guestCount" type="number" min="0" step="1" required defaultValue={menu?.guestCount ?? 0} /></Field></div>
-      <div hidden={!perGuest}><Field label={ticketed ? "Ticket price ($, optional)" : "Price per guest ($, optional)"}><Input name="pricePerGuest" type="number" min="0" step="0.01" defaultValue={menu?.pricePerGuest ?? ""} placeholder={ticketed ? "Leave blank to see what to charge" : "Leave blank for cost only"} /></Field></div>
+      <div hidden={!perGuest}><Field label={ticketed ? "Ticket price ($, optional)" : "Price per guest ($, optional)"}><Input key={menu?.pricePerGuest ?? "none"} name="pricePerGuest" type="number" min="0" step="0.01" defaultValue={menu?.pricePerGuest ?? ""} placeholder={ticketed ? "Leave blank to see what to charge" : "Leave blank for cost only"} /></Field></div>
       <Field label="Target food cost %"><Input name="targetFcp" type="number" min="0.1" max="100" step="0.1" required defaultValue={menu?.targetFcp ?? 30} /></Field>
       <Field label="Status"><Select aria-label="Status" name="status" defaultValue={menu?.status ?? "DRAFT"}>{CUSTOM_MENU_STATUSES.map((status) => <option key={status} value={status}>{status.charAt(0) + status.slice(1).toLowerCase()}</option>)}</Select></Field>
     </div>

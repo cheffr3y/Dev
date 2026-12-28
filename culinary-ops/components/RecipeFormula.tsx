@@ -35,7 +35,7 @@ export function RecipeFormula({ rows, total }: { rows: FormulaRow[]; total: numb
   if (!rows.length) return <p className="py-6 text-muted">No ingredients recorded.</p>;
   return <TableScroll aria-label="Recipe formula" id="recipe-ingredients" className="recipe-reading">
     <table className="w-full text-[15px]">
-      <thead className="text-left"><tr><th className="w-[19%] pr-3">Amount</th><th className="w-[41%] pr-3">Ingredient</th><th className="hidden w-[26%] pr-3 sm:table-cell">Share of cost</th><th className="text-right">Cost</th></tr></thead>
+      <thead className="text-left"><tr><th className="w-[19%] pl-2 pr-3">Amount</th><th className="w-[41%] pr-3">Ingredient</th><th className="hidden w-[26%] pr-3 sm:table-cell">Share of cost</th><th className="pr-2 text-right">Cost</th></tr></thead>
       <tbody className="divide-y divide-line">{rows.map((row) => {
         const on = row.id === current?.id;
         return <tr key={row.id} id={row.kind === "item" ? `formula-item-${row.refId}` : undefined} aria-selected={on}>
@@ -53,7 +53,7 @@ export function RecipeFormula({ rows, total }: { rows: FormulaRow[]; total: numb
 }
 
 /** The chosen line: what a different price would do, and what's on file for it. Nothing here saves. */
-export function PriceTester({ rows, total }: { rows: FormulaRow[]; total: number | null }) {
+export function PriceTester({ recipeId, rows, total }: { recipeId: string; rows: FormulaRow[]; total: number | null }) {
   const { row } = usePicked(rows);
   const [test, setTest] = useState({ id: "", percent: 0 });
   if (!row) return null;
@@ -66,7 +66,7 @@ export function PriceTester({ rows, total }: { rows: FormulaRow[]; total: number
           <Change label="Standard batch" from={money(total)} to={money(total + row.impact.batchPart * percent / 100)} />
           {row.impact.dishes.slice(0, 3).map((dish) => {
             const now = withPriceChange(dish, 0), next = withPriceChange(dish, percent);
-            return <div key={dish.id}><Change label={`${dish.name} plate`} from={unitMoney(now.cost)} to={unitMoney(next.cost)} /><Change label={`${dish.name} food cost`} from={pct(now.foodCost)} to={pct(next.foodCost)} /></div>;
+            return <div key={dish.id}><Change label={dish.id === recipeId ? "One plate" : `${dish.name} plate`} from={unitMoney(now.cost)} to={unitMoney(next.cost)} /><Change label={dish.id === recipeId ? "Food cost" : `${dish.name} food cost`} from={pct(now.foodCost)} to={pct(next.foodCost)} /></div>;
           })}
         </dl>
         <Button type="button" variant="secondary" className="mt-2" disabled={percent === 0} onClick={() => setTest({ id: row.id, percent: 0 })}>Reset</Button>
@@ -75,7 +75,7 @@ export function PriceTester({ rows, total }: { rows: FormulaRow[]; total: number
     </> : <p className="text-sm text-muted">{row.kind === "byproduct" ? `${row.name} is left over from another recipe, so it’s free here.` : total === null ? "Price every ingredient to test what a change would do." : "Pick an ingredient with a cost to test its price."}</p>}
     <section aria-label={`About ${row.name}`} className="border-t border-line-strong pt-4">
       <h2 className="text-lg font-semibold tracking-[-0.02em]"><InspectorLink kind={row.kind === "item" ? "item" : "recipe"} id={row.refId} className="underline decoration-line-strong underline-offset-4 hover:decoration-data">{row.name}</InspectorLink></h2>
-      {row.price && <p className="mt-1">{row.price}{row.priceNote && <span className={cn("ml-3", row.old ? "text-warn" : "text-muted")}>{row.priceNote}</span>}</p>}
+      {row.price && <p className="mt-1">{row.price}{row.priceNote && " "}{row.priceNote && <span className={cn("ml-3", row.old ? "text-warn" : "text-muted")}>{row.priceNote}</span>}</p>}
       {row.trend && <div className="flex"><PriceTrend trend={row.trend} /></div>}
       <p className="mt-1 text-muted">{row.allergens ? `Contains ${row.allergens.toLowerCase()}` : "No allergens tagged"}</p>
     </section>
@@ -83,5 +83,5 @@ export function PriceTester({ rows, total }: { rows: FormulaRow[]; total: number
 }
 
 function Change({ label, from, to }: { label: string; from: string; to: string }) {
-  return <div className="flex justify-between gap-4 border-t border-line py-2.5"><dt className="min-w-0 text-muted [overflow-wrap:anywhere]">{label}</dt><dd className="shrink-0 font-medium">{from} to {to}</dd></div>;
+  return <div className="flex justify-between gap-4 border-t border-line py-2.5"><dt className="min-w-0 text-muted [overflow-wrap:anywhere]">{label}</dt><dd className="shrink-0 font-medium">{from === to ? from : `${from} to ${to}`}</dd></div>;
 }

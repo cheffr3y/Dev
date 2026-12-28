@@ -9,6 +9,7 @@ import { allergenText, buildCustomMenuPlan, describeQuantity, formatMenuDate, IS
 import { dietLabel } from "@/lib/recipes/diet";
 import { loadCustomMenu } from "@/lib/menus/custom-menu-data";
 import { ALLERGENS, MAJOR_ALLERGENS } from "@/lib/recipes/allergens";
+import { NOT_VERIFIED, packetAllergenCheck } from "@/lib/recipes/likely-missing-data";
 import { allergenReviewText, money, num, pct } from "@/lib/recipes/costing";
 import { unitLabel } from "@/lib/recipes/units";
 import { NO_STATION } from "@/lib/print/chef-copy";
@@ -59,12 +60,15 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
   // Roadmap 3.3 (D6): the menu marks only what the data proves; an untagged dish prints no diet mark.
   const dietMark = (diet: ReturnType<typeof rowDiet>["diet"]) => diet === "vegan" || diet === "vegetarian" ? dietLabel(diet) : null;
   const dietUnknown = allergenRows.filter(({ diet }) => diet == null).map(({ row }) => row.title);
+  const { problems, unverified: needs } = await packetAllergenCheck(plan.rows.map((row) => ({ id: row.id, name: row.title, recipeId: row.recipeId, itemId: row.itemId })), tree);
+  // Recorded allergens still print; the dish also says they aren't the whole story.
+  const guestAllergens = (row: CustomMenuRow, keys: string[] | null) => !needs.has(row.id) ? allergenText(keys) : keys?.length ? `${allergenText(keys)}. ${NOT_VERIFIED}` : NOT_VERIFIED;
   const labelReview = allergenReviewText(plan.priceGaps);
   const purchased = plan.rows.filter((row) => row.kind === "item" && !row.issue && row.qty > 0);
   const otherAllergens = ALLERGENS.filter((a) => a.group !== "major");
 
   return (
-    <PrintController label="Print / Save as PDF">
+    <PrintController label="Print / Save as PDF" problems={problems}>
     <div className={`recipe-print recipe-packet mx-auto max-w-[8.5in] ${styles.packet}`}>
       <RecipePrintSettings />
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -84,7 +88,7 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
       </p>}
 
       {(() => {
-        const missing = allergenRows.filter(({ keys }) => !keys?.length).map(({ row }) => row.title);
+        const missing = allergenRows.filter(({ keys, row }) => !keys?.length && !needs.has(row.id)).map(({ row }) => row.title);
         return missing.length > 0 && <p className="no-print mb-4 border-l-2 border-watch-600 bg-watch-50 px-3 py-2 text-sm text-watch-950">
           No allergens recorded for {missing.join(", ")}. The menu will print &ldquo;Allergens not recorded — ask the kitchen&rdquo; for {missing.length === 1 ? "it" : "them"}. Tag the recipe or ingredient before sending to the client.
         </p>;
@@ -112,7 +116,7 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
             {section.rows.map((row) => <div key={row.id} className="mb-3">
               <p className="font-display text-xl text-ink">{row.title}</p>
               {row.menuDescription && <p className="text-sm italic text-zinc-700">{row.menuDescription}</p>}
-              {(() => { const keys = rowAllergenKeys(row, tree), mark = dietMark(rowDiet(row, tree).diet); return <p className="mt-0.5 text-[11px] uppercase tracking-wider text-zinc-500">{mark && <strong className="font-semibold text-sage">{mark} · </strong>}{allergenText(keys)}</p>; })()}
+              {(() => { const keys = rowAllergenKeys(row, tree), mark = dietMark(rowDiet(row, tree).diet); return <p className="mt-0.5 text-[11px] uppercase tracking-wider text-zinc-500">{mark && <strong className="font-semibold text-sage">{mark} · </strong>}{guestAllergens(row, keys)}</p>; })()}
             </div>)}
           </div>)}
         </div>
@@ -229,7 +233,7 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
             <tbody>{allergenRows.map(({ row, keys, diet }) => <tr key={row.id}>
               <th scope="row">{row.title}</th>
               {MAJOR_ALLERGENS.map((a) => <td key={a.key} className="text-center font-semibold">{keys?.includes(a.key) ? "●" : ""}</td>)}
-              <td className="text-xs">{keys == null ? "Not linked — verify" : otherAllergens.filter((a) => keys.includes(a.key)).map((a) => a.label).join(", ") || (keys.length ? "" : "None recorded — verify")}</td>
+              <td className="text-xs">{needs.has(row.id) && <strong className="block">{NOT_VERIFIED}</strong>}{keys == null ? "Not linked — verify" : otherAllergens.filter((a) => keys.includes(a.key)).map((a) => a.label).join(", ") || (keys.length || needs.has(row.id) ? "" : "None recorded — verify")}</td>
               <td className="text-xs">{diet ? dietLabel(diet) : "Not recorded"}</td>
             </tr>)}</tbody>
           </table>

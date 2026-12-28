@@ -65,8 +65,8 @@ try {
   await page.goto(`${base}/recipes?q=Clipboard&sort=name&keep=1`);
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => { window.urlStateMarker = "same-document"; });
-  assert.equal(await page.getByLabel("Filter recipes").inputValue(), "Clipboard");
-  await page.getByLabel("Filter recipes").fill("Nested");
+  assert.equal(await page.getByLabel("Search recipes").inputValue(), "Clipboard");
+  await page.getByLabel("Search recipes").fill("Nested");
   await page.waitForURL(url => url.searchParams.get("q") === "Nested");
   await page.getByLabel("Sort recipes").selectOption("cost");
   await page.waitForURL(url => url.searchParams.get("sort") === "cost");
@@ -74,7 +74,9 @@ try {
   await page.waitForURL(url => url.searchParams.get("sort") === "name");
   await page.waitForFunction(() => document.querySelector('select[aria-label="Sort recipes"]')?.value === "name");
   assert.equal(await page.getByLabel("Sort recipes").inputValue(), "name");
-  await page.getByRole("link", { name: "Clipboard Nested Dish", exact: true }).click();
+  await page.getByRole("button", { name: /^Clipboard Nested Dish/ }).click();
+  await page.getByRole("heading", { name: "Clipboard Nested Dish", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Quick look" }).or(page.getByRole("link", { name: "Quick look" })).click();
   const inspector = page.getByRole("dialog");
   await inspector.getByRole("heading", { name: "Clipboard Nested Dish", exact: true }).first().waitFor();
   assert.equal(new URL(page.url()).searchParams.get("keep"), "1");

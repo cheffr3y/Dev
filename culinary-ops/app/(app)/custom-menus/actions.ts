@@ -150,6 +150,18 @@ export async function setCustomMenuStyle(form: FormData) {
   refresh(id);
 }
 
+/** The ticket or per-guest price, from the price slider's Save button. */
+export async function saveMenuPrice(input: { id: string; price: number }): Promise<{ error: string }> {
+  await requireActiveUser("MANAGER");
+  const parsed = z.object({ id: z.string().min(1).max(100), price: z.number().positive().max(1_000_000) }).safeParse(input);
+  if (!parsed.success) return { error: "Enter a price above zero." };
+  const { id, price } = parsed.data;
+  const { count } = await prisma.customMenu.updateMany({ where: { id, style: { not: "A_LA_CARTE" } }, data: { pricePerGuest: price } });
+  if (!count) return { error: "This menu changed since the page loaded. Reload and try again." };
+  refresh(id);
+  return { error: "" };
+}
+
 // From the list, for an event that has already happened. The saved record decides: a menu that was
 // moved to a new date or changed by someone else stays as it is, and the list refreshes to show it.
 export async function markCustomMenuComplete(form: FormData) {

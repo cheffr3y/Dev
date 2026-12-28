@@ -35,7 +35,7 @@ try {
   await panel.getByRole("button",{name:"Apply reviewed measurements",exact:true}).click();await panel.getByRole("status").filter({hasText:"Measurements applied"}).waitFor();
   const reviewed=await db.item.findUniqueOrThrow({where:{id:celery.id}});assert.equal(reviewed.unit,"oz");assert.equal(reviewed.unitCost,.2);assert.equal(await db.ingredientMeasurementChange.count({where:{itemId:celery.id}}),1);
   await page.screenshot({path:`${output}/measurements.png`,fullPage:true});
-  await page.goto(`${base}/recipes/${recipe.id}`);await page.getByText("Purchased: 10 oz",{exact:true}).waitFor();
+  await page.goto(`${base}/recipes/${recipe.id}`);await page.getByText("Buy 10 oz",{exact:true}).waitFor();
   await page.goto(`${base}/recipes/${recipe.id}/print?costs=1`);const costs=page.getByRole("region",{name:"Recipe Costing",exact:true});assert.match(await costs.innerText(),/Purchased: 10 oz/);assert.match(await costs.innerText(),/\$2.00/);
   await page.goto(`${base}/menus/${menu.id}`);await page.getByRole("img",{name:/Food cost 40.0%/}).waitFor();
   const pdf=await PDFDocument.create(),font=await pdf.embedFont(StandardFonts.Courier),sheet=pdf.addPage([1000,800]);

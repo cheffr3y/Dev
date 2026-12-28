@@ -1,3 +1,4 @@
+import { packetAllergenCheck } from "@/lib/recipes/likely-missing-data";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
@@ -29,11 +30,12 @@ export default async function ToGoPacket({ params, searchParams }: {
   const printedAt = new Date();
   const show = (section: string) => mode === "all" || mode === section;
   const byId = new Map(recipes.map(recipe => [recipe.id, recipe]));
+  const { problems, unverified } = await packetAllergenCheck(plan.rows.map(row => ({ id: row.id, name: row.name, recipeId: row.recipe?.id })), byId);
   const rootIds = new Set(plan.rows.flatMap(row => row.recipe ? [row.recipe.id] : []));
   const bookIds = new Set([...rootIds, ...plan.menuPlan.dependencies.map(row => row.recipe.id)]);
   const book = recipes.filter(recipe => bookIds.has(recipe.id));
   const unlinked = plan.rows.filter(row => !row.recipe);
-  return <PrintController className="to-go-packet">
+  return <PrintController className="to-go-packet" problems={problems}>
     <div className="no-print mb-6 flex flex-wrap items-center gap-3"><Link href={`/to-go/${id}`} className="mr-auto text-sm text-gold hover:underline">← {rollup.name}</Link>{TO_GO_PACKETS.map(packet => <PrintOptionLink key={packet.value} href={printOptionHref(`/to-go/${id}/packet?mode=${packet.value}`, query.density)} className={`text-xs ${mode === packet.value ? "font-bold text-ink" : "text-gold underline"}`}>{packet.label}</PrintOptionLink>)}</div>
     <PrintSpecHeader venue={rollup.venue?.name ?? "Company-wide"} title={rollup.name} targetDate={rollup.orderCutoff ?? undefined} targetLabel={rollup.orderCutoff ? `Order cutoff ${rollup.orderCutoff}` : "Menu planning"} printedAt={printedAt} />
     <header className="mb-8 border-t-4 border-ink pt-4">
@@ -47,7 +49,7 @@ export default async function ToGoPacket({ params, searchParams }: {
     </header>
     {show("proposal") && <section id="proposal" className="mb-8"><h2 className="mb-4 font-display text-2xl">Menu proposal</h2><HmrProposal plan={plan} /></section>}
     {show("costing") && <section id="costing" className={mode === "all" ? "to-go-print-section mb-8" : "mb-8"}><h2 className="mb-4 font-display text-2xl">Recipe costs & proposed pricing</h2><HmrPricing plan={plan} /></section>}
-    {show("allergens") && <section id="allergens" className={mode === "all" ? "to-go-print-section mb-8" : "mb-8"}><h2 className="mb-4 font-display text-2xl">Allergen guide</h2><HmrAllergens plan={plan} /></section>}
+    {show("allergens") && <section id="allergens" className={mode === "all" ? "to-go-print-section mb-8" : "mb-8"}><h2 className="mb-4 font-display text-2xl">Allergen guide</h2><HmrAllergens plan={plan} unverified={unverified} /></section>}
     {show("order-guide") && <section id="order-guide" className={mode === "all" ? "to-go-print-section mb-8" : "mb-8"}><h2 className="mb-4 font-display text-2xl">Vendor checklist</h2><p className="mb-4 text-sm">Ingredient reference for linked recipes and sub-recipes. Check stock and enter vendor pack quantities manually.</p><MenuOrderGuide plan={plan.menuPlan} /></section>}
     {mode === "forecast" && <section id="forecast"><ToGoForecast plan={plan} /></section>}
     {mode === "packing" && <section id="packing"><ToGoPacking plan={plan} /></section>}

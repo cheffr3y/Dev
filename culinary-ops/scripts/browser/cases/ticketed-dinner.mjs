@@ -69,8 +69,8 @@ try {
   await page.goto(`${base}/custom-menus/${menuId}`);
   await page.screenshot({ path: "/tmp/ticketed-dinner-review/menu.png", fullPage: true });
 
-  await page.getByText("Edit dish", { exact: true }).nth(2).click(); // filet: 8 → 7 picks through the edit form
-  const edit = page.locator("form[id^='custom-line-']").nth(2);
+  await page.getByRole("button", { name: dishes[2][0], exact: true }).click(); // filet: 8 → 7 picks through the edit form
+  const edit = page.locator("form[id^='custom-line-']");
   await edit.locator("[name=expectedOrders]").fill("7"); await page.locator("h1").click(); // leaving the dish saves it
   await page.getByText("19 picks entered for 20 guests.", { exact: true }).waitFor();
 

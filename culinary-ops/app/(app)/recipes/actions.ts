@@ -449,6 +449,9 @@ export async function saveByproduct(_previous: ByproductReply, formData: FormDat
   const same = await prisma.recipeByproduct.findFirst({ where: { recipeId, name: { equals: name, mode: "insensitive" }, ...(id ? { id: { not: id } } : {}) } });
   if (same && (same.active || id)) return { error: `This recipe already has “${same.name}”.` };
   const target = id || same?.id;
+  // A recipe already using it must still be able to read the new unit.
+  const stuck = target ? (await prisma.recipeByproductUse.findMany({ where: { byproductId: target }, select: { unit: true, recipe: { select: { name: true } } } })).find((use) => convertQty(1, use.unit, rest.unit) == null) : null;
+  if (stuck) return { error: `${stuck.recipe.name} uses this in ${unitLabel(stuck.unit)}. Pick a unit that converts to it.` };
   if (target) await prisma.recipeByproduct.update({ where: { id: target, recipeId }, data: { name, ...rest, active: true } });
   else await prisma.recipeByproduct.create({ data: { recipeId, name, ...rest } });
   await logChange(recipeId, user, target ? "Updated by-product" : "Added by-product", `${name} (${rest.quantity} ${rest.unit} per batch)`);

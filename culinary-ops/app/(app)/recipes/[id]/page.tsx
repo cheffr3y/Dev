@@ -265,15 +265,15 @@ export default async function RecipeDetailPage({ params, searchParams }: { param
     <WorkspaceInspector>
     <RecipeWorkspace key={recipe.id} recipe={identity} canEdit={canEdit} editing={editing} saved={savedRecipeValue(recipe, methodSteps, ownAllergens, inheritedAllergens.keys())}
       labelWarning={labelReviewText({ unreviewed: gap?.unreviewed.size ?? 0, overdue: gap?.reviewStale.size ?? 0 })}
-      keeping={`${recipe.shelfLife || "Shelf life not recorded"}${recipe.holdLifeDays != null ? ` · ${recipe.holdLifeDays} day hold` : ""}`} totalCost={totalCost} ingredientsCost={ingredientsCost} subRecipesCost={subRecipesCost} complete={complete}
+      keeping={`${recipe.shelfLife || "Shelf life not recorded"}${recipe.holdLifeDays != null ? `, ${recipe.holdLifeDays} day hold` : ""}`} totalCost={totalCost} ingredientsCost={ingredientsCost} subRecipesCost={subRecipesCost} complete={complete}
       likelyMissing={missingAllergens(id, byId)} perPlate={perPlate} proteinWarning={protein && <ProteinNotice recipeId={id} word={protein} canEdit={canEdit} />}
       panel={<>
-        {!editing && <PriceTester rows={formula} total={complete ? totalCost : null} />}
-        {!editing && <UsedIn branches={dependencyData.consumers.branches} />}
+        {!editing && <PriceTester recipeId={id} rows={formula} total={complete ? totalCost : null} />}
         {!editing && recipe.byproducts.length > 0 && <section className="mt-8"><h2 className="text-lg font-semibold tracking-[-0.02em]">Save for other recipes</h2>
           <ul className="mt-1 divide-y divide-line-strong">{recipe.byproducts.map((row) => <li key={row.id} className="py-3"><span className="flex justify-between gap-4"><strong className="font-medium">{row.name}</strong><span><ScaledQuantity quantity={row.quantity} unit={row.unit} /></span></span>
             <span className="block text-sm text-muted">{[row.holdLifeDays != null ? `Keeps ${row.holdLifeDays} days` : null, row.storage].filter(Boolean).join(". ")}</span>
             <span className="block text-sm text-muted">{row.uses.length ? <>Used in {row.uses.map((use, i) => <span key={use.recipe.id}>{i > 0 && ", "}<Link href={`/recipes/${use.recipe.id}`} className="text-data underline underline-offset-4">{use.recipe.name}</Link></span>)}</> : "Not used in a recipe yet"}</span></li>)}</ul></section>}
+        {!editing && <UsedIn branches={dependencyData.consumers.branches} />}
         {details}
       </>}
       allergens={ownAllergens} inheritedAllergens={[...inheritedAllergens.keys()]} staleItems={staleItems} saveAction={updateRecipe}>

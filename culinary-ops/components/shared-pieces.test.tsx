@@ -50,5 +50,5 @@ test("notices, key figures and the side panel read in order", () => {
   assert.match(html(<Notice kind="danger" title="3 dishes are over target.">Check their prices.</Notice>), /bg-danger-bg.*text-danger">3 dishes are over target\.<\/strong> Check their prices\./);
   assert.match(html(<Notice kind="warn" title="Prices are missing." />), /bg-warn-bg.*text-warn/);
   assert.match(html(<KeyFigures figures={[{ label: "Food cost", value: "24.0%", note: "Target 30%" }]} />), /<dt[^>]*>Food cost<\/dt><dd[^>]*>24\.0%<\/dd><dd[^>]*>Target 30%/);
-  assert.match(html(<TwoPane panelLabel="Selected dish" panel={<p>Panel</p>}><p>List</p></TwoPane>), /List.*<aside aria-label="Selected dish" aria-live="polite" class="two-pane-panel"><p>Panel/);
+  assert.match(html(<TwoPane panelLabel="Selected dish" panel={<p>Panel</p>}><p>List</p></TwoPane>), /List.*<aside aria-label="Selected dish" aria-live="polite" class="two-pane-panel"><div class="two-pane-stay"><p>Panel/);
 });

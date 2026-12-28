@@ -13,6 +13,8 @@ import { labelReviewText, type LabelReviewGaps } from "@/lib/recipes/label-revie
 
 // Optional metadata supports immutable packets captured before this design.
 export type DossierRecipe = {
+  /** Looks like it's missing an allergen, so the card says so. Set by the packet that prints it. */
+  notVerified?: boolean;
   id: string;
   name: string;
   prodCode: string;
@@ -132,7 +134,8 @@ export function RecipeDossier({
                 <span key={allergen.key} className="recipe-allergen rounded-full border border-[#D5CFC4] bg-[#F4F1EA] px-1.5 py-0.5 text-[9px] leading-tight text-[#4B1F3B]">
                   {allergen.label}
                 </span>
-              )) : <span className="text-[10px] text-zinc-500">None recorded</span>}
+              )) : !recipe.notVerified && <span className="text-[10px] text-zinc-500">None recorded</span>}
+              {recipe.notVerified && <strong className="recipe-not-verified text-[10px] text-ink">Allergens not verified</strong>}
             </dd>
             {labelReviewText(labelReview) && <p className="recipe-label-review mt-1 text-[9px] font-semibold leading-snug text-[#8A3A2A]">{labelReviewText(labelReview)}</p>}
           </div>

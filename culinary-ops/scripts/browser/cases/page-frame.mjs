@@ -17,7 +17,7 @@ async function login(role, width = 1440) {
 const PAGES = ["/", "/production", "/smoking", "/schedule", "/recipes", "/specials", "/menus", "/to-go", "/custom-menus", "/banquets", "/events", "/proposals", "/festivals",
   "/invoices", "/items", "/cleanup", "/vendors", "/operating-calendar", "/venues", "/admin/users"];
 const WIDE = ["/schedule", "/operating-calendar", "/items"];
-const CREATE = [["/recipes", "+ New Recipe", "manager"], ["/menus", "+ New Menu Rollout", "manager"], ["/to-go", "+ New HMR Rollout", "manager"], ["/custom-menus", "+ New Custom Menu", "manager"],
+const CREATE = [["/recipes", "New recipe", "manager"], ["/menus", "+ New Menu Rollout", "manager"], ["/to-go", "+ New HMR Rollout", "manager"], ["/custom-menus", "+ New Custom Menu", "manager"],
   ["/banquets", "+ New Banquet", "manager"], ["/events", "+ New Event", "manager"], ["/festivals", "+ New Festival", "manager"], ["/proposals", "+ New Proposal", "manager"],
   ["/items", "+ Add Ingredient", "manager"], ["/vendors", "+ Add Vendor", "manager"], ["/invoices", "+ Add Invoices", "manager-only"], ["/smoking", "+ Start Smoker Run", "staff"]];
 try {
@@ -28,15 +28,16 @@ try {
       await admin.goto(`${base}${path}`);
       const frame = await admin.evaluate(() => {
         const main = document.querySelector("main"), left = element => Math.round(element.getBoundingClientRect().left);
-        const content = [...main.children].filter(child => child.tagName !== "NAV" && child.getBoundingClientRect().width > 0);
+        // A page with a side panel runs edge to edge; its list lines up with everything else.
+        const content = [...main.children].map(child => child.classList.contains("two-pane") ? child.querySelector(".two-pane-main > *") : child).filter(child => child.tagName !== "NAV" && child.getBoundingClientRect().width > 0);
         const tabs = document.querySelector(".section-tabs ul"), title = main.querySelector("h1, h2");
-        return { edges: [title, tabs, ...content].filter(Boolean).map(left), width: Math.round(main.getBoundingClientRect().width), overflow: document.documentElement.scrollWidth > innerWidth,
+        return { panel: Boolean(main.querySelector(":scope > .two-pane")), edges: [title, tabs, ...content].filter(Boolean).map(left), width: Math.round(main.getBoundingClientRect().width), overflow: document.documentElement.scrollWidth > innerWidth,
           scrolling: [...main.querySelectorAll(".overflow-x-auto")].filter(box => box.scrollWidth > box.clientWidth + 1).length };
       });
       // The schedule's own title sits inside its card, so only its tabs and content are compared.
       const edges = path === "/schedule" ? frame.edges.slice(1) : frame.edges;
       assert.equal(new Set(edges).size, 1, `${path} at ${width}: title, tabs and content share a left edge (${edges})`);
-      assert.ok(frame.width <= (WIDE.includes(path) ? 1600 : 1440), `${path} at ${width} is ${frame.width}px wide`);
+      assert.ok(frame.panel || frame.width <= (WIDE.includes(path) ? 1600 : 1440), `${path} at ${width} is ${frame.width}px wide`);
       assert.equal(frame.overflow, false, `${path} at ${width} scrolls sideways`);
       if (frame.scrolling) console.log(`note: ${frame.scrolling} table(s) scroll sideways on ${path} at ${width}`);
       await admin.screenshot({ path: `${out}/${width}${path.replaceAll("/", "_")}.png` });
