@@ -12,7 +12,7 @@ import { EVENT_STATUSES as STATUSES, statusLabel } from "@/lib/banquets/event-st
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 
 // Roadmap 4.4 (Jeff, 2026-11-29): an Event is a calendar entry (date, headcount, location, notes).
-// Its food lives in one linked Banquet or Custom Menu, where costing, packets and Production pick it up.
+// Its food lives in one linked banquet or custom menu, where costing, packets and Production pick it up.
 const dateLabel = (date: Date | null) => date ? date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "No date";
 
 export default async function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -49,12 +49,12 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   return (
     <div>
       <div className="mb-4">
-        <Link href="/events" className="text-sm text-action hover:underline">← Events</Link>
+        <Link href="/events" className="text-sm text-action hover:underline">Back to events</Link>
       </div>
       <PageHeader
         title={event.name}
         context={[event.venue.name, event.location, dateLabel(event.date), statusLabel(event.status)]}
-        action={linked ? <Link href={linked.href} className="inline-flex min-h-10 items-center rounded-md bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90">Open {linked.kind.toLowerCase()} →</Link> : undefined}
+        action={linked ? <Link href={linked.href} className="inline-flex min-h-10 items-center rounded-md bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90">Open {linked.kind.toLowerCase()}</Link> : undefined}
         more={linked ? [{ label: "Print packet", href: linked.packetHref }] : undefined}
       />
 
@@ -73,11 +73,11 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
           {linked ? <>
             <p><span className="font-medium">{linked.kind}:</span>{" "}
               <Link href={linked.href} className="text-action underline">{linked.name}</Link>{" "}
-              <span className="text-zinc-500">· {dateLabel(linked.date)} · {linked.dishes} {linked.dishes === 1 ? "dish" : "dishes"}</span></p>
-            <p className="flex flex-wrap gap-4"><Link href={linked.href} className="text-action underline">Open {linked.kind.toLowerCase()} → costing and dishes</Link><Link href={linked.packetHref} className="text-action underline">Print packet</Link></p>
+              <span className="text-zinc-500">{dateLabel(linked.date)}, {linked.dishes} {linked.dishes === 1 ? "dish" : "dishes"}</span></p>
+            <p className="flex flex-wrap gap-4"><Link href={linked.href} className="text-action underline">Open {linked.kind.toLowerCase()} for costing and dishes</Link><Link href={linked.packetHref} className="text-action underline">Print packet</Link></p>
             {event.guestCount > 0 && linked.guests > 0 && linked.guests !== event.guestCount && <p role="status" className="text-watch-800">This event says {event.guestCount} guests; the {linked.kind.toLowerCase()} says {linked.guests}. Update whichever is out of date.</p>}
             {moved && <p className="text-xs text-zinc-500">This event&apos;s menu was moved to this custom menu on Nov 29, 2026, with the same dishes and amounts.</p>}
-          </> : <p className="text-zinc-600">No menu linked. The food for an event lives in a Banquet or Custom Menu, which handles costing, packets and Production.</p>}
+          </> : <p className="text-zinc-600">No menu linked. The food for an event lives in a banquet or custom menu, which handles costing, packets and Production.</p>}
 
           {canEdit && <div className="flex flex-wrap items-end gap-3 border-t border-hairline pt-3">
             <form action={linkEventPlan} className="flex flex-wrap items-end gap-2">
@@ -85,15 +85,15 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
               <Field label="Linked menu">
                 <Select name="plan" aria-label="Linked menu" defaultValue={current}>
                   <option value="">None</option>
-                  {banquets.length > 0 && <optgroup label="Banquets">{banquets.map(b => <option key={b.id} value={`banquet:${b.id}`}>{b.name} · {dateLabel(b.date)}</option>)}</optgroup>}
-                  {customMenus.length > 0 && <optgroup label="Custom menus">{customMenus.map(m => <option key={m.id} value={`custom:${m.id}`}>{m.name} · {dateLabel(m.date)}</option>)}</optgroup>}
+                  {banquets.length > 0 && <optgroup label="Banquets">{banquets.map(b => <option key={b.id} value={`banquet:${b.id}`}>{b.name}, {dateLabel(b.date)}</option>)}</optgroup>}
+                  {customMenus.length > 0 && <optgroup label="Custom menus">{customMenus.map(m => <option key={m.id} value={`custom:${m.id}`}>{m.name}, {dateLabel(m.date)}</option>)}</optgroup>}
                 </Select>
               </Field>
               <Button type="submit" variant="secondary">Save link</Button>
             </form>
             {!linked && <form action={createEventCustomMenu}>
               <input type="hidden" name="eventId" value={event.id} />
-              <Button type="submit">Start a custom menu for this event →</Button>
+              <Button type="submit">Start a custom menu for this event</Button>
             </form>}
           </div>}
         </div>

@@ -1,19 +1,27 @@
 "use client";
 
-import { useTransition, type ComponentProps, type ReactNode } from "react";
+import { useState, useTransition, type ComponentProps, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MAX_PRINT_SCALE, PRINT_SCALE_OPTIONS, validPrintScale } from "@/lib/printing/print-options";
+import { AskDialog } from "./AskDialog";
 import { PrintButton } from "./PrintButton";
+import { Notice } from "./ui";
 
-export function PrintController({ children, className = "", allowScale = false, allowRevisions = false, scale = 1, label = "Print / save PDF" }: {
+/** A dish that looks like it's missing an allergen: "Crab toast", "a tag for shellfish". */
+export type PrintProblem = { id: string; name: string; needs: string };
+
+export function PrintController({ children, className = "", allowScale = false, allowRevisions = false, scale = 1, label = "Print / save PDF", problems = [] }: {
   children: ReactNode;
   className?: string;
   allowScale?: boolean;
   allowRevisions?: boolean;
   scale?: number;
   label?: string;
+  /** Listed before anything prints. Each of these dishes prints "Allergens not verified". */
+  problems?: PrintProblem[];
 }) {
+  const [asking, setAsking] = useState(false);
   const router = useRouter();
   const params = useSearchParams();
   const compact = params.get("density") === "compact";
@@ -57,9 +65,14 @@ export function PrintController({ children, className = "", allowScale = false, 
         if (event.target.checked) url.searchParams.delete("revisions"); else url.searchParams.set("revisions", "hide");
         window.history.replaceState(null, "", url);
       }} />Show Changes Since Baseline (print)</label>}
-      <PrintButton label={label} autoPrint={params.get("print") === "1"} disabled={pending} className="print-controller-submit" />
+      <PrintButton label={label} autoPrint={params.get("print") === "1"} disabled={pending} onPrint={problems.length ? () => setAsking(true) : undefined} className="print-controller-submit" />
       <p className="print-controller-hint" role="status">{pending ? "Updating print quantities…" : allowScale ? "Scale changes this print copy’s planned quantities. Squeeze reduces spacing; long documents may still need multiple pages." : "Squeeze reduces spacing; long documents may still need multiple pages."}</p>
     </div>
+    {problems.length > 0 && <Notice kind="danger" className="no-print mx-auto mb-4 max-w-[8.5in]" title={problems.length === 1 ? "One dish is likely missing an allergen." : `${problems.length} dishes are likely missing allergens.`}>
+      {problems.map((problem) => `${problem.name} needs ${problem.needs}.`).join(" ")} Fix the tags first. Until then {problems.length === 1 ? "it prints" : "they print"} “Allergens not verified.”
+    </Notice>}
+    {asking && <AskDialog onClose={() => setAsking(false)} question={{ title: "Allergens are likely missing", body: "These dishes will print “Allergens not verified.” Fix the tags and print again if a guest will rely on this.",
+      lines: problems.map((problem) => ({ id: problem.id, name: problem.name, text: `Needs ${problem.needs}` })), yes: "Print anyway", run: () => window.print() }} />}
     {children}
   </div>;
 }

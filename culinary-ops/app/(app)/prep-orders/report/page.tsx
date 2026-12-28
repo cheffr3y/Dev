@@ -86,7 +86,7 @@ export default async function AccountingPage({
             <summary className="mb-3 cursor-pointer text-lg font-semibold">
               {table.name}
               {table.name === "Pending Issues"
-                ? " · excluded from ready totals"
+                ? ", excluded from ready totals"
                 : ""}
             </summary>
             <table className="w-full text-left text-sm">
@@ -141,9 +141,9 @@ export default async function AccountingPage({
           .filter((r) => r.snapshot)
           .map((r) => (
             <p key={r.id} className="my-2 text-sm">
-              {r.stableId} · {r.fromDate.toISOString().slice(0, 10)} –{" "}
-              {r.toDate.toISOString().slice(0, 10)} ·{" "}
-              <a href={`/prep-orders/report/export?run=${r.stableId}`}>CSV</a> ·{" "}
+              {r.stableId}, {r.fromDate.toISOString().slice(0, 10)} –{" "}
+              {r.toDate.toISOString().slice(0, 10)},{" "}
+              <a href={`/prep-orders/report/export?run=${r.stableId}`}>CSV</a>,{" "}
               <a href={`/prep-orders/report/export-xlsx?run=${r.stableId}`}>
                 Excel
               </a>

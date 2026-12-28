@@ -185,7 +185,7 @@ export function missingForGate(plan: ProposalPlan, header: { date: Date | null; 
   need(plan.objectives.trim(), "rationale", "Explain why we're doing it (objectives).");
   need(plan.segments.some(s => s.start && s.title.trim()), "show", "Put times on the run of show.");
   need(numbers.gross > 0, "revenue", "Add revenue: units and price per line.");
-  need(menuLinked || !plan.useMenuFoodCost || plan.expenses.some(e => /food/i.test(e.label) && v(e.amount) > 0), "costs", "Link a Custom Menu for food cost, or add a food cost line.");
+  need(menuLinked || !plan.useMenuFoodCost || plan.expenses.some(e => /food/i.test(e.label) && v(e.amount) > 0), "costs", "Link a custom menu for food cost, or add a food cost line.");
   need(numbers.costRows.some(r => r.amount > 0), "costs", "Add the event costs.");
   need(plan.staff.some(s => v(s.hours) > 0), "staff", "Add staffing hours.");
   need(plan.kitchenPlan.trim(), "logistics", "Describe the kitchen plan.");

@@ -7,11 +7,11 @@ const close = (actual: number | null, expected: number) => assert.ok(actual != n
 
 function fixture() {
   const item = (id: string, unitCost: number, unit = "lb") => ({ id, name: id, category: "Meat", unitCost, unit, priceUpdatedAt: now });
-  const recipe = (id: string, overrides: Partial<CustomMenuRecipe>): CustomMenuRecipe => ({ id, name: id, yieldQty: 1, yieldUnit: "oz", items: [], components: [], ...overrides });
+  const recipe = (id: string, overrides: Partial<CustomMenuRecipe>): CustomMenuRecipe => ({ id, name: id, yieldQty: 1, yieldUnit: "oz", items: [], byproductUses: undefined, components: [], ...overrides });
   // Rub: 1 lb yield, $2/lb pepper → $2 per lb of rub.
   const rub = recipe("Rub", { yieldQty: 1, yieldUnit: "lb", items: [{ quantity: 1, unit: "lb", item: item("Pepper", 2) }] });
   // Brisket: 16 lb raw at $5/lb + 4 oz rub, yields 160 oz cooked → $80.50 per batch.
-  const brisket = recipe("Brisket", { yieldQty: 160, yieldUnit: "oz", items: [{ quantity: 16, unit: "lb", item: item("Beef", 5) }], components: [{ childId: rub.id, quantity: 4, unit: "oz" }] });
+  const brisket = recipe("Brisket", { yieldQty: 160, yieldUnit: "oz", items: [{ quantity: 16, unit: "lb", item: item("Beef", 5) }], byproductUses: undefined, components: [{ childId: rub.id, quantity: 4, unit: "oz" }] });
   // BBQ sauce: 1 gal yield, $8 per batch.
   const sauce = recipe("BBQ Sauce", { yieldQty: 1, yieldUnit: "gallon", items: [{ quantity: 1, unit: "each", item: item("Base", 8, "each") }] });
   return { recipes: [rub, brisket, sauce], rub, brisket, sauce };
@@ -131,7 +131,7 @@ test("every menu dish prints an allergen line; missing tags never read as allerg
 test("a dish missing an ingredient price counts as costed only as an estimate; no food-cost % until all are complete", () => {
   const f = fixture();
   const unpricedItem = { id: "Saffron", name: "Saffron", category: "Spice", unitCost: 0, unit: "oz", priceUpdatedAt: now };
-  const paella: CustomMenuRecipe = { id: "Paella", name: "Paella", yieldQty: 10, yieldUnit: "each", items: [{ quantity: 1, unit: "oz", item: unpricedItem }], components: [] };
+  const paella: CustomMenuRecipe = { id: "Paella", name: "Paella", yieldQty: 10, yieldUnit: "each", items: [{ quantity: 1, unit: "oz", item: unpricedItem }], byproductUses: undefined, components: [] };
   const plan = buildCustomMenuPlan({ guestCount: 10, pricePerGuest: 25, targetFcp: 30 }, [
     line("sauce", f.sauce.id, { totalQty: 1, totalUnit: "gallon" }),
     line("paella", paella.id, { portionQty: 1, portionUnit: "each" }),
@@ -279,7 +279,7 @@ test("ticketed: a dish that can't be costed holds back the ticket price; a share
 
 test("ticketed: an unpriced ingredient in an unpicked entree still marks the ticket an estimate and names the gap", () => {
   const f = fixture();
-  const lobster: CustomMenuRecipe = { id: "Lobster", name: "Lobster", yieldQty: 1, yieldUnit: "each", components: [], items: [{ quantity: 1, unit: "each", item: { id: "Tail", name: "Tail", category: "Fish", unitCost: 0, unit: "each", priceUpdatedAt: now } }] };
+  const lobster: CustomMenuRecipe = { id: "Lobster", name: "Lobster", yieldQty: 1, yieldUnit: "each", byproductUses: undefined, components: [], items: [{ quantity: 1, unit: "each", item: { id: "Tail", name: "Tail", category: "Fish", unitCost: 0, unit: "each", priceUpdatedAt: now } }] };
   const plan = buildCustomMenuPlan({ style: "TICKETED", guestCount: 0, pricePerGuest: 50, targetFcp: 30 }, [line("lobster", lobster.id, { role: "CHOICE", portionQty: 1, portionUnit: "each" })], [...f.recipes, lobster], now);
   assert.equal(plan.ticket!.complete, false);
   assert.deepEqual(plan.priceGaps.unpriced, ["Tail"]);
@@ -297,7 +297,7 @@ test("which menus need a guest count, by style", () => {
 
 test("price and label gaps cover every dish on the menu, even one with no orders yet", () => {
   const item = { id: "Tail", name: "Tail", category: "Fish", unitCost: 0, unit: "each", priceUpdatedAt: now, allergenReviewedAt: null, allergens: null };
-  const lobster: CustomMenuRecipe = { id: "Lobster", name: "Lobster", yieldQty: 1, yieldUnit: "each", components: [], items: [{ quantity: 1, unit: "each", item }] };
+  const lobster: CustomMenuRecipe = { id: "Lobster", name: "Lobster", yieldQty: 1, yieldUnit: "each", byproductUses: undefined, components: [], items: [{ quantity: 1, unit: "each", item }] };
   const plan = buildCustomMenuPlan({ style: "A_LA_CARTE", guestCount: 0, pricePerGuest: null, targetFcp: 30 }, [
     line("lobster", lobster.id, { portionQty: 1, portionUnit: "each" }),
     line("bun", null, { itemId: "Bun", item: { ...item, id: "Bun", name: "Bun" } }),

@@ -19,7 +19,7 @@ async function login(role, viewport = { width: 1440, height: 1000 }) {
   await page.getByLabel("Password").fill("local-smoke-only");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL(`${base}/`);
-  await page.getByRole("heading", { name: "Today", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Coming up this week", exact: true }).waitFor();
   return page;
 }
 async function open(page, query = "") {
@@ -35,37 +35,34 @@ async function open(page, query = "") {
 }
 try {
   const admin = await login("admin");
-  for (const name of ["Costing & price integrity", "This week’s event & banquet load", "Menu margin watchlist"]) await admin.getByRole("heading", { name, exact: true }).waitFor();
-  // Daily Prep is hidden since the commissary closed (2026-11-29): no prep card, closeout links or prep button on Today.
+  for (const name of ["Ingredient prices, units and vendors", "Coming up this week", "Dishes over their food cost target", "Costs to clean up"]) await admin.getByRole("heading", { name, exact: true }).waitFor();
+  // Daily prep is hidden since the commissary closed (2026-11-29): no prep card, closeout links or prep button on Today.
   assert.equal(await admin.getByRole("heading", { name: "Prep & closeout queue", exact: true }).count(), 0);
   assert.equal(await admin.locator("main").getByRole("link", { name: /daily prep|closeout/i }).count(), 0);
-  // Roadmap 4.9: a ranked "Needs you now" list and the next 72 hours.
-  const needs = admin.locator('[aria-label="Needs you now"]');
-  await needs.getByRole("heading", { name: "Needs you now", exact: true }).waitFor();
-  const firstTitle = await needs.locator("ol > li").first().innerText();
-  assert.match(firstTitle, /^Now\b/, "the most urgent item comes first");
-  await needs.getByRole("link", { name: /Pulse Today Event: no menu linked/ }).waitFor();
+  // The headline is the next confirmed plan; a banquet confirmed for today outranks anything only planned.
+  assert.match(await admin.locator("h1").innerText(), / is today$/);
+  await admin.getByRole("link", { name: "Open the event", exact: true }).waitFor();
+  // Everything else in the way this week, most urgent first.
+  const needs = admin.getByRole("region", { name: "Also this week" }), week = admin.getByRole("region", { name: "Coming up" });
+  await needs.getByRole("rowheader", { name: "Pulse Today Event: no menu linked", exact: true }).waitFor();
   assert.match(await needs.getByRole("link", { name: /Pulse Today Event: no menu linked/ }).getAttribute("href"), /^\/events\//);
-  await needs.getByRole("link", { name: /Pulse Shared Festival: no dishes yet/ }).waitFor();
-  const next72 = needs.locator('[aria-label="Next 72 hours"]');
-  await next72.getByText("Pulse Today Banquet", { exact: true }).waitFor();
-  for (const hidden of ["Pulse Last Day Banquet", "Pulse Excluded Past", "Pulse Excluded Cancelled"]) assert.equal(await next72.getByText(hidden, { exact: true }).count(), 0, `${hidden} is not in the next 72 hours`);
-  // The week's load card (names also appear in the work list and the next 72 hours).
-  const week = admin.locator('[aria-label="This week’s load"]');
+  await needs.getByRole("rowheader", { name: "Pulse Shared Festival: no dishes yet", exact: true }).waitFor();
+  const order = await needs.getByRole("rowheader").allInnerTexts();
+  assert.ok(order.findIndex((text) => /no dishes yet/.test(text)) < order.findIndex((text) => /label|to review/.test(text)) || !order.some((text) => /label|to review/.test(text)), "plans come before checking");
   for (const name of ["Pulse Today Banquet", "Pulse Last Day Banquet", "Pulse Shared Festival"]) await week.getByText(name, { exact: true }).waitFor();
   // Today shows every venue (Jeff, 2026-11-29): another venue's banquet is listed; past, cancelled and completed ones are not.
-  await next72.getByText("Pulse Excluded Venue", { exact: true }).waitFor();
+  await week.getByText("Pulse Excluded Venue", { exact: true }).waitFor();
   for (const hidden of ["Pulse Excluded Past", "Pulse Excluded Boundary", "Pulse Excluded Cancelled", "Pulse Excluded Completed"]) assert.equal(await admin.getByText(hidden, { exact: true }).count(), 0, `${hidden} stays off Today`);
   // All venues: the other venue's active menu counts too, so its copy of the dish is listed as well.
-  const watch = admin.locator("div").filter({ has: admin.getByRole("heading", { name: "Menu margin watchlist", exact: true }) });
+  const watch = admin.getByRole("region", { name: "Dishes over target" });
   await watch.getByText("Pulse Dinner Menu", { exact: true }).first().waitFor();
   await watch.getByText("pulse-other", { exact: true }).first().waitFor();
   await admin.getByText("50.0%", { exact: true }).first().waitFor();
-  await admin.getByText(/dish(es)? needs? price/).first().waitFor();
+  await admin.getByText(/dish(es)? needs? a price/).first().waitFor();
   await admin.screenshot({ path: `${output}/dashboard-desktop.png`, fullPage: true });
   // The Cleanup backlog is no longer explained on Today; it sits beside Cleanup.
   assert.equal(await admin.locator("main").getByText(/number beside Ordering/).count(), 0);
-  await admin.getByRole("link", { name: "Review ingredient integrity" }).click();
+  await admin.getByRole("link", { name: "Review ingredient details" }).click();
   await admin.waitForURL(/\/cleanup#integrity/);
   const integrity = admin.locator("#integrity");
   await integrity.getByRole("link", { name: "Pulse Missing Details", exact: true }).waitFor();
@@ -75,7 +72,7 @@ try {
   await admin.goto(base);
 
   await open(admin);
-  for (const hidden of ["Export Prep Accounting XLSX", "Open Daily Closeout", "Open Daily Prep"]) assert.equal(await admin.getByRole("option").filter({ hasText: hidden }).count(), 0);
+  for (const hidden of ["Export Prep Accounting XLSX", "Open Daily Closeout", "Open Daily prep"]) assert.equal(await admin.getByRole("option").filter({ hasText: hidden }).count(), 0);
   await admin.screenshot({ path: `${output}/action-center.png`, fullPage: true });
   const input = admin.getByRole("combobox", { name: "Search actions, recipes & ingredients", exact: true });
   await input.fill("new recipe");
@@ -124,7 +121,7 @@ try {
   for (const role of ["manager", "staff"]) {
     const page = await login(role);
     assert.equal(await page.getByRole("link", { name: "Open today’s closeout" }).count(), 0);
-    if (role === "staff") assert.equal(await page.locator('[aria-label="Needs you now"]').getByText(/invoice/i).count(), 0, "staff see no invoice items");
+    if (role === "staff") assert.equal(await page.locator("main").getByText(/invoice/i).count(), 0, "staff see no invoice items");
     await open(page);
     assert.equal(await page.getByRole("option").filter({ hasText: "Export Prep Accounting XLSX" }).count(), 0);
     assert.equal(await page.getByRole("option").filter({ hasText: "Open Daily Closeout" }).count(), 0);
@@ -132,7 +129,7 @@ try {
     assert.equal(await page.getByRole("option").filter({ hasText: "Merge Duplicate Items" }).count(), role === "manager" ? 1 : 0);
     await page.keyboard.press("Escape");
     if (role === "staff") {
-      await page.getByRole("link", { name: "Review ingredient integrity" }).click();
+      await page.getByRole("link", { name: "Review ingredient details" }).click();
       await page.waitForURL(/items\?flag=integrity/);
       await page.getByRole("link", { name: "Pulse Missing Details", exact: true }).waitFor();
       assert.equal(await page.getByText("Pulse Unused Missing", { exact: true }).count(), 0);
@@ -165,14 +162,14 @@ try {
 
   await admin.emulateMedia({ media: null });
   await admin.goto(base);
-  await needs.getByRole("link", { name: /Agree Blank Menu: expected orders not entered/ }).waitFor();
-  await needs.getByRole("link", { name: /Agree Ticket Menu: guests not entered/ }).waitFor();
+  await admin.locator("main").getByRole("rowheader", { name: /^(Agree Blank Menu: e|E)xpected orders not entered$/ }).waitFor();
+  await needs.getByRole("rowheader", { name: /Agree Ticket Menu: guests not entered/ }).waitFor();
   for (const name of [/Agree Orders Menu: /, /Agree Blank Menu: guests/, /Agree Linked Event: /]) assert.equal(await needs.getByRole("link", { name }).count(), 0, `${name} has nothing missing`);
-  await next72.getByText("Custom menu", { exact: false }).filter({ hasText: "65 expected orders" }).first().waitFor();
   // The card lists the first seven rows by date then name, so "Agree …" rows sort to the top of today.
   await week.getByRole("link", { name: /Agree Linked Event.*65 expected orders/ }).waitFor();
   assert.equal(await week.getByText("Agree Orders Menu", { exact: true }).count(), 0, "a linked menu isn't listed twice");
-  assert.equal(await week.getByText("Agree Draft Menu", { exact: true }).count(), 0, "drafts stay out of the weekly load");
+  assert.equal(await week.getByRole("listitem").filter({ hasText: "Agree Draft Menu" }).count(), 0, "drafts stay out of the weekly load");
+  await week.getByText(/^Still a draft in the next three days: .*Agree Draft Menu/).waitFor();
   await week.getByRole("link", { name: /Agree Blank Menu.*expected orders not entered/ }).waitFor();
   await admin.screenshot({ path: `${output}/today-agree.png`, fullPage: true });
   await needs.getByText(/Agree Butter \(2 records\)/).first().waitFor();

@@ -14,8 +14,10 @@ await mkdir(output, { recursive: true });
 
 async function openRecipe(name) {
   await page.goto(`${base}/recipes`);
-  // The catalog opens an inspector on click; this suite edits the full recipe.
-  const href = await page.getByRole("link", { name, exact: true }).getAttribute("href");
+  // Picking a recipe fills the panel; its "Open recipe" link goes to the full page.
+  await page.getByRole("region", { name: "Recipe costs" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  await page.getByRole("heading", { name, exact: true }).waitFor();
+  const href = await page.getByRole("link", { name: "Open recipe", exact: true }).getAttribute("href");
   assert.ok(href);
   await page.goto(`${new URL(href, base).href}?edit=1`);
   await page.getByRole("heading", { name, exact: true }).waitFor();
@@ -27,7 +29,7 @@ async function setYield(qty, unit) {
   await form.locator('[name="yieldQty"]').fill(String(qty));
   await form.locator('[name="yieldUnit"]').fill(unit);
   const response = page.waitForResponse((response) => response.request().method() === "POST");
-  await form.getByRole("button", { name: "Save Changes", exact: true }).click();
+  await form.getByRole("button", { name: "Save changes", exact: true }).click();
   await response;
   await page.reload();
 }
@@ -41,7 +43,7 @@ try {
 
   const soup = await openRecipe("Cleanup test soup");
   await setYield(5, "lb");
-  await page.getByText("Cost / lb", { exact: true }).waitFor();
+  await page.getByText("Cost per lb", { exact: true }).waitFor();
   await page.screenshot({ path: join(output, "recipe-detail-desktop.png"), caret: "initial" });
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -55,6 +57,7 @@ try {
   assert.equal(page.url(), soup);
   assert.ok(await item.evaluate(element => element === document.activeElement));
   await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.mouse.move(700, 1000); // off the top bar, whose menus open under the pointer
   await page.getByRole("link", { name: "Print Recipe Card", exact: true }).click();
   assert.equal(await page.getByRole("heading", { name: "Recipe Costing", exact: true }).count(), 0);
   assert.ok(!(await page.locator(".recipe-dossier").innerText()).includes("$"));
@@ -85,7 +88,7 @@ try {
   for (const [qty, unit, label, amount] of [[1000, "gram", "g", "$0.00025"], [4, "servings", "serving", "$0.0625"]]) {
     await page.goto(soup);
     await setYield(qty, unit);
-    await page.getByText(`Cost / ${label}`, { exact: true }).waitFor();
+    await page.getByText(`Cost per ${label}`, { exact: true }).waitFor();
     await page.getByRole("link", { name: "Print with Costing", exact: true }).click();
     await costs.getByText(`Cost / ${label}`, { exact: true }).waitFor();
     assert.ok((await costs.innerText()).includes(amount));
@@ -93,7 +96,7 @@ try {
   await page.goto(`${base}/recipes`);
   const row = page.getByRole("row").filter({ hasText: "Cleanup test soup" });
   // The recipe list rounds unit costs for scanning (detail prints keep $0.0625).
-  assert.match(await row.innerText(), /\$0\.063 \/ serving/);
+  assert.match(await row.innerText(), /\$0\.063 per serving/);
   console.log("Gram precision, serving labels, direct costing link, and catalog rate labels passed.");
 
   await openRecipe("Allergen test soup");
@@ -104,7 +107,7 @@ try {
   await inspector.getByRole("heading", { name: "Allergen test sauce", exact: true }).first().waitFor();
   await inspector.getByRole("button", { name: "Close inspector", exact: true }).click();
   await inspector.waitFor({ state: "detached" });
-  await quickAdd.getByRole("button", { name: "+ Sub-Recipe", exact: true }).click();
+  await quickAdd.getByRole("button", { name: "Sub-recipe", exact: true }).click();
   await quickAdd.getByRole("combobox", { name: "Search recipes…" }).fill("Allergen test sauce");
   await quickAdd.getByRole("option").filter({ hasText: "Allergen test sauce" }).click();
   const subQuantity = quickAdd.getByRole("spinbutton", { name: "Qty", exact: true });

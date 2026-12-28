@@ -1,3 +1,4 @@
+import { NOT_VERIFIED, packetAllergenCheck } from "@/lib/recipes/likely-missing-data";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrintController } from "@/components/PrintController";
@@ -50,6 +51,7 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
     ? await prisma.recipe.findMany({ select: packetRecipeSelect })
     : [];
   const byId = buildRecipeTree(recipes);
+  const { problems, unverified } = await packetAllergenCheck(items, byId);
   const { forecast, forecastById, plan, costByMenuItemId, completeByMenuItemId, costComplete, accounting, priceGaps, unlinkedCount } =
     buildFestivalProposal(festival, items, recipes);
   const { shoppingList } = plan;
@@ -72,11 +74,11 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
   ].filter(Boolean);
 
   return (
-    <PrintController label="Print packet / Save PDF">
+    <PrintController label="Print packet / Save PDF" problems={problems}>
     <div className={`recipe-print recipe-packet mx-auto max-w-[8.5in] ${styles.packet}`}>
       <RecipePrintSettings />
       <div className="no-print mb-4 flex items-center justify-between gap-3">
-        <Link href={`/festivals/${id}`} className="text-sm text-action hover:underline">← {festival.name}</Link>
+        <Link href={`/festivals/${id}`} className="text-sm text-action hover:underline">Back to {festival.name}</Link>
       </div>
       <FestivalTabs festivalId={id} />
 
@@ -159,8 +161,9 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
                     <th scope="row">{item.name}</th>
                     <td>{item.tent.name}</td>
                     <td>
+                      {unverified.has(item.id) && <strong className="block">{NOT_VERIFIED}</strong>}
                       {item.recipeId && byId.has(item.recipeId)
-                        ? allergenLabels(effectiveAllergens(item.recipeId, byId)) || "None recorded — verify"
+                        ? allergenLabels(effectiveAllergens(item.recipeId, byId)) || !unverified.has(item.id) && "None recorded — verify"
                         : "No recipe linked — verify"}
                     </td>
                   </tr>

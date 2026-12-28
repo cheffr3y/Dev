@@ -91,7 +91,7 @@ export default async function SchedulePrintPage({ params }: { params: Promise<{ 
     <PrintController className="print-full">
       <div className="no-print mb-4 flex items-center justify-between gap-3">
         <Link href={`/schedule/${isoDate(weekStart)}`} className="text-sm text-action hover:underline">
-          ← Back to editor
+          Back to editor
         </Link>
         <div className="flex items-center gap-3">
           <span className="text-xs text-zinc-500">Prints as US Letter landscape.</span>

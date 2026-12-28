@@ -22,9 +22,9 @@ try {
   ["INVOICE DATE 11/02/2026","SHIP TO: Clipboard Kitchen","W. MEQUON RD ORDER TAKER 555.00","QUANTITY ITEM DESCRIPTION PRICE EXTENDED PRICE",
     "1 CS 1 CS 100200 PAR BAKED ASSORTED TEST ROLL 48.25 CS 48.25","105/1.3OZ PK","1 CS 1 CS SPP101 WHITE PEPPER 49.89 CS 49.89","1/5 LB CS","FUEL SURCHARGE 7.00","TOTAL $105.14 USD"].forEach((text,index)=>sheet.drawText(text,{x:25,y:560-index*35,size:14,font}));
   const second=pdf.addPage([1000,600]);second.drawText("PAGE 2 OF 2",{x:25,y:560,size:14,font});
-  await page.goto(`${base}/invoices`);await page.getByRole("button",{name:"+ Add Invoices",exact:true}).click();await page.getByLabel("Invoice vendor",{exact:true}).selectOption(vendor.id);
+  await page.goto(`${base}/invoices`);await page.getByRole("button",{name:"Add invoices",exact:true}).click();await page.getByLabel("Invoice vendor",{exact:true}).selectOption(vendor.id);
   await page.getByLabel("Invoice PDF or photo",{exact:true}).setInputFiles({name:"spreadsheet-products.pdf",mimeType:"application/pdf",buffer:Buffer.from(await pdf.save())});
-  await page.getByRole("button",{name:"Scan & review →",exact:true}).click();await page.waitForURL(/\/invoices\?.*id=/);
+  await page.getByRole("button",{name:"Scan & review",exact:true}).click();await page.waitForURL(/\/invoices\?.*id=/);
   const id=new URL(page.url()).searchParams.get("id"),review=page.getByRole("region",{name:"Invoice purchase review",exact:true}),table=review.getByRole("table",{name:"Editable invoice lines"});
   const rows=table.locator("tbody tr"),rollRow=rows.filter({has:page.locator('input[value="100200"]')}),pepperRow=rows.filter({has:page.locator('input[value="SPP101"]')});
   // In-browser OCR is CPU-bound and much slower on shared CI machines.
@@ -86,7 +86,7 @@ try {
   await review.getByRole("button", { name: /Go to next line needing review/ }).click();
   assert.equal(await rollRow.evaluate(row => row === document.activeElement), true);
   await pack.fill("105/1.3 oz");
-  await page.getByRole("button", { name: /View invoice · p/ }).click();
+  await page.getByRole("button", { name: /View invoice, p/ }).click();
   await page.getByRole("region", { name: "Invoice source document", exact: true }).waitFor();
   await page.getByRole("button", { name: "Review lines", exact: true }).click();
   assert.equal(await pack.inputValue(), "105/1.3 oz");
@@ -115,7 +115,7 @@ try {
   await page.waitForFunction(()=>document.querySelector('[aria-label="Invoice supplier"]')?.disabled===true);
   assert.equal((await db.invoiceItemAlias.findFirstOrThrow({where:{vendorId:vendor.id,rawCode:"100200"}})).hitCount,2);
   // Existing purchases and new manual entries use the same grid and header.
-  await review.getByRole("button",{name:"+ Add Line",exact:true}).click();
+  await review.getByRole("button",{name:"Add line",exact:true}).click();
   const manual=rows.last();
   await manual.getByLabel("OCR description",{exact:true}).fill("Extra rolls");
   const picker=manual.getByRole("combobox");await picker.fill(roll.name);await page.locator(`[data-option-id="${roll.id}"]`).click();

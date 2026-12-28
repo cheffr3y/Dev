@@ -9,7 +9,7 @@ export function ValueBars({ rows, label, format }: {
   const largest = Math.max(0, ...rows.map((row) => row.value));
   return (
     <ul aria-label={label}>
-      {rows.map((row) => <li key={row.id} className="grid min-h-[38px] grid-cols-[minmax(6rem,9.5rem)_minmax(0,1fr)_auto] items-center gap-3">
+      {rows.map((row) => <li key={row.id} className="grid min-h-[38px] py-1.5 grid-cols-[minmax(6rem,9.5rem)_minmax(0,1fr)_auto] items-center gap-3">
         <span className="break-words">{row.name}</span>
         <span aria-hidden className="h-3.5 min-w-0.5 rounded-r bg-data" style={{ width: `${largest > 0 ? (Math.max(0, row.value) / largest) * 100 : 0}%` }} />
         <span className="min-w-[52px] text-right font-medium">{format(row.value)}</span>
@@ -29,7 +29,7 @@ export function FoodCostBar({ percent, target, missing = "Not costed" }: { perce
   const place = (value: number) => `${(Math.min(FULL_SCALE, Math.max(0, value)) / FULL_SCALE) * 100}%`;
   const over = percent > target;
   return (
-    <span className="flex items-center gap-2.5">
+    <span className="relative flex items-center gap-2.5">
       <span aria-hidden className="relative h-2 min-w-12 flex-1 rounded bg-control">
         <span className={cn("absolute left-0 top-0 h-2 rounded", over ? "bg-danger-data" : "bg-data")} style={{ width: place(percent) }} />
         <span className="absolute -top-[3px] h-3.5 w-0.5 bg-ink" style={{ left: place(target) }} />

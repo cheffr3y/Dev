@@ -227,6 +227,8 @@ model Item {
   customMenuItems CustomMenuItem[]
   purchaseCountLines PurchaseCountLine[]
   importMatches   RecipeImportMatch[]
+  allergenDismissals AllergenDismissal[]
+  allergenTagChanges AllergenTagChange[]
 
   @@index([category])
   @@index([vendorId])
@@ -285,6 +287,12 @@ model Recipe {
   // Sub-recipes: a recipe can be built from other recipes (components).
   components RecipeComponent[] @relation("ParentRecipe")
   usedIn     RecipeComponent[] @relation("ChildRecipe")
+  // By-products this recipe leaves behind (whey from ricotta), and the ones it uses.
+  byproducts    RecipeByproduct[]
+  byproductUses RecipeByproductUse[]
+  checkDismissals RecipeCheckDismissal[]
+  timeSteps       RecipeTimeStep[]
+  prepDone        EventPrepDone[]
   promotedFromSpecials SpecialCosting[]
 
   // Automatically-recorded edit history.
@@ -321,6 +329,117 @@ model RecipeComponent {
 
   @@unique([parentId, childId])
   @@index([childId])
+}
+
+// Something a recipe leaves behind that other recipes use, such as whey from ricotta.
+// It costs nothing: the recipe that makes it keeps the full batch cost. It carries that
+// recipe's allergens and diet into every recipe that uses it.
+model RecipeByproduct {
+  id           String   @id @default(cuid())
+  recipeId     String
+  recipe       Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  name         String
+  quantity     Float // how much one standard batch of the recipe leaves
+  unit         String
+  holdLifeDays Int?
+  storage      String?
+  active       Boolean  @default(true) // false = retired: no new uses, existing ones keep working
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  uses         RecipeByproductUse[]
+
+  @@unique([recipeId, name])
+}
+
+model RecipeByproductUse {
+  id          String          @id @default(cuid())
+  recipeId    String
+  recipe      Recipe          @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  byproductId String
+  byproduct   RecipeByproduct @relation(fields: [byproductId], references: [id], onDelete: Restrict)
+  quantity    Float
+  unit        String
+  note        String?
+
+  @@unique([recipeId, byproductId])
+  @@index([byproductId])
+}
+
+// A manager's decision that one suggested allergen doesn't apply to one ingredient. It holds only
+// while the ingredient's name, vendor and item number are the ones saved here, and it never marks
+// the label as checked.
+model AllergenDismissal {
+  id        String   @id @default(cuid())
+  itemId    String
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  allergen  String // canonical key
+  reason    String
+  itemName  String
+  vendorId  String?
+  sku       String?
+  userId    String
+  userName  String?
+  createdAt DateTime @default(now())
+
+  @@index([itemId])
+}
+
+// Who added a suggested allergen tag to an ingredient, and when.
+model AllergenTagChange {
+  id        String   @id @default(cuid())
+  itemId    String
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  allergen  String
+  before    String?
+  after     String
+  userId    String
+  userName  String?
+  createdAt DateTime @default(now())
+
+  @@index([itemId])
+}
+
+// "No brisket found" waved off by a person, with the reason. Holds while the recipe keeps its name.
+model RecipeCheckDismissal {
+  id         String   @id @default(cuid())
+  recipeId   String
+  recipe     Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  check      String // "main-protein"
+  recipeName String
+  reason     String
+  userId     String
+  userName   String?
+  createdAt  DateTime @default(now())
+
+  @@index([recipeId])
+}
+
+// How long a recipe takes, step by step, confirmed by a person. HANDS_ON is work; WAITING is
+// thawing, brining, resting or freezing.
+model RecipeTimeStep {
+  id        String @id @default(cuid())
+  recipeId  String
+  recipe    Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  sortOrder Int    @default(0)
+  label     String
+  kind      String // HANDS_ON | WAITING
+  minutes   Int
+
+  @@index([recipeId, sortOrder])
+}
+
+// Prep finished for one recipe at one event. eventKey is the production source, e.g. "custom-menu:<id>".
+model EventPrepDone {
+  id       String   @id @default(cuid())
+  eventKey String
+  recipeId String
+  recipe   Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  doneAt   DateTime @default(now())
+  userId   String
+  userName String?
+
+  @@unique([eventKey, recipeId])
+  @@index([recipeId])
 }
 
 // Auto-generated changelog entry for a recipe edit.
@@ -401,6 +520,7 @@ model CustomMenu {
   subtitle      String?
   date          DateTime? // business date, stored as UTC midnight; optional for undated ideas
   serviceTime   String? // free text, e.g. "5:30 pm buffet"
+  serviceClock  String? // "HH:MM", 24-hour; what prep start times count back from
   venueId       String?
   venue         Venue?           @relation(fields: [venueId], references: [id], onDelete: SetNull)
   // A_LA_CARTE: each dish is priced and costed per plate; PER_GUEST: banquet,
@@ -590,6 +710,7 @@ model Banquet {
   venue      Venue       @relation(fields: [venueId], references: [id], onDelete: Cascade)
   date       DateTime
   timeLabel  String? // free-text service window as printed, e.g. "5:00 pm – 1:00 am"
+  serviceClock String? // "17:00": when food goes out, set by a person. Prep counts back from it.
   guestCount Int         @default(0)
   status     EventStatus @default(PLANNED)
   location   String? // venue / building, e.g. "Foxtown Station"
@@ -924,6 +1045,7 @@ model Festival {
   id                 String             @id @default(cuid())
   name               String
   date               DateTime
+  serviceClock       String? // "17:00": when food goes out, set by a person. Prep counts back from it.
   // Optional hint at a venue whose on-site inventory the chef can reference;
   // festivals are off-site so counts live in FestivalOnHand, not InventoryItem.
   venueId            String?

@@ -7,9 +7,9 @@ const now = new Date("2026-11-01T04:30:00Z"); // Still October 31 in Chicago.
 function fixture() {
   const item = { id: "butter", unitCost: 8, unit: "lb", priceUpdatedAt: now };
   const base = { id: "base", name: "Base", yieldQty: 2, yieldUnit: "qt", menuPrice: null as number | null,
-    items: [{ quantity: 16, unit: "oz", item }], components: [] as Array<{ childId: string; quantity: number; unit: string }> };
+    items: [{ quantity: 16, unit: "oz", item }], byproductUses: undefined, components: [] as Array<{ childId: string; quantity: number; unit: string }> };
   const dish = { ...base, id: "dish", name: "Dish", yieldQty: 4, yieldUnit: "each", menuPrice: 4,
-    items: [], components: [{ childId: "base", quantity: 2, unit: "qt" }] };
+    items: [], byproductUses: undefined, components: [{ childId: "base", quantity: 2, unit: "qt" }] };
   const menu = { id: "menu", name: "Dinner", targetFcp: 28,
     items: [{ id: "line", recipeId: "dish", menuTitle: "Dinner dish", menuPrice: null as number | null }] };
   return { item, base, dish, menu, recipes: [base, dish] };

@@ -138,7 +138,7 @@ export default async function CookPacketPage({
           href="/prep-orders"
           className="text-sm text-action hover:underline"
         >
-          ← Back to Prep Orders
+          Back to Prep Orders
         </Link>
         <div className="flex items-center gap-2">
           <Link
@@ -324,7 +324,7 @@ function PacketEntry({ lines, madeOn, forDate, byId, sharedRefs, references, wei
     ? fmtDate(new Date(forDate.getTime() + recipe.holdLifeDays * 86400000)) : "—";
   const node: RecipeTreeNode = captured
     ? { ...captured, version, holdLifeDays: captured.holdLifeDays ?? recipe.holdLifeDays }
-    : { ...recipe, version, instructions: null, criticalNotes: null, allergens: null, items: [], components: [] };
+    : { ...recipe, version, instructions: null, criticalNotes: null, allergens: null, items: [], components: [], byproductUses: undefined };
   return <RecipeBuildCard node={node} byId={byId} totalBatches={scale}
     projectCode={<ProductionJobQr href={jobScanHref({ kind: "PREP", lineId: lines[0].id, scale: printMultiplier })} />}
     compact={false} depth={0} stack={new Set()} sharedRefs={sharedRefs}

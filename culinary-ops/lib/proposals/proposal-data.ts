@@ -14,7 +14,7 @@ export async function loadProposal(id: string) {
   return { proposal, plan: readPlan(proposal.plan), menuFood: await menuFoodFor(proposal.customMenuId) };
 }
 
-// Food cost per guest, dishes and margins from the linked Custom Menu: the same costing the menu's own page shows.
+// Food cost per guest, dishes and margins from the linked custom menu: the same costing the menu's own page shows.
 export async function menuFoodFor(customMenuId: string | null): Promise<(MenuFood & { id: string; guestCount: number }) | null> {
   if (!customMenuId) return null;
   const { menu, recipes } = await loadCustomMenu(customMenuId);

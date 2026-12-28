@@ -73,7 +73,7 @@ try {
   await page.goto(`${base}/recipes/${foundation.id}?edit=1`);
   assert.equal(await page.locator('select[name="category"]').inputValue(), "Stocks");
   await page.getByLabel("Prep (min)", { exact: true }).fill("5");
-  await save(page.locator(".recipe-editor-workspace"), "Save Changes");
+  await save(page.locator(".recipe-editor-workspace"), "Save changes");
   assert.equal((await prisma.recipe.findUniqueOrThrow({ where: { id: foundation.id } })).category, "Stocks");
   await page.goto(`${base}/recipes/${dish.id}/print`);
   await page.locator(".recipe-dossier").waitFor();
@@ -88,11 +88,11 @@ try {
   await pdf("recipe-4x");
 
   await page.goto(`${base}/recipes/${dish.id}`);
-  await page.getByRole("tab", { name: "Cost Rollup & Dependencies", exact: true }).click();
+  await page.getByRole("tab", { name: "Cost rollup & dependencies", exact: true }).click();
   await page.getByRole("button", { name: "Expand all branches", exact: true }).click();
   assert.match(await page.getByRole("region", { name: "Recipe dependency and rollup explorer", exact: true }).innerText(), /Unpriced seed oil/);
-  await page.getByRole("tab", { name: "Formula & Method", exact: true }).click();
-  await page.getByRole("link", { name: "Edit Recipe", exact: true }).click();
+  await page.getByRole("tab", { name: "Formula & method", exact: true }).click();
+  await page.getByRole("link", { name: "Edit recipe", exact: true }).click();
   const ingredientRow = page.getByRole("row").filter({ hasText: "Leeks" });
   await ingredientRow.getByText("Edit", { exact: true }).click();
   const ingredientForm = ingredientRow.locator("form").first();
@@ -105,12 +105,12 @@ try {
   assert.match(await page.locator(".recipe-workspace").innerText(), /Ungrouped/i);
 
   await page.goto(`${base}/menus`);
-  await page.getByText("+ New Menu Rollout", { exact: true }).click();
+  await page.getByRole("button", { name: "New menu rollout", exact: true }).click();
   const headerForm = page.locator("form");
   await headerForm.getByLabel("Name", { exact: true }).fill(`Atelier Autumn Launch ${stamp}`);
   await headerForm.getByLabel("Subtitle").fill("Two dishes · Autumn service");
   await headerForm.getByLabel("Venue", { exact: true }).selectOption(venue.id);
-  await save(headerForm, "Create menu rollout →");
+  await save(headerForm, "Create menu rollout");
   await page.waitForURL(/\/menus\/[^/]+$/);
   const rolloutId = page.url().split("/").at(-1);
   for (const recipe of [dish, second]) {

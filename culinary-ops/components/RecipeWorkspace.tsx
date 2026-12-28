@@ -3,19 +3,20 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
-import { AllergenBadges } from "./AllergenBadges";
-import { Button, Input } from "./ui";
+import { AllergenSuggestions } from "./AllergenSuggestions";
+import { Button, Input, LinkButton } from "./ui";
+import type { LikelyMissing } from "@/lib/recipes/allergen-suggestions";
 import { costPerYieldUnit, costUnitLabel, foodCostPct, money, num, pct, preciseNum, unitMoney } from "@/lib/recipes/costing";
-import { parseAllergens } from "@/lib/recipes/allergens";
+import { allergenLabels, parseAllergens } from "@/lib/recipes/allergens";
 import { recipeFormValue } from "@/lib/recipes/recipe-form";
 import { displayMeasure } from "@/lib/recipes/units";
 import { useLeaveGuard } from "./useLeaveGuard";
 
 const tabs = [
-  ["formula", "Formula & Method"],
-  ["dependencies", "Cost Rollup & Dependencies"],
-  ["compliance", "HACCP & Compliance"],
-  ["history", "History / Changelog"],
+  ["formula", "Formula & method"],
+  ["dependencies", "Cost rollup & dependencies"],
+  ["compliance", "HACCP & compliance"],
+  ["history", "History / changelog"],
 ] as const;
 type RecipeTab = typeof tabs[number][0];
 type WorkspaceState = {
@@ -23,6 +24,9 @@ type WorkspaceState = {
   setActiveTab: (tab: RecipeTab) => void;
   scale: number | null;
   allergens: string[];
+  /** The formula row the panel is about. */
+  picked: string | null;
+  pick: (id: string) => void;
   /** Compare the form with the saved recipe again. */
   checkForm: () => void;
 };
@@ -42,6 +46,13 @@ type Props = {
   /** The saved recipe as an untouched form would send it. */
   saved: string;
   labelWarning: string | null;
+  /** Allergens an ingredient's name suggests that nobody has tagged. */
+  likelyMissing: LikelyMissing[];
+  /** "No brisket found. Check the recipe.", when it applies. */
+  proteinWarning: ReactNode;
+  /** "Per plate, 0.75 oz": what one plate of the first dish that uses this costs. */
+  perPlate: { label: string; cost: number; note: string } | null;
+  panel: ReactNode;
   keeping: string;
   totalCost: number;
   ingredientsCost: number;
@@ -61,9 +72,10 @@ function unfinishedRow(root: HTMLElement | null) {
       && !field.disabled && field.type !== "hidden" && field.getAttribute("role") !== "combobox" && field.value !== field.defaultValue)));
 }
 
-export function RecipeWorkspace({ recipe, canEdit, editing, saved, labelWarning, keeping, totalCost, ingredientsCost, subRecipesCost, complete, allergens: initialAllergens, inheritedAllergens, staleItems, saveAction, children }: Props) {
+export function RecipeWorkspace({ recipe, canEdit, editing, saved, labelWarning, likelyMissing, proteinWarning, perPlate, panel, keeping, totalCost, ingredientsCost, subRecipesCost, complete, allergens: initialAllergens, inheritedAllergens, staleItems, saveAction, children }: Props) {
   const [activeTab, setActiveTab] = useState<RecipeTab>("formula");
   const [multiplier, setMultiplier] = useState("1");
+  const [picked, pick] = useState<string | null>(null);
   // Typed values that the summary shows live. Null follows the saved recipe.
   const [typed, setTyped] = useState<{ menuPrice?: string; yieldQty?: string; yieldUnit?: string; allergens?: string[] }>({});
   const allergens = parseAllergens([...(typed.allergens ?? initialAllergens), ...inheritedAllergens].join(","));
@@ -121,7 +133,7 @@ export function RecipeWorkspace({ recipe, canEdit, editing, saved, labelWarning,
   }
   const status = saving ? "Saving…"
     : outcome === "failed" ? "Could not save. Your edits are kept; check the fields and retry."
-    : dirty ? (outcome === "partly" ? "Earlier changes saved · New edits unsaved" : "Unsaved changes")
+    : dirty ? (outcome === "partly" ? "Earlier changes saved. New edits unsaved" : "Unsaved changes")
     : outcome ? "Changes saved" : "";
 
   function reviewStale() {
@@ -135,12 +147,12 @@ export function RecipeWorkspace({ recipe, canEdit, editing, saved, labelWarning,
       target.scrollIntoView({ block: "center", behavior: "smooth" });
       target.tabIndex = -1;
       target.focus({ preventScroll: true });
-      target.animate([{ backgroundColor: "#78551f" }, { backgroundColor: "transparent" }], { duration: 2200 });
+      target.animate([{ backgroundColor: "var(--color-warn-bg)" }, { backgroundColor: "transparent" }], { duration: 2200 });
     }
   }
 
-  return <WorkspaceContext.Provider value={{ activeTab, setActiveTab, scale, allergens, checkForm }}>
-    <div ref={root} className={`recipe-editor-workspace ${editing ? "recipe-editing" : ""}`} onInput={event => changed(event.target)} onChange={event => {
+  return <WorkspaceContext.Provider value={{ activeTab, setActiveTab, scale, allergens, picked, pick, checkForm }}>
+    <div ref={root} data-tab={activeTab} className={`recipe-editor-workspace ${editing ? "recipe-editing" : ""}`} onInput={event => changed(event.target)} onChange={event => {
       const target = event.target;
       if (target instanceof HTMLInputElement && target.name === "allergen") {
         const picked = Array.from(root.current?.querySelectorAll<HTMLInputElement>('input[name="allergen"]:checked:not(:disabled)') ?? []).map(input => input.value);
@@ -165,68 +177,77 @@ export function RecipeWorkspace({ recipe, canEdit, editing, saved, labelWarning,
         running.current = save(form).finally(() => { running.current = null; });
       }}><input type="hidden" name="id" value={recipe.id} /></form>}
 
+      <div className="two-pane">
+      <div className="two-pane-main">
       <header className="recipe-command-header">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <Link href="/recipes" className="text-xs text-zinc-500 hover:text-ink">← Recipes</Link>
-            <h1 className="mt-1 font-display text-[30px] font-semibold leading-tight tracking-[-0.015em] text-ink">{recipe.name}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
-              <span className="recipe-code">{recipe.prodCode}</span><span>v{recipe.version}</span><span>· {recipe.category}</span>
-              {recipe.station && <span>· {recipe.station}</span>}<span>· Standard yield {num(recipe.yieldQty)} {recipe.yieldUnit}</span>
-            </div>
+        <Link href="/recipes" className="inline-flex min-h-9 items-center text-muted hover:text-ink">All recipes</Link>
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0 flex-1 basis-72">
+            <h1 className="text-[32px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink [overflow-wrap:anywhere]">{recipe.name}</h1>
+            <p className="mt-1 text-muted">{recipe.category}{recipe.station && ` for ${recipe.station}`}<span className="ml-4">{recipe.prodCode}, version {recipe.version}</span></p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="recipe-print-group" aria-label="Print options">
-              <Link href={`/recipes/${recipe.id}/print`} aria-label="Print Recipe Card">Print<span className="hidden sm:inline"> Recipe Card</span></Link>
-              <Link href={`/recipes/${recipe.id}/print?costs=1`} aria-label="Print with Costing"><span className="hidden sm:inline">Print </span>with Costing</Link>
+            <div className="recipe-print-group" role="group" aria-label="Print options">
+              <Link href={`/recipes/${recipe.id}/print`} aria-label="Print Recipe Card">Print</Link>
+              <Link href={`/recipes/${recipe.id}/print?costs=1`} aria-label="Print with Costing">Print with costing</Link>
             </div>
-            {canEdit && !editing && <Link href={`/recipes/${recipe.id}?edit=1`} className="recipe-save rounded-sm text-sm font-medium">Edit Recipe</Link>}
-            {editing && <><Link href={`/recipes/${recipe.id}`} className="recipe-done rounded-sm border border-hairline bg-canvas text-sm font-medium">Done editing</Link>
-              <Button type="submit" form="recipeForm" disabled={saving || !dirty} className="recipe-save">{saving ? "Saving…" : "Save Changes"}</Button></>}
+            {canEdit && !editing && <LinkButton href={`/recipes/${recipe.id}?edit=1`}>Edit recipe</LinkButton>}
+            {editing && <><LinkButton href={`/recipes/${recipe.id}`} variant="secondary">Done editing</LinkButton>
+              <Button type="submit" form="recipeForm" disabled={saving || !dirty}>{saving ? "Saving…" : "Save changes"}</Button></>}
           </div>
         </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="recipe-eyebrow">Batch preview</span>
-            <div className="recipe-scale-pills" aria-label="Batch preview multipliers">{[0.5, 1, 2, 4].map(value => <button key={value} type="button" aria-label={`${value} times standard batch`} aria-pressed={scale === value} onClick={() => setMultiplier(String(value))}>{value}x</button>)}</div>
-            <Input aria-label="Custom batch multiplier" className="recipe-custom-scale" type="number" min="0.000001" step="any" max={100000000 / recipe.yieldQty} value={multiplier} onChange={event => setMultiplier(event.target.value)} aria-invalid={scale === null} />
-            <span className={scale === 1 ? "text-xs text-zinc-500" : "recipe-preview-label"}>{scale === null ? "Enter a valid multiplier" : scale === 1 ? "Standard saved batch" : `${preciseNum(scale)}x preview · ${num(recipe.yieldQty * scale)} ${recipe.yieldUnit}`}</span>
-          </div>
-          {staleItems.length > 0 && <button type="button" onClick={reviewStale} className="recipe-stale-pill" title={staleItems.map(item => item.name).join(", ")}>{staleItems.length} Stale {staleItems.length === 1 ? "Price" : "Prices"} · 90d+ ↗</button>}
-        </div>
-        {editing && status && <p role={outcome === "failed" ? "alert" : "status"} className={`mt-2 text-xs ${outcome === "failed" ? "text-safety-600" : dirty ? "font-medium text-watch-800" : "text-zinc-500"}`}>{status}</p>}
+        {editing && status && <p role={outcome === "failed" ? "alert" : "status"} className={`mt-2 text-sm ${outcome === "failed" ? "text-danger" : dirty ? "font-medium text-warn" : "text-muted"}`}>{status}</p>}
       </header>
 
-      <section aria-label="Allergen summary" className={`recipe-allergen-strip ${labelWarning ? "recipe-allergen-warning" : ""}`}>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5"><h2 className="recipe-eyebrow">Allergens</h2><AllergenBadges allergens={allergens.join(",")} />{labelWarning && <p className="text-xs font-medium text-watch-800">{labelWarning}</p>}</div>
-        <p className="text-xs text-zinc-500">{keeping} · <RecipeTabButton tab="compliance">Review HACCP ↗</RecipeTabButton></p>
+      <section aria-label="Allergen summary" className={`mt-5 rounded-lg px-4 py-3 ${likelyMissing.length ? "bg-danger-bg" : labelWarning ? "bg-warn-bg" : "bg-panel"}`}>
+        <p><strong className="font-semibold">{allergens.length ? `Contains ${allergenLabels(allergens).toLowerCase()}.` : labelWarning ? "Allergens not verified." : "No allergens tagged."}</strong>
+          {labelWarning && <span className={likelyMissing.length ? "" : "text-warn"}> {allergens.length > 0 && "Not verified: "}{labelWarning.replace(" — verify before serving", "")}.</span>}</p>
+        {likelyMissing.length > 0 && <div className="mt-2"><AllergenSuggestions rows={likelyMissing} canEdit={canEdit} /></div>}
+        <p className="mt-1 text-sm text-muted">{keeping}. <RecipeTabButton tab="compliance">Food safety and storage</RecipeTabButton></p>
       </section>
-      <section aria-label="Recipe cost overview" className="recipe-kpis">
-        <Kpi label="Total Cost"><p className="recipe-kpi-value"><ScaledCost plain value={complete ? totalCost : null} /></p><p className="recipe-kpi-note">{complete ? <><ScaledCost plain value={ingredientsCost} /> raw · <ScaledCost plain value={subRecipesCost} /> sub-recipes</> : "Review inputs for a batch total"}</p></Kpi>
-        <Kpi label={`Cost / ${costUnit}`}><p className="recipe-kpi-value" title={money(perUnit, 5)}>{unitMoney(perUnit)}</p><p className="recipe-kpi-note">{complete ? "All inputs costed" : <RecipeTabButton tab="dependencies">Cost needs review ↗</RecipeTabButton>}</p></Kpi>
-        <Kpi label="Menu Price & Food Cost %">
-          {editing ? <label className="flex items-center gap-1"><span className="text-xl text-zinc-500">$</span><Input aria-label="Menu Price ($)" form="recipeForm" name="menuPrice" type="number" step="0.00001" min="0" value={menuPrice} onChange={event => setTyped(values => ({ ...values, menuPrice: event.target.value }))} placeholder="—" className="recipe-price-input" /></label> : <p className="recipe-kpi-value" title={money(price, 5)}>{unitMoney(price)}</p>}
-          <p className="recipe-kpi-note">{foodCost == null ? "—" : pct(foodCost)} food cost{perUnit != null && price != null && <> · <span title={money(price - perUnit, 5)}>{unitMoney(price - perUnit)}</span> margin / {costUnit}</>}</p>
-        </Kpi>
-        <Kpi label="Yield">
-          {editing ? <div className="flex gap-2">
-            <Input aria-label="Yield Qty" form="recipeForm" name="yieldQty" type="number" step="any" min="0.0001" required value={yieldQty} onChange={event => setTyped(values => ({ ...values, yieldQty: event.target.value }))} className="recipe-price-input" />
-            <Input aria-label="Yield Unit" form="recipeForm" name="yieldUnit" required value={yieldUnit} onChange={event => setTyped(values => ({ ...values, yieldUnit: event.target.value }))} className="recipe-price-input" />
-          </div> : <p className="recipe-kpi-value"><ScaledQuantity quantity={recipe.yieldQty} unit={recipe.yieldUnit} /></p>}
-          <p className="recipe-kpi-note">{editing ? "Standard batch. Cost and food cost follow it." : scale === 1 ? "Standard batch" : `Preview · standard batch ${num(recipe.yieldQty)} ${recipe.yieldUnit}`}</p>
-        </Kpi>
-      </section>
+      {proteinWarning}
+
       <div role="tablist" aria-label="Recipe sections" className="recipe-tabs">{tabs.map(([id, label], index) => <button type="button" role="tab" id={`recipe-tab-${id}`} key={id} aria-controls={`recipe-panel-${id}`} aria-selected={activeTab === id} tabIndex={activeTab === id ? 0 : -1} onClick={() => setActiveTab(id)} onKeyDown={event => {
         const next = event.key === "ArrowRight" ? (index + 1) % tabs.length : event.key === "ArrowLeft" ? (index + tabs.length - 1) % tabs.length : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : null;
         if (next !== null) { event.preventDefault(); setActiveTab(tabs[next][0]); document.getElementById(`recipe-tab-${tabs[next][0]}`)?.focus(); }
       }}>{label}</button>)}</div>
-      {children}
+      <div hidden={activeTab !== "formula" && activeTab !== "dependencies"} className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold tracking-[-0.02em]">{scale === null ? "Enter a batch size" : `Ingredients for ${num(recipe.yieldQty * scale)}${/^\d/.test(recipe.yieldUnit) ? " ×" : ""} ${recipe.yieldUnit}`}{scale !== null && scale !== 1 && <span className="ml-3 text-sm font-normal tracking-normal text-muted">Standard batch is {num(recipe.yieldQty)} {recipe.yieldUnit}</span>}</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" className="recipe-scale-pills" aria-label="Batch size">{[0.5, 1, 2, 4].map(value => <button key={value} type="button" aria-label={`${value} times standard batch`} aria-pressed={scale === value} onClick={() => setMultiplier(String(value))}>{value === 0.5 ? "½" : value}×</button>)}</div>
+          <label className="flex items-center gap-2 text-sm text-muted">Other
+            <Input aria-label="Custom batch multiplier" className="recipe-custom-scale" type="number" min="0.000001" step="any" max={100000000 / recipe.yieldQty} value={multiplier} onChange={event => setMultiplier(event.target.value)} aria-invalid={scale === null} /></label>
+        </div>
+      </div>
+      {staleItems.length > 0 && <button type="button" onClick={reviewStale} className="mt-2 text-sm text-warn underline underline-offset-4" title={staleItems.map(item => item.name).join(", ")}>{staleItems.length === 1 ? "1 price is" : `${staleItems.length} prices are`} over 90 days old. Show {staleItems.length === 1 ? "it" : "them"}</button>}
+      <div className="mt-4">{children}</div>
+      </div>
+      <aside aria-label="Cost and details" data-recipe-tab="formula" hidden={activeTab !== "formula"} className="two-pane-panel">
+        <section aria-label="Recipe cost overview" className="recipe-kpis">
+          <Kpi label={`Cost per ${costUnit}`}><p className="recipe-kpi-value" title={money(perUnit, 5)}>{unitMoney(perUnit)}</p>{!complete && <p className="recipe-kpi-note text-warn"><RecipeTabButton tab="dependencies">Incomplete. See what’s missing</RecipeTabButton></p>}</Kpi>
+          {perPlate && complete && !editing && <Kpi label={perPlate.label}><p className="recipe-kpi-value" title={money(perPlate.cost, 5)}>{unitMoney(perPlate.cost)}</p><p className="recipe-kpi-note">{perPlate.note}</p></Kpi>}
+          <Kpi label="Batch cost"><p className="recipe-kpi-value"><ScaledCost plain value={complete ? totalCost : null} /></p>{complete && subRecipesCost > 0 && <p className="recipe-kpi-note"><ScaledCost plain value={ingredientsCost} /> ingredients, <ScaledCost plain value={subRecipesCost} /> sub-recipes</p>}</Kpi>
+          {(editing || price !== null) && <Kpi label="Menu price">
+            {editing ? <label className="flex items-center gap-1"><span className="text-xl text-muted">$</span><Input aria-label="Menu Price ($)" form="recipeForm" name="menuPrice" type="number" step="0.00001" min="0" value={menuPrice} onChange={event => setTyped(values => ({ ...values, menuPrice: event.target.value }))} placeholder="Not set" className="recipe-price-input" /></label> : <p className="recipe-kpi-value" title={money(price, 5)}>{unitMoney(price)}</p>}
+            {foodCost != null && <p className="recipe-kpi-note">{pct(foodCost)} food cost{perUnit != null && price != null && <>, <span title={money(price - perUnit, 5)}>{unitMoney(price - perUnit)}</span> margin per {costUnit}</>}</p>}
+          </Kpi>}
+          {editing && <Kpi label="Standard batch makes">
+            <div className="flex gap-2">
+              <Input aria-label="Yield qty" form="recipeForm" name="yieldQty" type="number" step="any" min="0.0001" required value={yieldQty} onChange={event => setTyped(values => ({ ...values, yieldQty: event.target.value }))} className="recipe-price-input" />
+              <Input aria-label="Yield unit" form="recipeForm" name="yieldUnit" required value={yieldUnit} onChange={event => setTyped(values => ({ ...values, yieldUnit: event.target.value }))} className="recipe-price-input" />
+            </div>
+            <p className="recipe-kpi-note">Cost and food cost follow it.</p>
+          </Kpi>}
+        </section>
+        {panel}
+      </aside>
+      </div>
     </div>
   </WorkspaceContext.Provider>;
 }
 
 function Kpi({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="recipe-kpi"><h2 className="recipe-eyebrow">{label}</h2>{children}</div>;
+  return <div className="recipe-kpi"><h2 className="text-muted">{label}</h2>{children}</div>;
 }
 export function RecipeTabPanel({ tab, children }: { tab: RecipeTab; children: ReactNode }) {
   const { activeTab } = useWorkspace();
@@ -234,7 +255,7 @@ export function RecipeTabPanel({ tab, children }: { tab: RecipeTab; children: Re
 }
 export function RecipeTabButton({ tab, children }: { tab: RecipeTab; children: ReactNode }) {
   const { setActiveTab } = useWorkspace();
-  return <button type="button" onClick={() => { setActiveTab(tab); document.getElementById(`recipe-tab-${tab}`)?.focus(); }} className="text-gold hover:underline">{children}</button>;
+  return <button type="button" onClick={() => { setActiveTab(tab); document.getElementById(`recipe-tab-${tab}`)?.focus(); }} className="text-data underline underline-offset-4">{children}</button>;
 }
 export function ScaledQuantity({ quantity, unit, purchased = false }: { quantity: number | null; unit: string; purchased?: boolean }) {
   const { scale } = useWorkspace();
@@ -253,9 +274,9 @@ export function ScaledCost({ value, share, plain = false }: { value: number | nu
 }
 export function FormulaQuickAdd({ raw, subRecipe }: { raw: ReactNode; subRecipe: ReactNode }) {
   const [kind, setKind] = useState("raw");
-  return <div className="recipe-quick-add"><div className="mb-3 flex gap-2" aria-label="Formula item type"><button type="button" aria-pressed={kind === "raw"} onClick={() => setKind("raw")}>+ Raw Ingredient</button><button type="button" aria-pressed={kind === "sub"} onClick={() => setKind("sub")}>+ Sub-Recipe</button></div><div hidden={kind !== "raw"}>{raw}</div><div hidden={kind !== "sub"}>{subRecipe}</div></div>;
+  return <div className="recipe-quick-add"><div className="mb-3 flex gap-2" aria-label="Formula item type"><button type="button" aria-pressed={kind === "raw"} onClick={() => setKind("raw")}>Ingredient</button><button type="button" aria-pressed={kind === "sub"} onClick={() => setKind("sub")}>Sub-recipe</button></div><div hidden={kind !== "raw"}>{raw}</div><div hidden={kind !== "sub"}>{subRecipe}</div></div>;
 }
 export function DeleteRecipeForm({ id, action }: { id: string; action: (data: FormData) => Promise<void> }) {
   const [confirmed, setConfirmed] = useState(false);
-  return <details className="recipe-delete"><summary className="cursor-pointer text-xs text-zinc-500">Delete recipe</summary><form action={action} className="mt-3 space-y-3"><input type="hidden" name="id" value={id} /><label className="flex items-start gap-2 text-xs text-zinc-500"><input type="checkbox" required checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />I confirm I want to permanently delete this recipe.</label><Button type="submit" variant="danger" disabled={!confirmed}>Delete recipe</Button></form></details>;
+  return <details className="recipe-delete"><summary className="cursor-pointer text-sm text-muted">Delete recipe</summary><form action={action} className="mt-3 space-y-3"><input type="hidden" name="id" value={id} /><label className="flex items-start gap-2 text-sm text-muted"><input type="checkbox" required checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />I confirm I want to permanently delete this recipe.</label><Button type="submit" variant="danger" disabled={!confirmed}>Delete recipe</Button></form></details>;
 }

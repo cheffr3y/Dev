@@ -1,3 +1,4 @@
+import type { ByproductUse } from "../recipes/byproducts";
 import type { Prisma } from "@prisma/client";
 import { priceGapNames } from "../recipes/costing";
 
@@ -20,7 +21,7 @@ export function isIngredientInUse(count: { recipeItems: number; festivalOnHand: 
 }
 
 type GapItem = { id: string; name: string; unitCost: number; priceUpdatedAt: Date | null; allergenReviewedAt?: Date | null };
-type GapRecipe = { id: string; items: Array<{ item: GapItem }>; components: Array<{ childId: string }> };
+type GapRecipe = { id: string; items: Array<{ item: GapItem }>; components: Array<{ childId: string }>; byproductUses: ByproductUse[] | undefined; };
 export type DishLine = { recipeId?: string | null; item?: GapItem | null };
 
 // Price and label gaps on a set of dishes: everything in each recipe's tree, plus purchased
@@ -31,8 +32,8 @@ export function dishGapNames(recipes: GapRecipe[], lines: DishLine[], now: Date 
   const node = (item: GapItem) => ({ itemId: item.id, unitCost: item.unitCost, priceUpdatedAt: item.priceUpdatedAt, allergenReviewedAt: item.allergenReviewedAt });
   const names = new Map([...recipes.flatMap((recipe) => recipe.items.map(({ item }) => item)), ...raw].map((item) => [item.id, item.name] as const));
   return priceGapNames(
-    [...recipes.map((recipe) => ({ id: recipe.id, components: recipe.components, items: recipe.items.map(({ item }) => node(item)) })),
-      ...raw.map((item) => ({ id: rawId(item.id), components: [], items: [node(item)] }))],
+    [...recipes.map((recipe) => ({ id: recipe.id, components: recipe.components, byproductUses: recipe.byproductUses, items: recipe.items.map(({ item }) => node(item)) })),
+      ...raw.map((item) => ({ id: rawId(item.id), components: [], byproductUses: undefined, items: [node(item)] }))],
     new Set([...lines.flatMap((line) => line.recipeId ? [line.recipeId] : []), ...raw.map((item) => rawId(item.id))]),
     names, now,
   );

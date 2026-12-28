@@ -31,14 +31,14 @@ try {
   const account = admin.getByRole("button", { name: "Your account", exact: true });
   const pages = admin.getByRole("navigation", { name: "Admin pages in your account menu", exact: true });
   await account.click();
-  assert.deepEqual(await pages.getByRole("link").allTextContents(), ["Venues & Rooms", "Users"]);
+  assert.deepEqual(await pages.getByRole("link").allTextContents(), ["Venues & rooms", "Users"]);
   await admin.keyboard.press("Escape"); await pages.waitFor({ state: "hidden" });
   assert.ok(await account.evaluate(button => document.activeElement === button), "Escape returns to the button");
   await account.click(); await admin.mouse.click(700, 700); await pages.waitFor({ state: "hidden" });
   await account.click(); await pages.getByRole("link", { name: "Users", exact: true }).click();
   await admin.waitForURL(`${base}/admin/users`); await pages.waitFor({ state: "hidden" });
 
-  for (const [role, expected] of [["manager", ["Venues & Rooms"]], ["staff", []]]) {
+  for (const [role, expected] of [["manager", ["Venues & rooms"]], ["staff", []]]) {
     const page = await open("/recipes", role);
     await page.getByRole("button", { name: "Your account", exact: true }).click();
     await page.getByRole("button", { name: "Sign out", exact: true }).waitFor();

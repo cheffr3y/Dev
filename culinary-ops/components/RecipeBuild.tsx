@@ -1,3 +1,4 @@
+import { byproductSelect, byproductUseSelect, type ByproductUse } from "@/lib/recipes/byproducts";
 import type { Prisma } from "@prisma/client";
 // Shared scaled-recipe renderer. Banquet and commissary packets provide a
 // reference plan to keep one level inline and send deeper builds to the back.
@@ -12,7 +13,7 @@ import type { Prisma } from "@prisma/client";
 import { num, componentBatchFactor } from "@/lib/recipes/costing";
 import { displayMeasure } from "@/lib/recipes/units";
 import { effectiveAllergens } from "@/lib/recipes/allergens";
-import { RecipeDossier, RecipeDossierWorkspace, type DossierRecipe, type MiseLine, type RecipeDossierProps } from "./RecipeDossier";
+import { byproductLines, RecipeDossier, RecipeDossierWorkspace, type DossierRecipe, type MiseLine, type RecipeDossierProps } from "./RecipeDossier";
 import type { RecipeReferencePlan } from "@/lib/recipes/recipe-references";
 import { labelReviewGaps } from "@/lib/recipes/label-review";
 
@@ -22,6 +23,8 @@ export type RecipeTreeNode = DossierRecipe & {
   dietOverride?: string | null;
   items: Array<{ id: string; quantity: number; unit: string; note: string | null; name: string; groupName?: string | null; sortOrder?: number; category?: string | null; allergens?: string | null; diet?: string | null; allergenReviewedAt?: Date | string | null }>;
   components: Array<{ id: string; childId: string; quantity: number; unit: string; note?: string | null }>;
+  // Missing from packets frozen before by-products existed.
+  byproductUses: ByproductUse[] | undefined;
 };
 
 // Prisma `select` that loads a recipe row with everything the tree needs.
@@ -48,6 +51,8 @@ export const recipeTreeSelect = {
     select: { id: true, quantity: true, unit: true, note: true, groupName: true, sortOrder: true, item: { select: { name: true, category: true, allergens: true, diet: true, allergenReviewedAt: true } } },
     orderBy: [{ sortOrder: "asc" }, { item: { name: "asc" } }],
   },
+  byproductUses: byproductUseSelect,
+  byproducts: byproductSelect,
   components: {
     select: { id: true, childId: true, quantity: true, unit: true, note: true },
     orderBy: { child: { name: "asc" } },
@@ -161,7 +166,7 @@ type BuildCardProps = RecipeBuildProps & Pick<RecipeDossierProps,
   "context" | "id" | "className" | "supporting" | "projectCode">;
 
 function reviewTree(byId: Map<string, RecipeTreeNode>) {
-  return new Map([...byId].map(([id, node]) => [id, { components: node.components, items: node.items.map(item => ({ key: item.name, allergenReviewedAt: item.allergenReviewedAt })) }]));
+  return new Map([...byId].map(([id, node]) => [id, { components: node.components, byproductUses: node.byproductUses, items: node.items.map(item => ({ key: item.name, allergenReviewedAt: item.allergenReviewedAt })) }]));
 }
 
 export function RecipeBuildCard({ context, projectCode, id, className = "", supporting = false, ...build }: BuildCardProps) {
@@ -203,6 +208,7 @@ export function RecipeBuildBody({ renderSubBuilds = true, ...build }: RecipeBuil
       </>,
     });
   }
+  lines.push(...byproductLines(node.byproductUses));
   return <>
     <RecipeDossierWorkspace recipe={node} lines={lines} scale={totalBatches} weightInGrams={weightInGrams} />
     {renderSubBuilds && <RecipeSubBuilds {...build} />}

@@ -15,10 +15,10 @@ import { acceptLabelSuggestions, markChecked, setLabelAllergens, setLabelDiet, t
 // The label list, worked in bulk. Diet, allergens and suggestions save tags only; "checked" is its own
 // step that names every ingredient first. Ticks, scroll and the category filter stay put after a save.
 
-export type LabelRow = { id: string; name: string; category: string; detail: string; allergens: string; diet: string };
+export type LabelRow = { id: string; name: string; category: string; detail: string; allergens: string; diet: string; dismissed?: string[] };
 
 const seen = ({ id, allergens, diet }: LabelRow) => ({ id, allergens, diet });
-const tagText = (row: { allergens: string; diet: string }) => `${allergenLabels(parseAllergens(row.allergens)) || "No allergens tagged"} · ${row.diet ? dietLabel(parseDiet(row.diet)) : "Diet not tagged"}`;
+const tagText = (row: { allergens: string; diet: string }) => `${allergenLabels(parseAllergens(row.allergens)) || "No allergens tagged"}, ${row.diet ? dietLabel(parseDiet(row.diet)) : "Diet not tagged"}`;
 const hintText = (hint: LabelSuggestion) => [hint.diet && dietLabel(hint.diet), ...hint.allergens.map((key) => allergenLabels([key]))].filter(Boolean).join(" + ");
 const count = (n: number) => `${n} ingredient${n === 1 ? "" : "s"}`;
 const field = "rounded border border-hairline bg-canvas px-2 py-1.5 text-sm";
@@ -163,7 +163,7 @@ function Row({ row, picked, waiting, onPick, onChecked, onBusy }: {
     <label className="flex w-fit cursor-pointer items-center self-start p-1"><input type="checkbox" aria-label={`Select ${row.name}`} checked={picked} onChange={(event) => onPick(event.target.checked)} className="h-4 w-4 rounded border-zinc-300" /></label>
     <div className="min-w-0">
       <Link href={`/items/${row.id}`} className="font-medium text-ink underline-offset-2 hover:underline">{row.name}</Link>
-      <span className="block text-xs text-zinc-500">{row.category} · {row.detail}</span>
+      <span className="block text-xs text-zinc-500">{row.category}, {row.detail}</span>
       <span className="block text-xs text-zinc-600">Allergens: {allergenLabels(parseAllergens(row.allergens)) || "none tagged"}</span>
       {hint && <span className="mt-1 inline-flex flex-wrap items-center gap-2 rounded border border-dashed border-zinc-300 px-2 py-0.5 text-xs text-zinc-600">
         <span>Suggested: <strong className="font-semibold">{hintText(hint)}</strong></span>

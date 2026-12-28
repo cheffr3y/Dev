@@ -1,3 +1,4 @@
+import { NOT_VERIFIED, packetAllergenCheck } from "@/lib/recipes/likely-missing-data";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
@@ -27,6 +28,7 @@ export default async function MenuPacket({ params, searchParams }: {
   const show = (section: string) => mode === "all" || mode === section;
   const plan = buildMenuRollout(rollout, recipes);
   const byId = new Map(recipes.map(recipe => [recipe.id, recipe]));
+  const { problems, unverified } = await packetAllergenCheck(plan.rows.map(row => ({ id: row.id, name: row.title, recipeId: row.recipeId })), byId);
   const printedAt = new Date();
   const renderRecipe = (recipe: typeof recipes[number], kind: "plated" | "foundation", context: string, anchor: string, openingParBatches?: number) => (
     <MenuRecipeCard key={anchor} id={anchor} recipe={recipe} kind={kind} openingParBatches={openingParBatches}
@@ -34,8 +36,8 @@ export default async function MenuPacket({ params, searchParams }: {
       context={`${context} · ${rollout.name}`} />
   );
   const header = (kicker: string) => <AtelierHeader printedAt={printedAt} title={rollout.name} venue={rollout.venue?.name ?? "Company-wide"} guests={rollout.expectedCovers} kicker={kicker} runTime="Opening par / launch preparation" />;
-  return <PrintController className="atelier-packet mx-auto max-w-[8.5in] text-ink" label="Print launch packet">
-    <div className="no-print mb-5 space-y-3"><div className="flex justify-between gap-3"><Link href={`/menus/${id}`} className="text-sm text-gold underline">← Rollout workspace</Link></div><nav aria-label="Launch packet sections" className="flex flex-wrap gap-2">{PACKET_MODES.map(option => <PrintOptionLink key={option.mode} href={printOptionHref(`/menus/${id}/packet?mode=${option.mode}`, query.density)} aria-current={mode === option.mode ? "page" : undefined} className={`rounded-full border border-hairline px-3 py-2 text-xs ${mode === option.mode ? "bg-[#4B1F3B] text-white" : "bg-canvas text-zinc-600"}`}>{option.label}</PrintOptionLink>)}</nav></div>
+  return <PrintController className="atelier-packet mx-auto max-w-[8.5in] text-ink" label="Print launch packet" problems={problems}>
+    <div className="no-print mb-5 space-y-3"><div className="flex justify-between gap-3"><Link href={`/menus/${id}`} className="text-sm text-gold underline">Back to rollout workspace</Link></div><nav aria-label="Launch packet sections" className="flex flex-wrap gap-2">{PACKET_MODES.map(option => <PrintOptionLink key={option.mode} href={printOptionHref(`/menus/${id}/packet?mode=${option.mode}`, query.density)} aria-current={mode === option.mode ? "page" : undefined} className={`rounded-full border border-hairline px-3 py-2 text-xs ${mode === option.mode ? "bg-[#4B1F3B] text-white" : "bg-canvas text-zinc-600"}`}>{option.label}</PrintOptionLink>)}</nav></div>
     <PrintPageRules />
     {show("costing") && <CostIntegrityBanner scope="on this menu" unpriced={plan.unpricedNames} stale={plan.staleNames} unreviewed={plan.unreviewedNames} reviewStale={plan.reviewStaleNames} />}
     <section className="atelier-cover atelier-paper print-sheet">
@@ -71,7 +73,7 @@ export default async function MenuPacket({ params, searchParams }: {
 
     {show("allergens") && <section id="allergens" className="atelier-packet-section atelier-paper print-sheet">
       {header("03 // FOH & BOH Allergen & Service Study Guide")}
-      <div className="overflow-x-auto"><table className="atelier-table allergen-matrix w-full text-center text-[9px]"><thead><tr><th className="text-left">Dish / Station</th>{ALLERGENS.map(allergen => <th key={allergen.key} scope="col">{allergen.label}</th>)}</tr></thead><tbody>{plan.rows.map(row => <tr key={row.id}><th scope="row" className="text-left font-medium">{row.title}<span className="block text-[8px] text-zinc-500">{row.recipe.station || "Kitchen"}</span></th>{ALLERGENS.map(allergen => <td key={allergen.key} aria-label={row.allergens.includes(allergen.key) ? `Contains ${allergen.label}` : `${allergen.label} not recorded`}>{row.allergens.includes(allergen.key) ? "●" : "—"}</td>)}</tr>)}</tbody></table></div>
+      <div className="overflow-x-auto"><table className="atelier-table allergen-matrix w-full text-center text-[9px]"><thead><tr><th className="text-left">Dish / Station</th>{ALLERGENS.map(allergen => <th key={allergen.key} scope="col">{allergen.label}</th>)}</tr></thead><tbody>{plan.rows.map(row => <tr key={row.id}><th scope="row" className="text-left font-medium">{row.title}{unverified.has(row.id) && <strong className="block text-[8px]">{NOT_VERIFIED}</strong>}<span className="block text-[8px] text-zinc-500">{row.recipe.station || "Kitchen"}</span></th>{ALLERGENS.map(allergen => <td key={allergen.key} aria-label={row.allergens.includes(allergen.key) ? `Contains ${allergen.label}` : `${allergen.label} not recorded`}>{row.allergens.includes(allergen.key) ? "●" : "—"}</td>)}</tr>)}</tbody></table></div>
       <p className="mt-3 text-[9px] text-zinc-500">● = recorded in the dish, an ingredient, or a nested sub-recipe. — = not recorded. Confirm substitutions and cross-contact with the chef before service.</p>
       <div className="mt-6 grid grid-cols-2 gap-5">{plan.rows.map(row => <article key={row.id} className="break-inside-avoid border-b border-[#E2DDD5] pb-3"><p className="font-mono text-[9px] uppercase text-gold">{row.section} · {row.recipe.station || "Kitchen"}</p><h2 className="font-display text-xl text-[#4B1F3B]">{row.title}</h2><p className="mt-1 text-xs leading-relaxed">{row.menuDescription || "Service description to be confirmed with the chef."}</p></article>)}</div>
     </section>}

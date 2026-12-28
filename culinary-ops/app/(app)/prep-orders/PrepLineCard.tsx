@@ -47,7 +47,7 @@ export function PrepLineCard({
           <input type="hidden" name="id" value={line.id} />
           <input type="hidden" name="prepOrderId" value={orderId} />
           <span className="min-w-[140px] flex-1 truncate text-sm font-medium text-zinc-700">
-            {line.recipeName} <span className="font-mono text-xs text-zinc-500">({line.prodCode})</span>
+            {line.recipeName} <span className="text-xs text-zinc-500">({line.prodCode})</span>
           </span>
           <input
             name="requestedQty"
@@ -98,7 +98,7 @@ export function PrepLineCard({
           <InspectorLink kind="recipe" id={line.recipeId} className="font-medium hover:underline">
             {line.recipeName}
           </InspectorLink>{" "}
-          <span className="font-mono text-[12px] text-zinc-500">({line.prodCode})</span>
+          <span className="text-[12px] text-zinc-500">({line.prodCode})</span>
           {line.split && (
             <span className="ml-2 align-middle">
               <Badge color="blue">split</Badge>
@@ -106,16 +106,16 @@ export function PrepLineCard({
           )}
         </p>
         <p className="mt-1 text-sm text-zinc-500">
-          {line.destinationVenueName} · {num(line.requestedQty)} {unitLabel(line.requestedUnit)}
+          {line.destinationVenueName}, {num(line.requestedQty)} {unitLabel(line.requestedUnit)}
           {line.lot && (
             <>
-              {" · "}
-              <span className="font-mono text-zinc-600">{line.lot}</span>
+              {", "}
+              <span className="text-zinc-600">{line.lot}</span>
             </>
           )}
           {line.actualQty != null && (
             <>
-              {" · actual "}
+              {", actual "}
               {num(line.actualQty)} {unitLabel(line.actualUnit ?? "")}
             </>
           )}
@@ -135,7 +135,7 @@ export function PrepLineCard({
             <form action={removePrepLine}>
               <input type="hidden" name="id" value={line.id} />
               <input type="hidden" name="prepOrderId" value={orderId} />
-              <button className="text-sm text-safety-500 hover:underline">remove</button>
+              <button className="text-sm text-safety-500 hover:underline">Remove</button>
             </form>
           </>
         )}

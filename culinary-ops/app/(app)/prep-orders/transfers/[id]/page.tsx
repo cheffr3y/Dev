@@ -50,8 +50,8 @@ export default async function TransferPage({
   return (
     <div>
       <PageHeader
-        title={`${t.recipe?.name ?? t.batch?.recipe.name} → ${t.venue.name}`}
-        subtitle={`${t.quantity} ${t.unit} · ${t.transferDate.toISOString().slice(0, 10)} · ${t.stableId}`}
+        title={`${t.recipe?.name ?? t.batch?.recipe.name} to ${t.venue.name}`}
+        subtitle={`${t.quantity} ${t.unit}, ${t.transferDate.toISOString().slice(0, 10)}, ${t.stableId}`}
       />
       <Card className="mb-5 p-5">
         <p>
@@ -113,8 +113,8 @@ export default async function TransferPage({
         <h2 className="font-semibold">Amendment history</h2>
         {t.amendments.map((a) => (
           <p key={a.id} className="my-2 text-sm">
-            {a.adjustmentDate.toISOString().slice(0, 10)} · {a.kind} ·{" "}
-            {a.reason} · Author {a.authorId} · {a.id}
+            {a.adjustmentDate.toISOString().slice(0, 10)}, {a.kind},{" "}
+            {a.reason}, author {a.authorId}, {a.id}
           </p>
         ))}
       </Card>

@@ -1,3 +1,4 @@
+import { byproductSelect, byproductUseSelect } from "@/lib/recipes/byproducts";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
     return item ? NextResponse.json({ kind: "item", item, vendors, canEdit: user.role !== "STAFF" }) : NextResponse.json({ error: "Ingredient no longer exists." }, { status: 404 });
   }
   if (params.get("kind") !== "recipe") return NextResponse.json({ error: "Choose a recipe or ingredient." }, { status: 400 });
-  const recipes = await prisma.recipe.findMany({ include: { items: { include: { item: true }, orderBy: [{ sortOrder: "asc" }, { item: { name: "asc" } }] }, components: { include: { child: { select: { name: true } } } } } });
+  const recipes = await prisma.recipe.findMany({ include: { items: { include: { item: true }, orderBy: [{ sortOrder: "asc" }, { item: { name: "asc" } }] }, byproductUses: byproductUseSelect, byproducts: byproductSelect, components: { include: { child: { select: { name: true } } } } } });
   const recipe = recipes.find(row => row.id === id);
   if (!recipe) return NextResponse.json({ error: "Recipe no longer exists." }, { status: 404 });
   const status = buildCostStatus(recipes).get(id)!;

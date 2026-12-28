@@ -6,7 +6,7 @@ import { dishGapNames, isIngredientInUse } from "./ingredient-scope";
 
 const now = new Date("2026-12-01T12:00:00Z");
 const item = (id: string, name: string, unitCost = 0, allergenReviewedAt: Date | null = null) => ({ id, name, unitCost, priceUpdatedAt: now, allergenReviewedAt });
-const recipe = (id: string, items: ReturnType<typeof item>[], children: string[] = []) => ({ id, items: items.map(item => ({ item })), components: children.map(childId => ({ childId })) });
+const recipe = (id: string, items: ReturnType<typeof item>[], children: string[] = []) => ({ id, items: items.map(item => ({ item })), byproductUses: undefined, components: children.map(childId => ({ childId })) });
 
 test("gaps count ingredient records, so two with the same name are two", () => {
   const recipes = [recipe("soup", [item("butter-1", "Butter")]), recipe("dish", [item("butter-2", "Butter")], ["soup"])];

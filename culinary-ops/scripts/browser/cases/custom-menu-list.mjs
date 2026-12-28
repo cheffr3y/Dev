@@ -20,7 +20,7 @@ try {
     ids[key] = (await db.customMenu.create({ data: { name: `${key} ${stamp}`, date, status: state } })).id;
   }
   const admin = await signIn("admin@local.test");
-  const confirmed = (page) => page.locator("section").filter({ has: page.getByRole("heading", { name: "CONFIRMED", exact: true }) });
+  const confirmed = (page) => page.locator("section").filter({ has: page.getByRole("heading", { name: "Confirmed", exact: true }) });
   const listed = async () => (await confirmed(admin).getByRole("link", { name: new RegExp(` ${stamp}$`) }).allInnerTexts()).map((name) => name.replace(` ${stamp}`, ""));
   const finish = (page, key) => page.getByRole("button", { name: `Mark complete: ${key} ${stamp}`, exact: true });
 

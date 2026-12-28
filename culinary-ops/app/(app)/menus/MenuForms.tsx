@@ -20,14 +20,14 @@ export function RolloutForm({ rollout, venues }: { rollout?: Header; venues: { i
     <input type="hidden" name="id" value={rollout?.id ?? ""} />
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <Field label="Name"><Input name="name" required maxLength={200} defaultValue={rollout?.name} placeholder="Annex Fall Lounge Menu" /></Field>
-      <Field label="Subtitle"><Input name="subtitle" defaultValue={rollout?.subtitle ?? ""} placeholder="Seasonal launch · Q4 2026" /></Field>
+      <Field label="Subtitle"><Input name="subtitle" defaultValue={rollout?.subtitle ?? ""} placeholder="Seasonal launch, Q4 2026" /></Field>
       <Field label="Venue"><Select aria-label="Venue" name="venueId" defaultValue={rollout?.venueId ?? ""}><option value="">Company-wide</option><VenueOptions venues={venues} current={rollout?.venue} /></Select></Field>
       <Field label="Target food cost %"><Input name="targetFcp" type="number" min="0.1" max="100" step="0.1" required defaultValue={rollout?.targetFcp ?? 28} /></Field>
       <Field label="Baseline covers"><Input name="expectedCovers" type="number" min="0" step="1" required defaultValue={rollout?.expectedCovers ?? 100} /></Field>
       <Field label="Status"><Select aria-label="Status" name="status" defaultValue={rollout?.status ?? "DRAFT"}>{ROLLOUT_STATUSES.map(status => <option key={status}>{status}</option>)}</Select></Field>
     </div>
     <Field label="Launch notes"><Textarea name="notes" rows={2} defaultValue={rollout?.notes ?? ""} /></Field>
-    <Feedback state={state} /><Button disabled={pending}>{pending ? "Saving…" : rollout ? "Save rollout" : "Create menu rollout →"}</Button>
+    <Feedback state={state} /><Button disabled={pending}>{pending ? "Saving…" : rollout ? "Save rollout" : "Create menu rollout"}</Button>
   </form>;
 }
 export type MenuLineFields = { id: string; recipeId: string; section: string; menuTitle: string | null; menuDescription: string | null; menuPrice: number | null; parBatches: number; sortOrder: number };

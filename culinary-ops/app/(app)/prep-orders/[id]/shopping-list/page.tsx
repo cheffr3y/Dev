@@ -71,7 +71,7 @@ export default async function ShoppingListPage({
           href={`/prep-orders/${order.id}`}
           className="text-sm text-action hover:underline"
         >
-          ← Back to order
+          Back to order
         </Link>
         <div className="flex items-center gap-2">
           <Link

@@ -1,11 +1,14 @@
+import { byproductUseSelect } from "@/lib/recipes/byproducts";
 import { Drawer, DrawerButton } from "@/components/Drawer";
 import { WorkspaceInspector } from "@/components/WorkspaceInspector";
 import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
-import { buildCostStatus, buildPriceGapMap, costPerYieldUnit, costUnitLabel, foodCostPct } from "@/lib/recipes/costing";
+import { buildCostStatus, buildPriceGapMap, costPerYieldUnit, costUnitLabel, foodCostPct, num } from "@/lib/recipes/costing";
 import { Button, Field, Input, LinkButton, PageHeader, Select } from "@/components/ui";
 import { createRecipe } from "./actions";
-import { RecipesTable } from "./RecipesTable";
+import { RecipesTable, type RecipeRow } from "./RecipesTable";
+import { missingAllergens, recipeProblems } from "@/lib/recipes/recipe-problems";
+import { recipeCostLines } from "@/lib/recipes/cost-lines";
 import { dishGapNames } from "@/lib/ingredients/ingredient-scope";
 import { repeatedNames } from "@/lib/recipes/recipe-categories";
 import { RECIPE_CATEGORIES } from "@/lib/ingredients/categories";
@@ -15,34 +18,40 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
   const user = await requireUser();
   const canEdit = hasRole(user, "MANAGER");
 
-  const recipes = await prisma.recipe.findMany({
+  const [found, dismissals] = await Promise.all([prisma.recipe.findMany({
     include: {
       items: { include: { item: true } },
-      components: { select: { childId: true, quantity: true, unit: true } },
+      byproductUses: byproductUseSelect, components: { select: { childId: true, quantity: true, unit: true } },
+      checkDismissals: { select: { check: true, recipeName: true } },
     },
     orderBy: [{ category: "asc" }, { name: "asc" }],
-  });
+  }), prisma.allergenDismissal.findMany({ select: { itemId: true, allergen: true, itemName: true, vendorId: true, sku: true } })]);
+  const dismissed = Map.groupBy(dismissals, (row) => row.itemId);
+  const recipes = found.map((recipe) => ({ ...recipe, items: recipe.items.map((line) => ({ ...line, item: { ...line.item, allergenDismissals: dismissed.get(line.item.id) } })) }));
 
   // Cost map includes nested sub-recipes (built across the whole catalog).
   const costStatus = buildCostStatus(recipes);
-  // Price gaps anywhere in each recipe's tree (nested sub-recipes included) —
+  // Price gaps anywhere in each recipe's tree (nested sub-recipes included):
   // its cost is only trustworthy when there are no unpriced/stale ingredients.
   const gapMap = buildPriceGapMap(
     recipes.map((r) => ({
       id: r.id,
       items: r.items.map((ri) => ({ itemId: ri.item.id, unitCost: ri.item.unitCost, priceUpdatedAt: ri.item.priceUpdatedAt, allergenReviewedAt: ri.item.allergenReviewedAt })),
-      components: r.components,
+      components: r.components, byproductUses: r.byproductUses,
     })),
   );
 
   // One entry per ingredient record used in a recipe, so the count matches Cleanup's price lists.
   const gaps = dishGapNames(recipes, recipes.map(recipe => ({ recipeId: recipe.id })));
+  const itemNames = new Map(recipes.flatMap((recipe) => recipe.items.map(({ item }) => [item.id, item.name] as const)));
+  const names = (ids: Iterable<string> | undefined) => [...(ids ?? [])].map((id) => itemNames.get(id) ?? "An ingredient").sort((a, b) => a.localeCompare(b));
   const repeated = repeatedNames(recipes);
-  const rows = recipes.map((r) => {
-    const status = costStatus.get(r.id)!;
-    const cost = status.total;
-    const perUnit = costPerYieldUnit(cost, r.yieldQty);
-    const gap = gapMap.get(r.id);
+  const byId = new Map(recipes.map((recipe) => [recipe.id, recipe]));
+  const costMap = new Map([...costStatus].map(([id, status]) => [id, status.total]));
+  const rows: RecipeRow[] = recipes.map((r) => {
+    const status = costStatus.get(r.id)!, gap = gapMap.get(r.id);
+    const perUnit = costPerYieldUnit(status.total, r.yieldQty);
+    const problems = recipeProblems(r, byId, status, { unpriced: names(gap?.unpriced), stale: names(gap?.stale) });
     return {
       id: r.id,
       name: r.name,
@@ -50,26 +59,30 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
       repeated: repeated.has(r.id) ? r.updatedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Chicago" }) : null,
       station: r.station,
       category: r.category,
-      cost,
+      cost: status.total,
       perUnit,
       costUnit: costUnitLabel(r.yieldUnit),
+      yieldText: `${num(r.yieldQty)} ${r.yieldUnit}`,
       menuPrice: r.menuPrice,
       // A margin is only shown for a complete cost; an estimate never reads as a food-cost %.
       fcp: status.complete ? foodCostPct(perUnit, r.menuPrice) : null,
       complete: status.complete,
-      blockers: status.blockers,
       unpriced: gap?.unpriced.size ?? 0,
       stale: gap?.stale.size ?? 0,
+      problems,
+      allergens: problems.some((problem) => problem.key === "allergen") ? missingAllergens(r.id, byId) : [],
+      madeOf: recipeCostLines(r, costMap, byId),
     };
   });
 
   return (
-    <WorkspaceInspector><div>
-      <PageHeader
-        title="Recipes & Builds"
-        subtitle="Standardized recipes with ingredient costing and margins."
-        action={<><LinkButton href="/specials" variant="secondary">Cost a special</LinkButton>{canEdit && <><LinkButton href="/recipes/import" variant="secondary">Paste a recipe</LinkButton><DrawerButton drawer="new-recipe">+ New Recipe</DrawerButton></>}</>}
-      />
+    <WorkspaceInspector>
+      <RecipesTable rows={rows} gaps={{ unpriced: gaps.unpriced, stale: gaps.stale }} canEdit={canEdit}>
+        <PageHeader
+          title="Recipes"
+          action={<><LinkButton href="/specials" variant="secondary">Cost a special</LinkButton>{canEdit && <><LinkButton href="/recipes/import" variant="secondary">Paste a recipe</LinkButton><DrawerButton drawer="new-recipe">New recipe</DrawerButton></>}</>}
+        />
+      </RecipesTable>
 
       {canEdit && (
         <Drawer id="new-recipe" title="New recipe" openOnLoad={params.new === "1"}>
@@ -88,27 +101,20 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
                 <Field label="Station">
                   <Input name="station" placeholder="Pasta, Grill, Bar…" />
                 </Field>
-                <Field label="Yield Qty">
+                <Field label="Yield qty">
                   <Input name="yieldQty" type="number" step="0.1" min="0.1" defaultValue={1} />
                 </Field>
-                <Field label="Yield Unit">
+                <Field label="Yield unit">
                   <Input name="yieldUnit" defaultValue="servings" />
                 </Field>
                 <Field label="Menu Price ($)">
                   <Input name="menuPrice" type="number" step="0.00001" min="0" placeholder="optional" />
                 </Field>
               </div>
-              <Button type="submit">Create & add ingredients →</Button>
+              <Button type="submit">Create and add ingredients</Button>
             </form>
         </Drawer>
       )}
-
-      <RecipesTable rows={rows} gaps={{ unpriced: gaps.unpriced, stale: gaps.stale }} />
-
-      <p className="mt-3 text-xs text-zinc-500">
-        Food cost % targets: <span className="text-good-600">≤30% good</span> ·{" "}
-        <span className="text-watch-700">30–38% watch</span> · <span className="text-safety-600">&gt;38% high</span>
-      </p>
-    </div></WorkspaceInspector>
+    </WorkspaceInspector>
   );
 }

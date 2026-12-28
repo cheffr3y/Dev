@@ -30,7 +30,7 @@ try {
   const sourceItem = await db.item.findFirstOrThrow({where:{recipeItems:{some:{recipe:{prodCode:"CLP"}}}}});
   const targetItem = await db.item.findFirstOrThrow({where:{gcode:"ROMA-KEEP",recipeItems:{some:{recipe:{prodCode:"CLS"}}}}});
   const sourcePath = `/items/${sourceItem.id}`, targetPath = `/items/${targetItem.id}`;
-  await page.locator(`a[href="${targetPath}"]`).filter({hasText:"edit / usage"}).waitFor();
+  await page.locator(`a[href="${targetPath}"]`).filter({hasText:"Edit / usage"}).waitFor();
   const source = sourcePath.split("/").at(-1), target = targetPath.split("/").at(-1);
   await page.goto(base + targetPath);
   const ingredient = page.locator("#ingredientForm");
@@ -42,10 +42,11 @@ try {
   await page.getByRole("link", { name: "Cleanup test salad", exact: true }).waitFor();
   await screenshot(page, "ingredient-editor.png");
   await page.goto(`${base}/recipes`);
-  const soupPath = await page.getByRole("link", { name: "Cleanup test soup", exact: true }).getAttribute("href");
+  await page.getByRole("button", { name: /^Cleanup test soup/ }).click(); await page.getByRole("heading", { name: "Cleanup test soup", exact: true }).waitFor();
+  const soupPath = await page.getByRole("link", { name: "Open recipe", exact: true }).getAttribute("href");
   await page.goto(base + soupPath);
   // The soup's single raw-ingredient line (the duplicate merged below) is edited through its row's "Edit" disclosure.
-  await page.getByRole("link", { name: "Edit Recipe", exact: true }).click();
+  await page.getByRole("link", { name: "Edit recipe", exact: true }).click();
   const formulaRow = page.locator('tr[id^="formula-item-"]').filter({ has: page.locator("td.recipe-row-actions") }).first();
   await formulaRow.locator("td.recipe-row-actions summary").click();
   const line = formulaRow.locator("form").filter({ has: page.getByRole("button", { name: "Save ingredient line", exact: true }) });
@@ -78,7 +79,7 @@ try {
   // The old address forwards to the one Cleanup page; staff can read it but get no merge tools.
   const staff = await login("staff"); await staff.goto(`${base}/items/cleanup`); await staff.waitForURL(`${base}/cleanup#duplicates`);
   assert.equal(await staff.getByRole("heading", { name: "Compare any two ingredients" }).count(), 0);
-  assert.equal(await staff.getByRole("link", { name: /^Keep .+ →$/ }).count(), 0);
+  assert.equal(await staff.getByRole("link", { name: /^Keep .+$/ }).count(), 0);
   await staff.goto(base + targetPath); assert.equal(await staff.locator("#ingredientForm").count(), 0);
   console.log("Cleanup writes and full ingredient editing remain manager-only; staff can inspect usage.");
 

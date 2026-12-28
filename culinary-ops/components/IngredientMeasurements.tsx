@@ -33,7 +33,7 @@ export function IngredientMeasurements({ item, canEdit }: { item: Item; canEdit:
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save this review. Retry the same change."); } finally { setBusy(false); }
   }
   return <Card id="ingredient-measurements" className="space-y-4 p-5" aria-label="Ingredient conversions and yield">
-    <div><h2 className="text-lg font-semibold">Purchase → prep → recipe</h2><p className="mt-1 text-sm text-zinc-500">{item.measurementReviewedAt ? "Reviewed measurement basis" : "Legacy costing · review before enabling usable quantities"}. Average weight is purchased weight; trim yield is a separate step.</p></div>
+    <div><h2 className="text-lg font-semibold">Purchase, prep and recipe amounts</h2><p className="mt-1 text-sm text-zinc-500">{item.measurementReviewedAt ? "Reviewed measurement basis" : "Legacy costing, review before enabling usable quantities"}. Average weight is purchased weight; trim yield is a separate step.</p></div>
     <fieldset disabled={!canEdit || busy} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" onChange={changed}>
       <Field label="Catalog cost unit"><Input aria-label="Reviewed cost unit" value={unit} onChange={event=>setUnit(event.target.value)} /></Field>
       <Field label="Each means"><Input aria-label="Each label" value={label} placeholder="head" onChange={event=>setLabel(event.target.value)} /></Field>

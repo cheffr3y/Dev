@@ -8,7 +8,7 @@ import { requireActiveUser } from "@/lib/auth/session";
 import { moveRecipeCategory, RecipeCategoryChanged } from "@/lib/recipes/move-recipe-category";
 import { ALLERGENS } from "@/lib/recipes/allergens";
 import { DIETS } from "@/lib/recipes/diet";
-import { acceptSuggestions, changeAllergens, LabelsChanged, markLabelsChecked, setDiets, type SeenLabel, type SeenSuggestion } from "@/lib/cleanup/label-tags";
+import { acceptSuggestions, addSuggestedTag, changeAllergens, dismissSuggestion, LabelsChanged, markLabelsChecked, setDiets, SuggestionGone, type SeenLabel, type SeenSuggestion } from "@/lib/cleanup/label-tags";
 import { clearRetiredRecords, RetiredRecordsChanged } from "@/lib/cleanup/retired-records";
 
 export type LabelReply = { ok: true } | { ok: false; error: string };
@@ -21,7 +21,7 @@ const list = <T extends z.ZodType>(row: T) => z.array(row).min(1).max(2000);
 
 async function saveLabels(save: () => Promise<void>): Promise<LabelReply> {
   try { await save(); } catch (error) {
-    if (!(error instanceof LabelsChanged)) throw error;
+    if (!(error instanceof LabelsChanged || error instanceof SuggestionGone)) throw error;
     revalidatePath("/", "layout");
     return { ok: false, error: error.message };
   }
@@ -41,9 +41,22 @@ export async function setLabelAllergens(input: { id: string; add: string[]; remo
   return saveLabels(() => changeAllergens(prisma, id, change));
 }
 export async function acceptLabelSuggestions(input: SeenSuggestion[]) {
-  await requireActiveUser("MANAGER");
+  const user = await requireActiveUser("MANAGER");
   const rows = list(seenSchema.extend({ suggested: z.object({ diet: dietSchema.nullable(), allergens: keysSchema }) })).parse(input);
-  return saveLabels(() => acceptSuggestions(prisma, rows));
+  return saveLabels(() => acceptSuggestions(prisma, rows, user));
+}
+// One suggested tag on one ingredient, from the recipe, event and packet pages.
+const allergenSchema = z.enum(ALLERGENS.map((allergen) => allergen.key));
+export async function addAllergenTag(input: { itemId: string; allergen: string }) {
+  const user = await requireActiveUser("MANAGER");
+  const tag = z.object({ itemId: idSchema, allergen: allergenSchema }).parse(input);
+  return saveLabels(() => addSuggestedTag(prisma, { ...tag, user }));
+}
+export async function dismissAllergenTag(input: { itemId: string; allergen: string; reason: string }): Promise<LabelReply> {
+  const user = await requireActiveUser("MANAGER");
+  const tag = z.object({ itemId: idSchema, allergen: allergenSchema, reason: z.string().trim().max(300) }).parse(input);
+  if (tag.reason.length < 3) return { ok: false, error: "Say why it doesn't apply, e.g. “Label read: no egg”." };
+  return saveLabels(() => dismissSuggestion(prisma, { ...tag, user }));
 }
 // The label check itself. The page asks first and lists every ingredient with its tags.
 export async function markChecked(input: SeenLabel[]) {

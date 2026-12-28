@@ -1,3 +1,4 @@
+import { byproductUseSelect } from "../recipes/byproducts";
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -533,7 +534,7 @@ test("frozen packets preserve nested recipe contents and separate requests acros
     data: { instructions: "New instructions", version: 2 },
   });
   await prisma.item.update({ where: { id: itemId }, data: { allergens: "soy" } });
-  const live = await prisma.recipe.findMany({ include: { items: { include: { item: true } }, components: true } });
+  const live = await prisma.recipe.findMany({ include: { items: { include: { item: true } }, components: true, byproductUses: byproductUseSelect } });
   assert.deepEqual(effectiveAllergens(recipeId, new Map(live.map(row => [row.id, row]))), ["soy"]);
   assert.deepEqual(await loadFrozenPacket(frozen.scope), before);
   assert.deepEqual(await freezePacket(admin, key(), { date }), frozen);

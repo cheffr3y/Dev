@@ -24,9 +24,9 @@ try {
   await page.goto(`${base}/login`); await page.getByLabel("Email").fill("admin@local.test"); await page.getByLabel("Password").fill("local-smoke-only");
   await page.getByRole("button", { name: "Sign in", exact: true }).click(); await page.waitForURL(`${base}/`);
   async function upload(name, mimeType, buffer) {
-    await page.goto(`${base}/invoices`); await page.getByRole("button", { name: "+ Add Invoices", exact: true }).click(); await page.getByLabel("Invoice vendor", { exact: true }).selectOption(vendor.id);
+    await page.goto(`${base}/invoices`); await page.getByRole("button", { name: "Add invoices", exact: true }).click(); await page.getByLabel("Invoice vendor", { exact: true }).selectOption(vendor.id);
     await page.getByLabel("Invoice PDF or photo", { exact: true }).setInputFiles({ name, mimeType, buffer: Buffer.from(buffer) });
-    await page.getByRole("button", { name: "Scan & review →", exact: true }).click(); await page.waitForURL(/\/invoices\?.*id=/);
+    await page.getByRole("button", { name: "Scan & review", exact: true }).click(); await page.waitForURL(/\/invoices\?.*id=/);
     return new URL(page.url()).searchParams.get("id");
   }
   const draftSaved = target => target.getByLabel("Invoice draft status", { exact: true }).getByText("Draft saved to your account", { exact: true }).waitFor();

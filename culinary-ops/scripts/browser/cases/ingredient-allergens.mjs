@@ -28,7 +28,7 @@ async function save(form) {
 async function editCream(page) {
   await page.goto(`${base}/items`);
   const row = page.getByRole("row").filter({ hasText: "Allergen test cream" });
-  const href = await row.getByRole("link", { name: "edit / usage", exact: true }).getAttribute("href");
+  const href = await row.getByRole("link", { name: "Edit / usage", exact: true }).getAttribute("href");
   await page.goto(base + href);
   return page.locator("#ingredientForm");
 }
@@ -46,12 +46,13 @@ try {
   const creamRow = manager.getByRole("row").filter({ hasText: "Allergen test cream" });
   await creamRow.getByRole("list", { name: "Ingredient allergens" }).getByText("Milk", { exact: true }).waitFor();
   await manager.goto(`${base}/recipes`);
-  const soupPath = await manager.getByRole("link", { name: "Allergen test soup", exact: true }).getAttribute("href");
+  await manager.getByRole("button", { name: /^Allergen test soup/ }).click(); await manager.getByRole("heading", { name: "Allergen test soup", exact: true }).waitFor();
+  const soupPath = await manager.getByRole("link", { name: "Open recipe", exact: true }).getAttribute("href");
   await manager.goto(`${base}${soupPath}?edit=1`);
   const soupUrl = base + soupPath;
   const form = manager.locator("#recipeForm");
   const fields = manager.locator(".recipe-editor-workspace");
-  await manager.getByRole("tab", { name: "HACCP & Compliance", exact: true }).click();
+  await manager.getByRole("tab", { name: "HACCP & compliance", exact: true }).click();
   for (const key of ["milk", "soy", "mustard"]) {
     const checkbox = fields.locator(`input[name="allergen"][value="${key}"]`);
     assert.equal(await checkbox.isChecked(), true);
@@ -60,10 +61,10 @@ try {
   assert.equal(await fields.locator('input[value="wheat"]').isChecked(), true);
   assert.deepEqual(await form.evaluate(el => new FormData(el).getAll("allergen")), ["wheat", "gluten"]); // a Wheat tag always implies Gluten
   console.log("Nested ingredient tags are locked; only the manual selection submits.");
-  assert.equal(await manager.getByRole("button", { name: "Save Changes", exact: true }).isDisabled(), true); // nothing to save yet
+  assert.equal(await manager.getByRole("button", { name: "Save changes", exact: true }).isDisabled(), true); // nothing to save yet
   await fields.locator('[name="shelfLife"]').fill("2 days refrigerated");
   const saveRecipe = manager.waitForResponse(response => response.request().method() === "POST");
-  await manager.getByRole("button", { name: "Save Changes", exact: true }).click();
+  await manager.getByRole("button", { name: "Save changes", exact: true }).click();
   await saveRecipe;
   console.log("Recipe save completed.");
   await manager.reload();
@@ -90,7 +91,7 @@ try {
   console.log("Ingredient saves and clearing propagate through nested recipes and prints; manual tags survive recipe saves.");
 
   await manager.goto(`${base}/items`);
-  await manager.getByText("+ Add Ingredient", { exact: true }).click();
+  await manager.getByRole("button", { name: "Add ingredient", exact: true }).click();
   const create = manager.locator("form").filter({ has: manager.getByRole("button", { name: "Add ingredient", exact: true }) });
   const newIngredient = `Allergen test mayonnaise ${Date.now()}`;
   await create.getByLabel("Name", { exact: true }).fill(newIngredient);
@@ -102,16 +103,16 @@ try {
   await newRow.getByRole("list", { name: "Ingredient allergens" }).getByText("Eggs", { exact: true }).waitFor();
   console.log("New ingredient allergen tags persisted.");
   if (process.env.INGREDIENT_REVIEW_DIR) {
-    await manager.getByText("+ Add Ingredient", { exact: true }).click();
+    await manager.getByRole("button", { name: "Add ingredient", exact: true }).click();
     await manager.screenshot({ path: join(process.env.INGREDIENT_REVIEW_DIR, "ingredients.png"), fullPage: true });
   }
   const staff = await login("staff");
   await staff.goto(`${base}/items`);
-  assert.equal(await staff.getByText("+ Add Ingredient", { exact: true }).count(), 0);
-  assert.equal(await staff.getByRole("link", { name: "edit / usage", exact: true }).count(), 0);
+  assert.equal(await staff.getByRole("button", { name: "Add ingredient", exact: true }).count(), 0);
+  assert.equal(await staff.getByRole("link", { name: "Edit / usage", exact: true }).count(), 0);
   await staff.getByRole("row").filter({ hasText: newIngredient }).getByText("Eggs", { exact: true }).waitFor();
   await staff.goto(soupUrl);
-  await staff.getByRole("tab", { name: "HACCP & Compliance", exact: true }).click();
+  await staff.getByRole("tab", { name: "HACCP & compliance", exact: true }).click();
   await staff.getByText("Wheat, Gluten, Mustard", { exact: true }).waitFor();
   console.log("Ingredient creation persists tags; staff can read ingredients and inherited recipe allergens without editing controls.");
 } catch (error) {

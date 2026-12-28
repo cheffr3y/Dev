@@ -65,12 +65,12 @@ export function InvoiceWorkspace({ document, children }: { document: Document; c
     <div id="invoice-workspace" className="scroll-mt-20">
     <div className="sticky top-[var(--top-bar)] z-20 mb-3 flex gap-2 bg-cream py-2 lg:hidden" aria-label="Invoice workspace view">
       <Button type="button" variant={mobileSource ? "secondary" : "primary"} aria-pressed={!mobileSource} onClick={() => setMobileSource(false)}>Review lines</Button>
-      <Button type="button" variant={mobileSource ? "primary" : "secondary"} aria-pressed={mobileSource} onClick={() => setMobileSource(true)}>View invoice · p{page}</Button>
+      <Button type="button" variant={mobileSource ? "primary" : "secondary"} aria-pressed={mobileSource} onClick={() => setMobileSource(true)}>View invoice, p{page}</Button>
     </div>
     <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,0.6fr)_minmax(0,1.4fr)]">
       <section aria-label="Invoice source document" className={`${mobileSource ? "block" : "hidden"} min-w-0 overflow-hidden rounded-lg border border-hairline bg-canvas lg:sticky lg:top-20 lg:block`}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline p-3">
-          <div className="min-w-0"><p className="text-xs font-medium uppercase tracking-wider text-zinc-500">Source document</p><p className="mt-1 break-words text-sm font-medium">{document.filename}</p></div>
+          <div className="min-w-0"><p className="text-[13px] text-muted">Source document</p><p className="mt-1 break-words text-sm font-medium">{document.filename}</p></div>
           <div className="flex gap-3 text-sm text-action underline"><a href={file} target="_blank" rel="noreferrer">Open full invoice</a><a href={`${file}&download=1`}>Download</a></div>
         </div>
         {(document.invoiceNumber || document.notes) && <details className="border-b border-hairline px-3 py-2 text-sm"><summary className="cursor-pointer text-zinc-500">{document.invoiceNumber ? `Invoice ${document.invoiceNumber}` : "Document notes"}</summary>{document.notes && <p className="mt-2 whitespace-pre-wrap break-words">{document.notes}</p>}</details>}

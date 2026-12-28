@@ -7,9 +7,9 @@ import { effectiveAllergens, inheritedAllergenSources, parseAllergens, serialize
 
 test("recipes inherit ingredient tags, manual tags and all levels of sub-recipes in canonical order", () => {
   const byId = new Map<string, AllergenNode>([
-    ["dish", { allergens: "mustard", items: [{ item: { name: "Cream", allergens: "dairy" } }], components: [{ childId: "sauce" }] }],
-    ["sauce", { name: "House sauce", allergens: "fish", items: [{ item: { name: "Mayonnaise", allergens: "eggs,soy" } }], components: [{ childId: "paste" }] }],
-    ["paste", { allergens: null, items: [{ name: "Tahini", allergens: "sesame" }], components: [{ childId: "dish" }, { childId: "missing" }] }],
+    ["dish", { allergens: "mustard", items: [{ item: { name: "Cream", allergens: "dairy" } }], byproductUses: undefined, components: [{ childId: "sauce" }] }],
+    ["sauce", { name: "House sauce", allergens: "fish", items: [{ item: { name: "Mayonnaise", allergens: "eggs,soy" } }], byproductUses: undefined, components: [{ childId: "paste" }] }],
+    ["paste", { allergens: null, items: [{ name: "Tahini", allergens: "sesame" }], byproductUses: undefined, components: [{ childId: "dish" }, { childId: "missing" }] }],
   ]);
   assert.deepEqual(effectiveAllergens("dish", byId), ["milk", "eggs", "fish", "soy", "sesame", "mustard"]);
   assert.deepEqual([...inheritedAllergenSources("dish", byId)], [
@@ -21,7 +21,7 @@ test("recipes inherit ingredient tags, manual tags and all levels of sub-recipes
 
 test("ingredient tag edits propagate dynamically without overwriting manual recipe tags", () => {
   const ingredient = { name: "Cream", allergens: "milk" as string | null };
-  const recipe: AllergenNode = { allergens: "milk,wheat", items: [{ item: ingredient }], components: [] };
+  const recipe: AllergenNode = { allergens: "milk,wheat", items: [{ item: ingredient }], byproductUses: undefined, components: [] };
   const byId = new Map([["dish", recipe]]);
   assert.deepEqual(effectiveAllergens("dish", byId), ["milk", "wheat", "gluten"]);
   assert.equal(inheritedAllergenSources("dish", byId).size, 0);
@@ -39,8 +39,8 @@ test("ingredient tag edits propagate dynamically without overwriting manual reci
 
 test("duplicate sources deduplicate and absent historical ingredient tags add nothing", () => {
   const byId = new Map<string, AllergenNode>([
-    ["dish", { allergens: "dairy,unknown", items: [{ item: { name: "Legacy ingredient" } }, { name: "Butter", allergens: "milk" }], components: [{ childId: "sauce" }] }],
-    ["sauce", { allergens: "milk", components: [{ childId: "dish" }] }],
+    ["dish", { allergens: "dairy,unknown", items: [{ item: { name: "Legacy ingredient" } }, { name: "Butter", allergens: "milk" }], byproductUses: undefined, components: [{ childId: "sauce" }] }],
+    ["sauce", { allergens: "milk", byproductUses: undefined, components: [{ childId: "dish" }] }],
   ]);
   assert.deepEqual(effectiveAllergens("dish", byId), ["milk"]);
   assert.equal(inheritedAllergenSources("dish", byId).size, 0);
@@ -64,10 +64,10 @@ test("print trees carry captured ingredient tags into parent profiles and keep o
     id: "child", name: "Sauce", prodCode: "SCE", version: 1,
     yieldQty: 1, yieldUnit: "qt", instructions: null, allergens: null, criticalNotes: null,
     items: [{ id: "cream", quantity: 1, unit: "qt", note: null, item: { name: "Cream", allergens: "milk" } }],
-    components: [],
+    byproductUses: undefined, components: [],
   };
   const byId = buildRecipeTree([row]);
-  const parent: RecipeTreeNode = { ...byId.get("child")!, id: "parent", name: "Soup", prodCode: "SUP", items: [], components: [{ id: "sauce", childId: "child", quantity: 1, unit: "qt" }] };
+  const parent: RecipeTreeNode = { ...byId.get("child")!, id: "parent", name: "Soup", prodCode: "SUP", items: [], byproductUses: undefined, components: [{ id: "sauce", childId: "child", quantity: 1, unit: "qt" }] };
   byId.set(parent.id, parent);
   const html = renderToStaticMarkup(<RecipeBuildCard node={parent} byId={byId} totalBatches={1} compact={false} depth={0} stack={new Set()} />);
   const firstProfile = html.slice(html.indexOf("Allergen Profile"), html.indexOf('class="recipe-workspace'));
@@ -82,7 +82,7 @@ test("wheat always implies gluten; gluten alone (barley, rye, beer) stays gluten
   assert.deepEqual(parseAllergens("wheat"), ["wheat", "gluten"]);
   assert.equal(serializeAllergens(["wheat", "milk"]), "milk,wheat,gluten");
   assert.deepEqual(parseAllergens("gluten"), ["gluten"]);
-  assert.deepEqual(effectiveAllergens("r", new Map<string, AllergenNode>([["r", { allergens: null, items: [{ item: { name: "Flour", allergens: "wheat" } }], components: [] }]])), ["wheat", "gluten"]);
+  assert.deepEqual(effectiveAllergens("r", new Map<string, AllergenNode>([["r", { allergens: null, items: [{ item: { name: "Flour", allergens: "wheat" } }], byproductUses: undefined, components: [] }]])), ["wheat", "gluten"]);
 });
 
 test("guest menus lead with gluten and still name wheat", async () => {

@@ -35,13 +35,13 @@ try {
   await panel.getByRole("button",{name:"Apply reviewed measurements",exact:true}).click();await panel.getByRole("status").filter({hasText:"Measurements applied"}).waitFor();
   const reviewed=await db.item.findUniqueOrThrow({where:{id:celery.id}});assert.equal(reviewed.unit,"oz");assert.equal(reviewed.unitCost,.2);assert.equal(await db.ingredientMeasurementChange.count({where:{itemId:celery.id}}),1);
   await page.screenshot({path:`${output}/measurements.png`,fullPage:true});
-  await page.goto(`${base}/recipes/${recipe.id}`);await page.getByText("Purchased: 10 oz",{exact:true}).waitFor();
+  await page.goto(`${base}/recipes/${recipe.id}`);await page.getByText("Buy 10 oz",{exact:true}).waitFor();
   await page.goto(`${base}/recipes/${recipe.id}/print?costs=1`);const costs=page.getByRole("region",{name:"Recipe Costing",exact:true});assert.match(await costs.innerText(),/Purchased: 10 oz/);assert.match(await costs.innerText(),/\$2.00/);
   await page.goto(`${base}/menus/${menu.id}`);await page.getByRole("img",{name:/Food cost 40.0%/}).waitFor();
   const pdf=await PDFDocument.create(),font=await pdf.embedFont(StandardFonts.Courier),sheet=pdf.addPage([1000,800]);
   for(let i=0;i<10;i++)sheet.drawText("99010 CELERY HEAD 1/1EA 3 EA 4.40 13.20",{x:35,y:750-i*55,size:16,font});
   const bytes=Buffer.from(await pdf.save());
-  await page.goto(`${base}/invoices`);await page.getByRole("button",{name:"+ Add Invoices",exact:true}).click();await page.getByLabel("Invoice vendor",{exact:true}).selectOption(vendor.id);await page.getByLabel("Invoice PDF or photo",{exact:true}).setInputFiles({name:"soigne-ten-lines.pdf",mimeType:"application/pdf",buffer:bytes});await page.getByRole("button",{name:"Scan & review →",exact:true}).click();await page.waitForURL(/\/invoices\?.*id=/);
+  await page.goto(`${base}/invoices`);await page.getByRole("button",{name:"Add invoices",exact:true}).click();await page.getByLabel("Invoice vendor",{exact:true}).selectOption(vendor.id);await page.getByLabel("Invoice PDF or photo",{exact:true}).setInputFiles({name:"soigne-ten-lines.pdf",mimeType:"application/pdf",buffer:bytes});await page.getByRole("button",{name:"Scan & review",exact:true}).click();await page.waitForURL(/\/invoices\?.*id=/);
   // Roadmap 1.8: rewritten for the invoice grid (the one-line-at-a-time review was removed in 1.6).
   const documentId=new URL(page.url()).searchParams.get("id"),review=page.getByRole("region",{name:"Invoice purchase review",exact:true});
   const approveAll=review.getByRole("button",{name:"Approve All Matched Lines (10)",exact:true});await approveAll.waitFor({timeout:180000});
@@ -64,13 +64,13 @@ try {
   assert.match(await summary.innerText(),/\$132.00/);assert.match(await summary.innerText(),/Accounting total confirmed/);
   assert.equal((await db.operatingFoodExpense.findUniqueOrThrow({where:{invoiceDocumentId:documentId}})).amountCents,13200);
   assert.equal((await db.invoiceDocument.findUniqueOrThrow({where:{id:documentId}})).reviewState,"COMPLETE");
-  await summary.getByText("1 ingredient price changed · 2 affected recipes",{exact:true}).click();await summary.getByRole("link",{name:parent.name,exact:true}).waitFor();
+  await summary.getByText("1 ingredient price changed, 2 affected recipes",{exact:true}).click();await summary.getByRole("link",{name:parent.name,exact:true}).waitFor();
   const nextResponse=await page.request.post(`${base}/api/invoices`,{multipart:{file:{name:"soigne-next.pdf",mimeType:"application/pdf",buffer:Buffer.concat([bytes,Buffer.from("\n% next")])}}});
   const nextBody=await nextResponse.text();assert.equal(nextResponse.status(),200,`next invoice upload: ${nextBody.slice(0,300)}`);const nextId=JSON.parse(nextBody).id;assert.ok(nextId,`next invoice upload returned no id: ${nextBody.slice(0,300)}`);
   await page.reload();await summary.getByRole("heading",{name:"Invoice review complete",exact:true}).waitFor();
   await page.screenshot({path:`${output}/complete-desktop.png`,fullPage:true});
   await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.screenshot({path:`${output}/complete-mobile.png`,fullPage:true});
-  const nextLink=summary.getByRole("link",{name:"Review next invoice →",exact:true});
+  const nextLink=summary.getByRole("link",{name:"Review next invoice",exact:true});
   assert.equal(new URL(await nextLink.getAttribute("href"),base).searchParams.get("id"),nextId,"the next invoice is the one just uploaded");
   await nextLink.click();
   try{await page.waitForURL(url=>url.searchParams.get("id")===nextId,{timeout:30000});}

@@ -28,14 +28,14 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
 
   const stage = stageOf(proposal.stage);
   const eventLink = proposal.event
-    ? <Link href={`/events/${proposal.event.id}`} className="text-sm text-action hover:underline">On the calendar →</Link>
+    ? <Link href={`/events/${proposal.event.id}`} className="text-sm text-action hover:underline">On the calendar</Link>
     : canEdit && proposal.date && proposal.venueId
       ? <form action={createCalendarEvent}><input type="hidden" name="id" value={id} /><button type="submit" className="text-sm text-action hover:underline">Put on the calendar</button></form>
       : null;
 
   return (
     <div>
-      <Link href="/proposals" className="mb-4 inline-block text-sm text-action hover:underline">← Event Proposals</Link>
+      <Link href="/proposals" className="mb-4 inline-block text-sm text-action hover:underline">Back to event proposals</Link>
       <PageHeader
         title={proposal.title}
         context={[proposal.date?.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) ?? "No date yet", proposal.venue?.name]}
@@ -48,7 +48,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
         initialPlan={plan}
         venues={rooms.filter(r => !r.isRoom).map(r => ({ id: r.id, label: r.label, code: r.code }))}
         rooms={rooms.map(r => ({ id: r.id, label: r.label }))}
-        menus={menus.map(m => ({ id: m.id, label: m.date ? `${m.name} · ${m.date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}` : m.name }))}
+        menus={menus.map(m => ({ id: m.id, label: m.date ? `${m.name}, ${m.date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}` : m.name }))}
         menuFoodById={menuFoodById}
         canEdit={canEdit}
         eventLink={eventLink}

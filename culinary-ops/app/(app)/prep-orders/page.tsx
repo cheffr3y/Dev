@@ -52,8 +52,8 @@ export default async function DailyPrep({
   return (
     <div className="workday-prep">
       <PageHeader
-        title="Daily Prep"
-        subtitle="Shared production · All destination venues"
+        title="Daily prep"
+        subtitle="Shared production. All destination venues."
         action={
           <LinkButton href={`/prep-orders/requests?date=${day}`}>
             Place order
@@ -93,7 +93,7 @@ export default async function DailyPrep({
             className="text-action-strong"
             href={`/prep-orders/closeout?date=${day}`}
           >
-            Open daily worksheet →
+            Open daily worksheet
           </Link>
         )}
       </div>
@@ -104,7 +104,7 @@ export default async function DailyPrep({
           day: "numeric",
           timeZone: "UTC",
         })}
-        {closeout?.finalizedAt ? " · Day finished" : ""}
+        {closeout?.finalizedAt ? ", day finished" : ""}
       </h2>
       {!groups.length && (
         <Card className="p-6">
@@ -133,7 +133,7 @@ export default async function DailyPrep({
                       {row.venueName}
                     </Link>
                     <span>
-                      {row.quantity} {row.unit} ·{" "}
+                      {row.quantity} {row.unit},{" "}
                       {["MADE", "SHORT", "NOT_MADE"].includes(row.status)
                         ? "Results recorded"
                         : "Ordered"}

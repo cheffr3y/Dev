@@ -38,12 +38,12 @@ export default async function ScanProjectPage({ searchParams }: { searchParams: 
       <Card className="space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2"><Badge color={job?.reviewedAt ? "green" : job?.finishedAt ? "amber" : job ? "blue" : "gray"}>{job?.reviewedAt ? "Reviewed" : job?.finishedAt ? "Awaiting review" : job ? "In progress" : "Ready to start"}</Badge><span className="text-sm tabular-nums">{day}</span></div>
         {facts.lot && <p className="text-sm">Lot <strong className="tabular-nums">{facts.lot}</strong></p>}
-        <p className="text-sm">Planned: {facts.expectedQty == null ? "Verify quantity" : Number(facts.expectedQty.toFixed(4))} {facts.expectedUnit}{facts.printScale !== 1 ? ` · ${facts.printScale}× print copy` : ""}</p>
+        <p className="text-sm">Planned: {facts.expectedQty == null ? "Verify quantity" : Number(facts.expectedQty.toFixed(4))} {facts.expectedUnit}{facts.printScale !== 1 ? `, ${facts.printScale}× print copy` : ""}</p>
         {job && <div className="space-y-1 text-sm">
-          <p>Cook: <strong>{job.cookName}</strong> · Started by {job.startedBy.name}</p><p>Started {fmtTime(job.startedAt)}</p>
-          {job.finishedAt && <><p>Finished {fmtTime(job.finishedAt)} · Recorded by {job.finishedBy?.name}</p><p className="text-lg font-semibold">{durationLabel(elapsedMinutes(job.startedAt, job.finishedAt))} elapsed</p><p>Cook-reported yield: <strong>{job.actualQty} {job.actualUnit}</strong> · Labeled and dated</p></>}
+          <p>Cook: <strong>{job.cookName}</strong>, started by {job.startedBy.name}</p><p>Started {fmtTime(job.startedAt)}</p>
+          {job.finishedAt && <><p>Finished {fmtTime(job.finishedAt)}, recorded by {job.finishedBy?.name}</p><p className="text-lg font-semibold">{durationLabel(elapsedMinutes(job.startedAt, job.finishedAt))} elapsed</p><p>Cook-reported yield: <strong>{job.actualQty} {job.actualUnit}</strong>, Labeled and dated</p></>}
           {job.notes && <p className="whitespace-pre-wrap pt-2">{job.notes}</p>}
-          {job.reviewedAt && <p className="pt-2">Reviewed yield: <strong>{job.reviewedQty} {job.reviewedUnit}</strong> · Reviewed by {job.reviewedBy?.name} · {fmtTime(job.reviewedAt)}{job.reviewNote ? ` · ${job.reviewNote}` : ""}</p>}
+          {job.reviewedAt && <p className="pt-2">Reviewed yield: <strong>{job.reviewedQty} {job.reviewedUnit}</strong>, reviewed by {job.reviewedBy?.name}, {fmtTime(job.reviewedAt)}{job.reviewNote ? `, ${job.reviewNote}` : ""}</p>}
         </div>}
         <p className="text-xs text-zinc-500">Elapsed time includes cooking and waiting. It is recorded separately from person-minutes used for accounting.</p>
         {!job && (closed || !target?.available) ? <p>This project is completed or cancelled. Its saved records are read-only.</p> : <JobForm key={`${job?.id ?? "new"}-${!!job?.finishedAt}-${!!job?.reviewedAt}`} source={ref} cookName={user.name} canFinish={user.role !== "STAFF" || user.id === job?.startedByUserId} admin={user.role === "ADMIN"} currentTime={new Date().toISOString()}
@@ -64,12 +64,12 @@ export default async function ScanProjectPage({ searchParams }: { searchParams: 
   ]);
   const uniquePrep = [...new Map(prep.map(line => [`${line.recipeId}:${line.lot}`, line])).values()];
   return <div className="mx-auto max-w-2xl space-y-5">
-    <PageHeader title="Production projects" subtitle={`${day}${query.week ? " · Week view" : ""} · Choose your work, then start its timer.`} />
+    <PageHeader title="Production projects" subtitle={`${day}${query.week ? ", week view" : ""}, choose your work, then start its timer.`} />
     <form className="flex gap-2">{query.type && <input type="hidden" name="type" value={query.type} />}{query.recipe && <input type="hidden" name="recipe" value={query.recipe} />}<input aria-label="Production date" name="date" type="date" defaultValue={day} className="min-h-11 rounded border border-hairline bg-canvas p-2" /><button className="rounded border border-hairline px-4">View</button></form>
     {uniquePrep.length === 0 && banquets.length === 0 && <Card className="p-5">No printed prep lots or active banquet projects for this date.</Card>}
-    {uniquePrep.map(line => <Link key={line.id} href={jobScanHref({ kind: "PREP", lineId: line.id, scale: 1 })} className="block rounded-lg border border-hairline bg-canvas p-4"><strong>{line.recipe.name}</strong><span className="mt-1 block text-sm text-zinc-500">Prep · Lot {line.lot}</span></Link>)}
-    {banquets.map(line => <Link key={line.id} href={jobScanHref({ kind: "BANQUET", lineId: line.id })} className="block rounded-lg border border-hairline bg-canvas p-4"><strong>{line.recipe.name}</strong><span className="mt-1 block text-sm text-zinc-500">{line.banquet.name} · {line.orderedQty} {line.unit}</span></Link>)}
-    {jobs.length > 0 && <section className="space-y-3"><h2 className="font-semibold">Recent project logs</h2>{jobs.map(log => <Link key={log.id} href={`/prep-orders/closeout/scan?job=${log.id}`} className="block rounded-lg border border-hairline p-4 text-sm">{log.recipeName} · {log.cookName} · {log.reviewedAt ? "Reviewed" : log.finishedAt ? "Awaiting review" : "In progress"}</Link>)}</section>}
+    {uniquePrep.map(line => <Link key={line.id} href={jobScanHref({ kind: "PREP", lineId: line.id, scale: 1 })} className="block rounded-lg border border-hairline bg-canvas p-4"><strong>{line.recipe.name}</strong><span className="mt-1 block text-sm text-zinc-500">Prep, Lot {line.lot}</span></Link>)}
+    {banquets.map(line => <Link key={line.id} href={jobScanHref({ kind: "BANQUET", lineId: line.id })} className="block rounded-lg border border-hairline bg-canvas p-4"><strong>{line.recipe.name}</strong><span className="mt-1 block text-sm text-zinc-500">{line.banquet.name}, {line.orderedQty} {line.unit}</span></Link>)}
+    {jobs.length > 0 && <section className="space-y-3"><h2 className="font-semibold">Recent project logs</h2>{jobs.map(log => <Link key={log.id} href={`/prep-orders/closeout/scan?job=${log.id}`} className="block rounded-lg border border-hairline p-4 text-sm">{log.recipeName}, {log.cookName}, {log.reviewedAt ? "Reviewed" : log.finishedAt ? "Awaiting review" : "In progress"}</Link>)}</section>}
     {user.role === "ADMIN" && <LinkButton href={`/prep-orders/jobs?date=${day}`}>Review project logs</LinkButton>}
   </div>;
 }

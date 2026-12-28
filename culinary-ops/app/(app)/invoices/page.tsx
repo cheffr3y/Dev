@@ -75,8 +75,8 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
       changes: changed, recipes: affectedRecipes(graph, changed.map(change => change.id)).map(recipe => ({ id: recipe.id, name: recipe.name })), nextHref: next ? href({ id: next.id, page: null, state: null }) : null };
   }
   const inbox = <section id="invoice-inbox" aria-label="Invoice inbox" className="scroll-mt-20 space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Invoice inbox</h2><span className="text-sm text-zinc-500">{total} invoices · Page {currentPage} of {pages}</span></div>
-    <nav aria-label="Invoice status filters" className="flex flex-wrap gap-2">{[null, ...invoiceStates].map(value => <Link key={value ?? "ALL"} aria-current={value === filter ? "page" : undefined} className={`rounded-full border px-3 py-1.5 text-sm ${value === filter ? "border-primary bg-primary text-white" : "border-hairline bg-canvas"}`} href={href({ state: value, page: null })}>{value ? invoiceStateLabels[value] : "All"} · {counts.reduce((sum, row) => sum + (!value || row.reviewState === value ? row._count : 0), 0)}</Link>)}</nav>
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Invoice inbox</h2><span className="text-sm text-zinc-500">{total} invoices, page {currentPage} of {pages}</span></div>
+    <nav aria-label="Invoice status filters" className="flex flex-wrap gap-2">{[null, ...invoiceStates].map(value => <Link key={value ?? "ALL"} aria-current={value === filter ? "page" : undefined} className={`rounded-full border px-3 py-1.5 text-sm ${value === filter ? "border-primary bg-primary text-white" : "border-hairline bg-canvas"}`} href={href({ state: value, page: null })}>{value ? invoiceStateLabels[value] : "All"} {counts.reduce((sum, row) => sum + (!value || row.reviewState === value ? row._count : 0), 0)}</Link>)}</nav>
     <Form action="/invoices" className="grid grid-cols-2 items-end gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
       {id && <input type="hidden" name="id" value={id} />}{filter && <input type="hidden" name="state" value={filter} />}
       <label className="col-span-2 min-w-0 text-sm md:col-span-1">
@@ -99,11 +99,11 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
       <Button type="submit" variant="secondary" className="col-span-2 md:col-span-1">Filter invoices</Button>
     </Form>
     <InvoiceRows rows={documents.map(document => ({ ...inboxRow(document, vendors), href: href({ id: document.id }) }))} />
-    {pages > 1 && <nav aria-label="Invoice pages" className="flex justify-between text-sm">{currentPage > 1 ? <Link href={href({ page: String(currentPage - 1) })}>← Previous page</Link> : <span />}{currentPage < pages && <Link href={href({ page: String(currentPage + 1) })}>Next page →</Link>}</nav>}
+    {pages > 1 && <nav aria-label="Invoice pages" className="flex justify-between text-sm">{currentPage > 1 ? <Link href={href({ page: String(currentPage - 1) })}>Previous page</Link> : <span />}{currentPage < pages && <Link href={href({ page: String(currentPage + 1) })}>Next page</Link>}</nav>}
   </section>;
   return <div className={selected ? "page-wide space-y-5" : "space-y-5"}>
-    {!selected && <PageHeader title="Invoices" subtitle="Review purchases, protect ingredient costs, and keep accounting clear." action={<DrawerButton drawer="invoice-upload">+ Add Invoices</DrawerButton>} />}
-    {discarded === "1" && !selected && <p role="status" className="text-sm">Invoice discarded. Use + Add Invoices to start fresh.</p>}
+    {!selected && <PageHeader title="Invoices" subtitle="Review purchases, protect ingredient costs, and keep accounting clear." action={<DrawerButton drawer="invoice-upload">Add invoices</DrawerButton>} />}
+    {discarded === "1" && !selected && <p role="status" className="text-sm">Invoice discarded. Choose Add invoices to start fresh.</p>}
     {/* Same place in both views: opening the first upload must not stop the rest of the queue. */}
     <InvoiceArchive key="invoice-upload" vendors={vendors} openOnLoad={adding === "1"} />
     {!selected && inbox}
@@ -111,18 +111,18 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
     {selected && review && <div id="invoice-review" className="scroll-mt-20"><InvoiceDraftProvider key={selected.id} documentId={selected.id} sourceRevision={selected.ocrRevision} initial={initialDraft} done={selected.reviewState === "COMPLETE"}>
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <InvoiceDraftLink href={href()} className="text-sm text-action underline">← Back to invoice inbox</InvoiceDraftLink>
+          <InvoiceDraftLink href={href()} className="text-sm text-action underline">Back to invoice inbox</InvoiceDraftLink>
           <h1 className="mt-2 break-words text-xl font-semibold">{selected.filename}</h1>
           <p className="mt-1 break-words text-sm text-zinc-500">
-            {vendorName ?? "No vendor yet"}{selected.invoiceNumber ? ` · Invoice #${selected.invoiceNumber}` : ""}
+            {vendorName ?? "No vendor yet"}{selected.invoiceNumber ? `, invoice #${selected.invoiceNumber}` : ""}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3"><Badge color={selected.reviewState === "COMPLETE" ? "green" : selected.reviewState === "NEEDS_ATTENTION" ? "amber" : "blue"}>
           {invoiceStateLabels[selected.reviewState as InvoiceState] ?? "Needs review"}
-        </Badge><DrawerButton drawer="invoice-upload" variant="secondary">+ Add Invoices</DrawerButton></div>
+        </Badge><DrawerButton drawer="invoice-upload" variant="secondary">Add invoices</DrawerButton></div>
       </header>
       {completion && <InvoiceCompletion data={completion} />}
-      <InvoiceWorkspace document={selected}><InvoicePurchaseReview defaultVenueId={user.homeVenueId} invoice={{ id: selected.id, filename: selected.filename, vendor: selected.vendor?.name ?? null, invoiceNumber: selected.invoiceNumber }} vendorId={selected.vendorId} lineRevision={selected.lineRevision} invoiceTotalCents={selected.invoiceTotalCents} complete={selected.reviewState === "COMPLETE"} lines={review[0]} expense={expense} vendors={vendors} venues={review[1].map(venue => ({ id: venue.id, name: venue.name }))} items={review[2].map(item => {const learned=review[5].find(alias=>alias.itemId===item.id);return { ...item, label: item.name, meta: `${item.unit} · ${item.vendor?.name ?? "No catalog vendor"}`, keywords: [item.sku, item.gcode, item.vendor?.name].filter(Boolean).join(" "),invoiceDefaults:learned?{unit:learned.defaultUnit,packQty:learned.defaultPackQty,packUnit:learned.defaultPackUnit,rawCode:learned.rawCode}:null };})} /></InvoiceWorkspace>
+      <InvoiceWorkspace document={selected}><InvoicePurchaseReview defaultVenueId={user.homeVenueId} invoice={{ id: selected.id, filename: selected.filename, vendor: selected.vendor?.name ?? null, invoiceNumber: selected.invoiceNumber }} vendorId={selected.vendorId} lineRevision={selected.lineRevision} invoiceTotalCents={selected.invoiceTotalCents} complete={selected.reviewState === "COMPLETE"} lines={review[0]} expense={expense} vendors={vendors} venues={review[1].map(venue => ({ id: venue.id, name: venue.name }))} items={review[2].map(item => {const learned=review[5].find(alias=>alias.itemId===item.id);return { ...item, label: item.name, meta: `${item.unit}, ${item.vendor?.name ?? "No catalog vendor"}`, keywords: [item.sku, item.gcode, item.vendor?.name].filter(Boolean).join(" "),invoiceDefaults:learned?{unit:learned.defaultUnit,packQty:learned.defaultPackQty,packUnit:learned.defaultPackUnit,rawCode:learned.rawCode}:null };})} /></InvoiceWorkspace>
       <div className="mt-4">
         <InvoiceDiscard documentId={selected.id} filename={selected.filename} lineRevision={selected.lineRevision} ocrRevision={selected.ocrRevision} savedLines={review[0].filter(line => !line.voided).length} expense={spending ? { revision: spending.revision, active: !spending.voided, amountCents: spending.amountCents } : null} />
       </div>

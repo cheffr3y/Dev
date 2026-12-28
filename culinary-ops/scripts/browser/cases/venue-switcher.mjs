@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { launchBrowser, browserBaseUrl } from "../harness.mjs";
 
-// Roadmap 2.1: the "Default venue" picker sets the venue on Schedule, Monthly Tracker and new records, never on Today.
+// Roadmap 2.1: the "Default venue" picker sets the venue on Schedule, Monthly tracker and new records, never on Today.
 const base = browserBaseUrl(), browser = await launchBrowser();
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -26,7 +26,7 @@ try {
   await picker.selectOption(target.id);
   // Today shows every venue (Jeff, 2026-11-29); the choice is saved and other pages follow it.
   await page.waitForFunction(id => document.querySelector('select[aria-label="Default venue"]')?.value === id && !document.querySelector('select[aria-label="Default venue"]')?.disabled, target.id);
-  await page.getByText(/ · All venues · Welcome/).waitFor();
+  await page.getByText("All venues", { exact: true }).waitFor();
   assert.equal(await contents(), before, "Changing the default venue leaves Today the same");
   console.log(`Picker switched to ${name}; Today still shows all venues.`);
   const output = "/tmp/venue-switcher-review"; await mkdir(output, { recursive: true });
@@ -34,7 +34,7 @@ try {
 
   await page.goto(`${base}/schedule/cooks`);
   assert.equal(await page.getByLabel("Default venue", { exact: true }).inputValue(), target.id, "The choice follows you to other pages");
-  await page.getByText(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} · \\d+ active cook`)).waitFor();
+  await page.getByText(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}, \\d+ active cook`)).waitFor();
   await page.goto(`${base}/schedule`);
   await page.locator("main header").getByText(name, { exact: true }).waitFor(); // the week names its venue
   await page.reload();

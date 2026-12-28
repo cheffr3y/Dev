@@ -33,14 +33,14 @@ try {
   await page.waitForLoadState("networkidle");
   assert.equal((await nav.locator('[aria-current="page"]').textContent()).replace(/\d+$/, ""), "Ordering");
   const tabs = page.getByRole("navigation", { name: "Ordering pages", exact: true });
-  assert.deepEqual((await tabs.getByRole("link").allTextContents()).map(text => text.replace(/\d+\+?$/, "")), ["Invoices", "Ingredients", "Cleanup", "Vendors", "Monthly Tracker"]);
+  assert.deepEqual((await tabs.getByRole("link").allTextContents()).map(text => text.replace(/\d+\+?$/, "")), ["Invoices", "Ingredients", "Cleanup", "Vendors", "Monthly tracker"]);
   assert.equal((await tabs.locator('[aria-current="page"]').textContent()).replace(/\d+\+?$/, ""), "Invoices");
   await page.screenshot({ path: `${output}/desktop-invoices.png`, caret: "initial" });
   // Hovering another section shows its pages; a page can be opened straight from there.
   await nav.getByRole("link", { name: "Events", exact: true }).hover();
   const flyout = nav.getByRole("group", { name: "Events pages", exact: true });
   await flyout.waitFor();
-  assert.deepEqual(await flyout.getByRole("link").allTextContents(), ["Custom Menus", "Banquets", "Events", "Proposals", "Festivals"]);
+  assert.deepEqual(await flyout.getByRole("link").allTextContents(), ["Custom menus", "Banquets", "Events", "Proposals", "Festivals"]);
   await page.screenshot({ path: `${output}/desktop-flyout.png`, caret: "initial" });
   await flyout.getByRole("link", { name: "Banquets", exact: true }).click();
   await page.waitForURL(`${base}/banquets`);
@@ -65,8 +65,8 @@ try {
   await page.goto(`${base}/recipes?q=Clipboard&sort=name&keep=1`);
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => { window.urlStateMarker = "same-document"; });
-  assert.equal(await page.getByLabel("Filter recipes").inputValue(), "Clipboard");
-  await page.getByLabel("Filter recipes").fill("Nested");
+  assert.equal(await page.getByLabel("Search recipes").inputValue(), "Clipboard");
+  await page.getByLabel("Search recipes").fill("Nested");
   await page.waitForURL(url => url.searchParams.get("q") === "Nested");
   await page.getByLabel("Sort recipes").selectOption("cost");
   await page.waitForURL(url => url.searchParams.get("sort") === "cost");
@@ -74,7 +74,9 @@ try {
   await page.waitForURL(url => url.searchParams.get("sort") === "name");
   await page.waitForFunction(() => document.querySelector('select[aria-label="Sort recipes"]')?.value === "name");
   assert.equal(await page.getByLabel("Sort recipes").inputValue(), "name");
-  await page.getByRole("link", { name: "Clipboard Nested Dish", exact: true }).click();
+  await page.getByRole("button", { name: /^Clipboard Nested Dish/ }).click();
+  await page.getByRole("heading", { name: "Clipboard Nested Dish", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Quick look" }).or(page.getByRole("link", { name: "Quick look" })).click();
   const inspector = page.getByRole("dialog");
   await inspector.getByRole("heading", { name: "Clipboard Nested Dish", exact: true }).first().waitFor();
   assert.equal(new URL(page.url()).searchParams.get("keep"), "1");
@@ -181,9 +183,9 @@ try {
   await drawer.getByRole("link", { name: "Recipes", exact: true }).click();
   await page.waitForURL(`${base}/recipes`);
   await drawer.waitFor({ state: "hidden" });
-  await page.getByRole("navigation", { name: "Recipes pages", exact: true }).getByRole("link", { name: "Home Meal Replacement", exact: true }).click();
+  await page.getByRole("navigation", { name: "Recipes pages", exact: true }).getByRole("link", { name: "Home meal replacement", exact: true }).click();
   await page.waitForURL(`${base}/to-go`);
-  await page.getByRole("heading", { name: "HMR Rollouts", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "HMR rollouts", exact: true }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   for (const role of ["manager", "staff"]) {
     const roleContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -205,7 +207,7 @@ try {
     assert.equal(await roleTabs.getByRole("link", { name: "Order Guides", exact: true }).count(), 0);
     assert.equal(await roleTabs.getByRole("link", { name: "Invoices", exact: true }).count(), role === "manager" ? 1 : 0);
     if (role === "staff") await rolePage.goto(`${base}/invoices`);
-    // Staff are sent to Today (Daily Prep is hidden since 2026-11-29).
+    // Staff are sent to Today (Daily prep is hidden since 2026-11-29).
     await rolePage.waitForURL(`${base}/${role === "manager" ? "invoices" : ""}`);
     await roleContext.close();
   }

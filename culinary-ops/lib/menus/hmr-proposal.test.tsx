@@ -9,7 +9,7 @@ import { toGoPacketMode, TO_GO_PACKETS } from "./to-go-options";
 test("proposal pricing uses food cost even when legacy packaging facts exist", () => {
   const now = new Date();
   const recipe: RolloutRecipe = { id: "potatoes", name: "Potatoes", yieldQty: 10, yieldUnit: "lb", station: null, menuPrice: null, allergens: null,
-    components: [], items: [{ quantity: 5, unit: "lb", item: { id: "butter", name: "Butter", category: "Dairy", unit: "lb", unitCost: 4, priceUpdatedAt: now } }],
+    byproductUses: undefined, components: [], items: [{ quantity: 5, unit: "lb", item: { id: "butter", name: "Butter", category: "Dairy", unit: "lb", unitCost: 4, priceUpdatedAt: now } }],
   };
   const item: ToGoLine = { id: "item", name: "Mashed Potatoes", recipeId: recipe.id, section: "Sides", description: "Yukon gold potatoes and butter",
     sellingUnit: "lb", recipeQtyPerUnit: null, recipeAmountUnit: null, price: 9, packagingCost: 999,

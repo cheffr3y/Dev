@@ -39,7 +39,7 @@ try {
   let answer = false; const asked = [];
   page.on("dialog", dialog => { asked.push(dialog.message()); void (answer ? dialog.accept() : dialog.dismiss()); });
   const cases = [
-    { name: "vendor", url: "/vendors", button: () => page.locator("form").filter({ has: page.locator(`input[value="${records.vendor.id}"]`) }).getByRole("button", { name: "delete", exact: true }), exists: () => db.vendor.findUnique({ where: { id: records.vendor.id } }) },
+    { name: "vendor", url: "/vendors", button: () => page.locator("form").filter({ has: page.locator(`input[value="${records.vendor.id}"]`) }).getByRole("button", { name: "Delete", exact: true }), exists: () => db.vendor.findUnique({ where: { id: records.vendor.id } }) },
     { name: "ingredient", url: `/items?q=${encodeURIComponent(records.item.name)}`, button: () => page.locator("form").filter({ has: page.locator(`input[value="${records.item.id}"]`) }).getByRole("button", { name: "Delete", exact: true }).first(), exists: () => db.item.findUnique({ where: { id: records.item.id } }) },
     { name: "prep order", url: `/prep-orders/${records.prep.id}`, button: () => page.getByRole("button", { name: "Delete prep order", exact: true }), exists: () => db.prepOrder.findUnique({ where: { id: records.prep.id } }) },
     { name: "event", url: `/events/${records.event.id}`, button: () => page.getByRole("button", { name: "Delete event", exact: true }), exists: () => db.event.findUnique({ where: { id: records.event.id } }) },

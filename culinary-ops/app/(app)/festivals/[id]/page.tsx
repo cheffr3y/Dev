@@ -1,3 +1,4 @@
+import { sentenceCase } from "@/lib/format/sentence-case";
 import { VenueOptions } from "@/components/VenueOptions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -78,19 +79,19 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
     <div>
       <div className="no-print mb-4">
         <Link href="/festivals" className="text-sm text-action hover:underline">
-          ← Festivals
+          Back to festivals
         </Link>
       </div>
 
       <PageHeader
         title={festival.name}
-        subtitle={`${festival.date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}${festival.venue ? ` · ${festival.venue.name}` : ""}`}
+        subtitle={`${festival.date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}${festival.venue ? `, ${festival.venue.name}` : ""}`}
         action={
           <div className="flex items-center gap-2">
             <Badge color={CONFIDENCE_COLOR[festival.forecastConfidence]}>
-              {festival.forecastConfidence.toLowerCase()} confidence
+              {sentenceCase(festival.forecastConfidence)} confidence
             </Badge>
-            <Badge color={STATUS_COLOR[festival.status]}>{festival.status.toLowerCase()}</Badge>
+            <Badge color={STATUS_COLOR[festival.status]}>{sentenceCase(festival.status)}</Badge>
           </div>
         }
       />
@@ -101,7 +102,7 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
         <CardHeader>{todo.length ? `Still to fill in (${todo.length})` : "Plan complete"}</CardHeader>
         {todo.length ? <ul className="divide-y divide-zinc-100">{todo.map(item => <li key={item.key}>
           <Link href={tabHref[item.tab]} className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-zinc-50">
-            <span>{item.text}</span><span className="shrink-0 text-xs text-zinc-500">{item.tab === "overview" ? "Assumptions ↓" : item.tab === "menu" ? "Menu & forecast →" : "Accounting →"}</span>
+            <span>{item.text}</span><span className="shrink-0 text-xs text-zinc-500">{item.tab === "overview" ? "Assumptions" : item.tab === "menu" ? "Menu & forecast" : "Accounting"}</span>
           </Link></li>)}</ul>
           : <p className="px-5 py-3 text-sm text-zinc-600">Attendance, menu, recipes, prices, labor and expenses are all in. Totals below are complete.</p>}
       </Card>
@@ -136,7 +137,7 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
         {/* Tents */}
         <Card>
           <CardHeader>Tents</CardHeader>
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto"><table className="w-full text-sm">
             <tbody className="divide-y divide-zinc-100">
               {festival.tents.length === 0 && (
                 <tr>
@@ -158,7 +159,7 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
                           className="rounded border border-zinc-300 px-1.5 py-0.5 text-sm"
                         />
                         <button className="no-print rounded border border-zinc-300 px-1.5 py-0.5 text-xs hover:bg-zinc-100">
-                          ✓
+                          Save
                         </button>
                       </form>
                     ) : (
@@ -177,7 +178,7 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
                           className="text-xs text-safety-500 hover:underline"
                           title="Removes the tent AND its menu items"
                         >
-                          remove tent &amp; its items
+                          Remove tent &amp; its items
                         </button>
                       </form>
                     </td>
@@ -185,7 +186,7 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           {canEdit && (
             <div className="border-t border-zinc-100 p-4 no-print">
               <form action={addTent} className="flex items-end gap-2">
@@ -278,11 +279,11 @@ export default async function FestivalOverviewPage({ params }: { params: Promise
             <CardHeader>Assumptions</CardHeader>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 p-4 text-sm">
               <div>
-                <dt className="text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">Capture rate</dt>
+                <dt className="text-[13px] text-muted">Capture rate</dt>
                 <dd className="text-zinc-800">{Math.round(festival.captureRate * 100)}%</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-[0.02em] text-zinc-500 font-semibold">Buffer</dt>
+                <dt className="text-[13px] text-muted">Buffer</dt>
                 <dd className="text-zinc-800">{Math.round(festival.bufferPct * 100)}%</dd>
               </div>
             </dl>

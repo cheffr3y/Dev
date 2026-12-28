@@ -41,6 +41,8 @@ export class RowSaves {
   private listeners = new Set<() => void>();
   private waiting: Array<() => void> = [];
   private changed = false;
+  /** Goes up whenever any row changes, for something that watches them all. */
+  revision = 0;
 
   constructor(
     private send: (id: string, patch: Values) => Promise<SaveReply>,
@@ -51,6 +53,7 @@ export class RowSaves {
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   row = (id: string): RowView => this.rows.get(id) ?? EMPTY;
   private put(id: string, patch: Partial<Row>) {
+    this.revision++;
     this.rows.set(id, { ...this.row(id), ...patch });
     this.listeners.forEach((listener) => listener());
   }
@@ -76,6 +79,7 @@ export class RowSaves {
   /** Dishes that are no longer on the page have nothing left to save. */
   keepOnly(ids: string[]) {
     for (const id of [...this.rows.keys()]) if (!ids.includes(id)) this.rows.delete(id);
+    this.revision++;
     this.listeners.forEach((listener) => listener());
   }
 

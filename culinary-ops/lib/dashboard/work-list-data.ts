@@ -1,3 +1,4 @@
+import { byproductUseSelect } from "../recipes/byproducts";
 import { prisma } from "../db/prisma";
 import { baselineChanges, baselineInclude, baselineSchema, captureBaseline } from "../banquets/banquet-baseline";
 import { dishGapNames, type DishLine } from "../ingredients/ingredient-scope";
@@ -20,7 +21,7 @@ export async function loadWorkList(venueId: string | null, seesInvoices: boolean
     prisma.customMenu.findMany({ where: { date, status: { in: ["DRAFT", "CONFIRMED"] }, ...shared }, select: { id: true, name: true, date: true, guestCount: true, style: true, items: { select: { recipeId: true, totalQty: true, expectedOrders: true, item: { select: { id: true, name: true, unitCost: true, priceUpdatedAt: true, allergenReviewedAt: true } } } } } }),
     prisma.festival.findMany({ where: { date, status, ...shared }, select: { id: true, name: true, date: true, menuItems: { select: { recipeId: true } } } }),
     seesInvoices ? prisma.invoiceDocument.groupBy({ by: ["reviewState"], where: { reviewState: { in: ["NEEDS_REVIEW", "IN_PROGRESS", "NEEDS_ATTENTION", "READY"] } }, _count: true }) : Promise.resolve(null),
-    prisma.recipe.findMany({ select: { id: true, components: { select: { childId: true } }, items: { select: { item: { select: { id: true, name: true, unitCost: true, priceUpdatedAt: true, allergenReviewedAt: true } } } } } }),
+    prisma.recipe.findMany({ select: { id: true, byproductUses: byproductUseSelect, components: { select: { childId: true } }, items: { select: { item: { select: { id: true, name: true, unitCost: true, priceUpdatedAt: true, allergenReviewedAt: true } } } } } }),
   ]);
 
   const plans: WorkPlan[] = [

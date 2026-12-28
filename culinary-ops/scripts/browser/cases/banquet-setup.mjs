@@ -28,7 +28,7 @@ try {
   const manager = await login("manager");
   const setupUrl = `${base}/banquets/banquet-setup-smoke/setup`;
   await manager.goto(`${base}/banquets/banquet-setup-smoke`);
-  await manager.getByRole("link", { name: "Setup & vessel pull →" }).click();
+  await manager.getByRole("link", { name: "Setup & vessel pull" }).click();
   await manager.getByRole("button", { name: "Add unassigned BEO food lines" }).click();
   await manager.getByLabel("Station name", { exact: true }).fill("Dinner buffet");
   await manager.getByLabel("Service / ready time").fill("Ready 4:45 pm · Serve 5 pm");
@@ -36,12 +36,12 @@ try {
   assert.equal(await rows.count(), 2);
   for (let i = 0; i < 2; i++) {
     const row = rows.nth(i);
-    await row.getByRole("button", { name: "+ Add pull item" }).click();
+    await row.getByRole("button", { name: "Add pull item" }).click();
     await row.getByLabel("Pull item name").fill(i ? "  boos   block " : "Boos Block");
     await row.getByLabel("Pull quantity").fill(i ? "1" : "2");
   }
   const shared = manager.getByRole("heading", { name: "Shared station equipment" }).locator("..");
-  await shared.getByRole("button", { name: "+ Add pull item" }).click();
+  await shared.getByRole("button", { name: "Add pull item" }).click();
   await shared.getByLabel("Pull category").selectOption("equipment");
   await shared.getByLabel("Pull item name").fill("Heatlamp");
   await save(manager);
@@ -106,11 +106,11 @@ try {
   await manager.emulateMedia({ media: "screen" });
   await manager.goto(setupUrl);
   for (let i = 3; i <= 24; i++) {
-    await manager.getByRole("button", { name: "+ Add food / garnish" }).click();
+    await manager.getByRole("button", { name: "Add food / garnish" }).click();
     const item = manager.locator(".setup-edit-item").last();
     await item.getByLabel("Food / item", { exact: true }).fill(`Service selection ${i}`);
     await item.getByLabel("Service notes").fill("Refill from kitchen. Confirm placement with banquet captain.");
-    await item.getByRole("button", { name: "+ Add pull item" }).click();
+    await item.getByRole("button", { name: "Add pull item" }).click();
     await item.getByLabel("Pull item name").fill("Square Tray (Small)");
   }
   await save(manager);

@@ -1,3 +1,4 @@
+import type { ByproductUse } from "@/lib/recipes/byproducts";
 import { Period, ShallotDivider, ShallotMark, Wordmark } from "./Brand";
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { InspectorLink } from "./InspectorLink";
@@ -12,6 +13,8 @@ import { labelReviewText, type LabelReviewGaps } from "@/lib/recipes/label-revie
 
 // Optional metadata supports immutable packets captured before this design.
 export type DossierRecipe = {
+  /** Looks like it's missing an allergen, so the card says so. Set by the packet that prints it. */
+  notVerified?: boolean;
   id: string;
   name: string;
   prodCode: string;
@@ -28,6 +31,8 @@ export type DossierRecipe = {
   holdLifeDays?: number | null;
   storage?: string | null;
   updatedAt?: Date | string | null;
+  /** What one standard batch leaves behind for other recipes. */
+  byproducts?: { id: string; name: string; quantity: number; unit: string; storage?: string | null; holdLifeDays?: number | null }[];
 };
 
 export function RecipePrintSettings() {
@@ -46,6 +51,12 @@ export type MiseLine = {
   groupName?: string | null;
   sortOrder?: number;
 };
+
+/** By-products a recipe uses, as ingredient lines. They carry no cost. */
+export function byproductLines(uses: ByproductUse[] | undefined): MiseLine[] {
+  return (uses ?? []).map((use, index) => ({ id: use.id ?? `byproduct-${index}`, name: use.byproduct.name, quantity: use.quantity, unit: use.unit, subRecipe: true,
+    note: ["By-product", use.note].filter(Boolean).join(", ") }));
+}
 
 export type RecipeDossierProps = {
   recipe: DossierRecipe;
@@ -123,7 +134,8 @@ export function RecipeDossier({
                 <span key={allergen.key} className="recipe-allergen rounded-full border border-[#D5CFC4] bg-[#F4F1EA] px-1.5 py-0.5 text-[9px] leading-tight text-[#4B1F3B]">
                   {allergen.label}
                 </span>
-              )) : <span className="text-[10px] text-zinc-500">None recorded</span>}
+              )) : !recipe.notVerified && <span className="text-[10px] text-zinc-500">None recorded</span>}
+              {recipe.notVerified && <strong className="recipe-not-verified text-[10px] text-ink">Allergens not verified</strong>}
             </dd>
             {labelReviewText(labelReview) && <p className="recipe-label-review mt-1 text-[9px] font-semibold leading-snug text-[#8A3A2A]">{labelReviewText(labelReview)}</p>}
           </div>
@@ -217,6 +229,17 @@ export function RecipeDossierWorkspace({ recipe, lines, scale, weightInGrams = f
             <h3 className="font-display text-[15px] italic text-[#4B1F3B]">Kitchen Notes</h3>
             <ul className="mt-2 list-disc space-y-1 pl-3 text-[10px] leading-relaxed marker:text-gold">
               {kitchenNotes.map((note, index) => <li key={index} className="whitespace-pre-wrap">{note}</li>)}
+            </ul>
+          </aside>
+        )}
+        {!!recipe.byproducts?.length && (
+          <aside className="recipe-storage mt-5 border border-[#E2DDD5] p-3">
+            <h3 className="font-display text-[15px] italic text-[#4B1F3B]">Save for Other Recipes</h3>
+            <ul className="mt-2 list-disc space-y-1 pl-3 text-[10px] leading-relaxed marker:text-gold">
+              {recipe.byproducts.map((row) => {
+                const measure = displayMeasure(row.quantity * scale, row.unit, weightInGrams, scale !== 1);
+                return <li key={row.id}><span className="font-semibold">{row.name}:</span> {num(measure.qty)} {measure.label}{row.holdLifeDays != null && `, keeps ${row.holdLifeDays} day${row.holdLifeDays === 1 ? "" : "s"}`}{row.storage && `. ${row.storage}`}</li>;
+              })}
             </ul>
           </aside>
         )}

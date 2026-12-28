@@ -47,7 +47,7 @@ export default async function ProposalPacket({ params }: { params: Promise<{ id:
       <PrintPageRules footer={`${ref} · ${proposal.title}`} />
       <div className={`mx-auto max-w-[8.5in] ${styles.packet} ${pack.pack}`}>
         <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-          <Link href={`/proposals/${id}`} className="text-sm text-action hover:underline">← {proposal.title}</Link>
+          <Link href={`/proposals/${id}`} className="text-sm text-action hover:underline">Back to {proposal.title}</Link>
         </div>
         {missing.length > 0 && <div className="no-print mb-4 border-l-2 border-watch-600 bg-watch-50 px-3 py-2 text-sm text-watch-950" role="status">
           <p className="font-semibold">Not ready for Gate {plan.requestedGate} yet ({missing.length} to fill in)</p>

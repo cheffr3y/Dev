@@ -1,3 +1,4 @@
+import { sentenceCase } from "@/lib/format/sentence-case";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
@@ -61,14 +62,14 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
     <div>
       <div className="no-print mb-4">
         <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
-          ← {festival.name}
+          Back to {festival.name}
         </Link>
       </div>
 
       <PageHeader
-        title="Menu & Forecast"
-        subtitle={`${festival.name} · ${festival.expectedAttendance.toLocaleString()} attendance × ${Math.round(festival.captureRate * 100)}% capture = ~${covers.toLocaleString()} covers`}
-        action={<Badge color={STATUS_COLOR[festival.status]}>{festival.status.toLowerCase()}</Badge>}
+        title="Menu & forecast"
+        subtitle={`${festival.name}, ${festival.expectedAttendance.toLocaleString()} attendance × ${Math.round(festival.captureRate * 100)}% capture = ~${covers.toLocaleString()} covers`}
+        action={<Badge color={STATUS_COLOR[festival.status]}>{sentenceCase(festival.status)}</Badge>}
       />
 
       <FestivalTabs festivalId={festival.id} />
@@ -110,7 +111,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
                   Card it would also clip the RecipePicker dropdown below it. */}
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-zinc-50 text-left text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">
+                  <thead className="bg-zinc-50 text-left text-sm font-normal text-muted">
                     <tr>
                       <th className="px-4 py-2 font-medium">Item</th>
                       <th className="px-3 py-2 text-right font-medium">Price</th>
@@ -118,7 +119,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
                       <th className="px-3 py-2 text-right font-medium">Forecast</th>
                       <th className="px-3 py-2 text-right font-medium">Override</th>
                       <th className="px-3 py-2 text-right font-medium">Buffer %</th>
-                      <th className="px-3 py-2 text-right font-medium">Final Prep</th>
+                      <th className="px-3 py-2 text-right font-medium">Final prep</th>
                       <th className="px-3 py-2 text-right font-medium">Proj. Revenue</th>
                       {canEdit && <th className="no-print"></th>}
                     </tr>
@@ -153,7 +154,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
                                 <div className="flex-1">
                                   <RecipePicker recipes={recipes} />
                                 </div>
-                                <button className="rounded border border-zinc-300 px-1.5 py-0.5 text-xs hover:bg-zinc-100">✓</button>
+                                <button className="rounded border border-zinc-300 px-1.5 py-0.5 text-xs hover:bg-zinc-100">Save</button>
                               </form>
                             </details>
                           )}
@@ -243,7 +244,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
                             <form action={removeFestivalMenuItem}>
                               <input type="hidden" name="id" value={mi.id} />
                               <input type="hidden" name="festivalId" value={festival.id} />
-                              <button className="text-xs text-safety-500 hover:underline">remove</button>
+                              <button className="text-xs text-safety-500 hover:underline">Remove</button>
                             </form>
                           </td>
                         )}
@@ -293,7 +294,7 @@ export default async function FestivalMenuPage({ params }: { params: Promise<{ i
   );
 }
 
-// One inline single-field form: hidden ids + the input + a ✓ submit — the
+// One inline single-field form: hidden ids + the input + a Save button — the
 // events plannedServings pattern, shared by every editable worksheet cell.
 function CellForm({ id, festivalId, children }: { id: string; festivalId: string; children: React.ReactNode }) {
   return (
@@ -301,7 +302,7 @@ function CellForm({ id, festivalId, children }: { id: string; festivalId: string
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="festivalId" value={festivalId} />
       {children}
-      <button className="no-print rounded border border-zinc-300 px-1.5 py-0.5 text-xs hover:bg-zinc-100">✓</button>
+      <button className="no-print rounded border border-zinc-300 px-1.5 py-0.5 text-xs hover:bg-zinc-100">Save</button>
     </form>
   );
 }

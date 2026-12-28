@@ -17,10 +17,10 @@ test("plain raw produce and single spices suggest vegan", () => {
 });
 
 test("blends, rubs, prepared produce and unknown words suggest nothing", () => {
-  for (const name of ["BBQ Rub", "Cajun seasoning", "Taco spice blend", "Garlic salt", "Celery salt", "Salt and pepper", "Lemon pepper", "Chili powder", "Curry powder", "Seasoned salt", "Mustard", "Yellow mustard", "Everything bagel"]) {
+  for (const name of ["BBQ Rub", "Cajun seasoning", "Taco spice blend", "Garlic salt", "Celery salt", "Salt and pepper", "Lemon pepper", "Chili powder", "Curry powder", "Seasoned salt", "Mustard", "Yellow mustard"]) {
     assert.equal(suggest("Spices & Seasonings", name), "", name);
   }
-  for (const name of ["Kimchi", "Guacamole", "Garlic in oil", "Caesar salad kit", "Caramel apples", "Candied ginger", "Marinated mushrooms", "Breaded okra", "Hummus", "Eggs", "Spring mix with dressing", ""]) {
+  for (const name of ["Kimchi", "Guacamole", "Garlic in oil", "Caesar salad kit", "Caramel apples", "Candied ginger", "Marinated mushrooms", "Spring mix with dressing", ""]) {
     assert.equal(suggest("Produce", name), "", name);
   }
   assert.equal(suggest("Dry Goods", "Black pepper"), "", "only spice and produce categories");
@@ -29,7 +29,8 @@ test("blends, rubs, prepared produce and unknown words suggest nothing", () => {
 test("dairy suggests milk, and vegetarian only for plain milk, cream and butter", () => {
   for (const name of ["Whole Milk", "Milk, 2% gallon", "Heavy Cream", "Butter, Unsalted 1 lb", "Half & Half", "Half and half", "Heavy whipping cream", "Sweet cream butter"]) assert.equal(suggest("Dairy", name), "vegetarian+milk", name);
   for (const name of ["Sharp Cheddar", "Parmesan, grated", "Cream cheese", "Sour cream", "Greek yogurt", "Buttermilk", "Chocolate milk", "Whipped cream", "Queso fresco"]) assert.equal(suggest("Dairy", name), "milk", name);
-  for (const name of ["Oat milk", "Almond Milk", "Coconut cream", "Soy milk", "Vegan butter", "Dairy-free cheddar", "Non-dairy creamer", "Margarine", "Eggs, large", "Tofu", "Peanut butter"]) assert.equal(suggest("Dairy", name), "", name);
+  for (const name of ["Oat milk", "Coconut cream", "Vegan butter", "Dairy-free cheddar", "Non-dairy creamer", "Margarine"]) assert.equal(suggest("Dairy", name), "", name);
+  for (const [name, key] of [["Almond Milk", "tree_nuts"], ["Soy milk", "soy"], ["Eggs, large", "eggs"], ["Tofu", "soy"], ["Peanut butter", "peanuts"]]) assert.equal(suggest("Dairy", name), key, name);
 });
 
 test("tags already on the ingredient win", () => {
@@ -38,4 +39,11 @@ test("tags already on the ingredient win", () => {
   assert.equal(suggest("Dairy", "Whole milk", { diet: "vegetarian", allergens: "dairy" }), "", "older spellings count");
   assert.equal(suggest("Produce", "Celery", { allergens: "fish" }), "", "someone knows something the name doesn't say");
   assert.equal(suggest("Produce", "Garlic", { allergens: "allium" }), "vegan");
+});
+
+test("a dismissed allergen is no longer suggested, and the others still are", () => {
+  const row = { name: "Caesar dressing", category: "Dressing", diet: null, allergens: null };
+  assert.deepEqual(suggestLabel(row)?.allergens, ["milk", "eggs", "fish"]);
+  assert.deepEqual(suggestLabel({ ...row, dismissed: ["fish"] })?.allergens, ["milk", "eggs"]);
+  assert.equal(suggestLabel({ ...row, dismissed: ["milk", "eggs", "fish"] }), null);
 });

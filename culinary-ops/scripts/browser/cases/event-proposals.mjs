@@ -5,7 +5,7 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { launchBrowser, browserBaseUrl } from "../harness.mjs";
 
 // Event proposals (Jeff, 2026-12-01): the leadership decision pack. A manager starts one, fills the
-// run of show with rooms, revenue and costs (food from a linked Custom Menu), sees live totals,
+// run of show with rooms, revenue and costs (food from a linked custom menu), sees live totals,
 // saves, prints it, and puts it on the calendar. A stale tab can't overwrite; staff read only.
 const db = new PrismaClient(), base = browserBaseUrl(), browser = await launchBrowser(), errors = [];
 const stamp = Date.now(), title = `Proposal supper ${stamp}`;
@@ -32,11 +32,11 @@ try {
 
   const page = await login("manager");
   await page.goto(`${base}/proposals`);
-  await page.getByText("+ New Proposal", { exact: true }).click();
+  await page.getByRole("button", { name: "New proposal", exact: true }).click();
   await page.getByLabel("Event name").fill(title);
   await page.getByLabel("Date").fill("2027-02-13");
   await page.getByLabel("Property").selectOption(station.id);
-  await page.getByRole("button", { name: "Start proposal →" }).click();
+  await page.getByRole("button", { name: "Start proposal" }).click();
   await page.waitForURL(/\/proposals\/[^/]+$/);
   proposalId = new URL(page.url()).pathname.split("/").at(-1);
   const rail = page.locator('aside[aria-label="Proposal numbers"]');
@@ -55,7 +55,7 @@ try {
   await tickets.getByLabel("Units").fill("40");
   await tickets.getByLabel("Price").fill("100");
   await page.locator("#costs tbody tr").nth(1).getByLabel("Amount").fill("500"); // flat: talent
-  await page.locator("#costs").getByLabel("Food: linked Custom Menu").selectOption(menu.id);
+  await page.locator("#costs").getByLabel("Food: linked custom menu").selectOption(menu.id);
   // Live: gross 40 × $100, pre-sold 100%; the food line comes from the menu.
   await rail.getByText("$4,000", { exact: true }).waitFor();
   await rail.getByText("100.0%", { exact: true }).waitFor();
@@ -98,7 +98,7 @@ try {
   const event = await db.event.findUniqueOrThrow({ where: { id: eventId } });
   assert.deepEqual([event.name, event.guestCount, event.location, event.customMenuId, event.venueId], [title, 40, "Zimmerman", menu.id, station.id]);
 
-  // The chef's path: a ticketed Custom Menu becomes a proposal with its menu, guests, price and margins.
+  // The chef's path: a ticketed custom menu becomes a proposal with its menu, guests, price and margins.
   const dish = async (name, cost) => {
     const item = await db.item.create({ data: { name: `${name} base ${stamp}`, unit: "each", unitCost: cost, priceUpdatedAt: new Date(), allergenReviewedAt: new Date(), category: "Dry goods" } }); items.push(item.id);
     const r = await db.recipe.create({ data: { name: `${name} ${stamp}`, prodCode: `P${items.length}${String(stamp).slice(-6)}`, yieldQty: 1, yieldUnit: "each", items: { create: { itemId: item.id, quantity: 1, unit: "each" } } } }); recipes.push(r.id);
@@ -175,7 +175,7 @@ try {
   together("Staffing & accountability", "Team 0", "Team 11", "incl. 20% fringe");
 
   await page.goto(`${base}/proposals`);
-  await page.getByText(/^Projected gross \$3,600 /).waitFor(); // the list renders once a proposal has revenue
+  await page.getByText(/^Projected gross \$3,600, /).waitFor(); // the list renders once a proposal has revenue
   await page.goto(`${base}/custom-menus/${supper.id}`);
   await page.getByRole("button", { name: "Propose this event", exact: true }).click();
   await page.waitForURL(`${base}/proposals/${supperProposalId}`); // opens the same one, no duplicate

@@ -13,7 +13,7 @@ export const NAV: NavGroup[] = [
   { key: "today", label: "Today", pages: [{ href: "/", label: "Today" }] },
   {
     key: "events", label: "Events", pages: [
-      { href: "/custom-menus", label: "Custom Menus" },
+      { href: "/custom-menus", label: "Custom menus" },
       { href: "/banquets", label: "Banquets" },
       { href: "/events", label: "Events" },
       { href: "/proposals", label: "Proposals" },
@@ -25,7 +25,7 @@ export const NAV: NavGroup[] = [
       { href: "/recipes", label: "Recipes" },
       { href: "/specials", label: "Specials" },
       { href: "/menus", label: "Menus" },
-      { href: "/to-go", label: "Home Meal Replacement" },
+      { href: "/to-go", label: "Home meal replacement" },
     ],
   },
   {
@@ -43,13 +43,13 @@ export const NAV: NavGroup[] = [
       { href: "/items", label: "Ingredients" },
       { href: "/cleanup", label: "Cleanup", badge: "cleanup" },
       { href: "/vendors", label: "Vendors" },
-      { href: "/operating-calendar", label: "Monthly Tracker", managerOnly: true },
+      { href: "/operating-calendar", label: "Monthly tracker", managerOnly: true },
     ],
   },
   {
     // Shown in the account menu, not the bar itself.
     key: "admin", label: "Admin", managerOnly: true, account: true, pages: [
-      { href: "/venues", label: "Venues & Rooms" },
+      { href: "/venues", label: "Venues & rooms" },
       { href: "/admin/users", label: "Users", adminOnly: true },
     ],
   },

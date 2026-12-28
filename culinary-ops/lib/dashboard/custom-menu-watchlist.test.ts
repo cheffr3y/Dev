@@ -5,7 +5,7 @@ import { buildCustomMenuWatchlist, type WatchedCustomMenu } from "./custom-menu-
 
 const now = new Date("2026-12-28T12:00:00Z"), date = new Date("2027-01-05T00:00:00Z");
 const recipe = (id: string, unitCost: number, menuPrice: number | null = null): CustomMenuRecipe => ({
-  id, name: id, yieldQty: 1, yieldUnit: "each", menuPrice, components: [],
+  id, name: id, yieldQty: 1, yieldUnit: "each", menuPrice, byproductUses: undefined, components: [],
   items: [{ quantity: 1, unit: "each", item: { id: `${id}-item`, name: id, category: "Meat", unit: "each", unitCost, priceUpdatedAt: now } }],
 });
 const line = (id: string, recipeId: string, overrides: Partial<CustomMenuLine> = {}): CustomMenuLine => ({

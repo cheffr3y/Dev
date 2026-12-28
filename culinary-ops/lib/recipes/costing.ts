@@ -7,6 +7,7 @@
 
 import { recipePurchaseQuantity, type IngredientMeasure } from "../ingredients/measurements";
 import { convertQty, unitLabel } from "./units";
+import type { ByproductUse } from "./byproducts";
 
 export type RecipeItemWithCost = {
   quantity: number;
@@ -201,6 +202,8 @@ export type RecipePriceNode = {
   // gaps; leave it out and the item is not judged for review.
   items: { itemId: string; unitCost: number; priceUpdatedAt: Date | null; allergenReviewedAt?: Date | null }[];
   components: { childId: string }[];
+  // Label checks reach through by-products; prices don't, because a by-product costs nothing.
+  byproductUses: ByproductUse[] | undefined;
 };
 
 // Allergens and dietary tags must be re-confirmed against the product label
@@ -255,6 +258,11 @@ export function buildPriceGapMap(recipes: RecipePriceNode[], now: Date = new Dat
       for (const x of cg.stale) gap.stale.add(x);
       for (const x of cg.unreviewed) gap.unreviewed.add(x);
       for (const x of cg.reviewStale) gap.reviewStale.add(x);
+    }
+    for (const use of node.byproductUses ?? []) {
+      const source = walk(use.byproduct.recipeId, stack);
+      for (const x of source.unreviewed) gap.unreviewed.add(x);
+      for (const x of source.reviewStale) gap.reviewStale.add(x);
     }
     stack.delete(id);
     cache.set(id, gap);

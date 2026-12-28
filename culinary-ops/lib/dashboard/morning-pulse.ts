@@ -1,3 +1,4 @@
+import type { ByproductUse } from "../recipes/byproducts";
 import { buildCostStatus, buildPriceGapMap, costPerYieldUnit, foodCostPct, isUnpriced, type RecipeCostNode } from "../recipes/costing";
 import { addDays, isoDate, startOfUtcWeek } from "../banquets/banquet-week";
 import { businessDate, chicagoToday } from "../prep/prep-dates";
@@ -13,7 +14,7 @@ export function pulseDates(now = new Date()) {
 }
 
 type PulseRecipe = Omit<RecipeCostNode, "items"> & {
-  name: string; menuPrice: number | null;
+  name: string; menuPrice: number | null; byproductUses: ByproductUse[] | undefined;
   items: Array<RecipeCostNode["items"][number] & { item: { id: string; unitCost: number; unit: string; priceUpdatedAt: Date | null } }>;
 };
 type PulseMenu = {
@@ -24,7 +25,7 @@ type PulseMenu = {
 export function buildMarginWatchlist(menus: PulseMenu[], recipes: PulseRecipe[], now = new Date()) {
   const byId = new Map(recipes.map(recipe => [recipe.id, recipe]));
   const gaps = buildPriceGapMap(recipes.map(recipe => ({
-    id: recipe.id, components: recipe.components,
+    id: recipe.id, components: recipe.components, byproductUses: recipe.byproductUses,
     items: recipe.items.map(({ item }) => ({ itemId: item.id, unitCost: item.unitCost, priceUpdatedAt: item.priceUpdatedAt })),
   })), now);
   // The shared completeness rule: fallback conversions, missing dependencies,

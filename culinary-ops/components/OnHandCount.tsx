@@ -99,7 +99,7 @@ export function OnHandCount({ countId, rows, initial }: { countId: string; rows:
                 <li key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[minmax(0,1fr)_7rem_8rem_9rem]">
                   <div className="min-w-0">
                     <label htmlFor={inputId} className="block font-medium text-ink">{row.name}</label>
-                    <span className="block text-xs text-zinc-500">{row.vendor}{row.packSize ? ` · ${row.packSize}` : ""}{row.review ? " · unit needs review" : ""}</span>
+                    <span className="block text-xs text-zinc-500">{row.vendor}{row.packSize ? `, ${row.packSize}` : ""}{row.review ? ", unit needs review" : ""}</span>
                   </div>
                   <div className="text-right text-sm tabular-nums sm:text-left">
                     <span className="block text-xs uppercase tracking-wider text-zinc-500">Need</span>

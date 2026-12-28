@@ -68,7 +68,7 @@ export function AddBanquetItemForm({ banquetId, recipes }: { banquetId: string; 
         <p className="text-xs text-zinc-500">
           {recipe
             ? `Scales the recipe by the ordered amount (base unit ${unitLabel(recipe.yieldUnit)})${
-                family && FAMILY_HINT[family] ? ` · ${FAMILY_HINT[family]}` : ""
+                family && FAMILY_HINT[family] ? `, ${FAMILY_HINT[family]}` : ""
               }.`
             : "Pick a recipe to set the ordered quantity."}
         </p>

@@ -22,7 +22,7 @@ export function ToGoHeaderForm({ rollup, venues }: { rollup?: Header; venues: Ve
     <div className="grid gap-3 sm:grid-cols-2">
       <Field label="Name"><Input name="name" required maxLength={200} defaultValue={rollup?.name} placeholder="November 2026 HMR" /></Field>
       <Field label="Venue"><Select aria-label="Venue" name="venueId" defaultValue={rollup?.venueId ?? ""}><option value="">Company-wide</option><VenueOptions venues={venues} current={rollup?.venue} /></Select></Field>
-      {!rollup && <Field label="Start with"><Select aria-label="Start with" name="starter" defaultValue="blank"><option value="blank">Blank menu</option><option value="thanksgiving">Butchershop Thanksgiving menu · 11 items</option></Select></Field>}
+      {!rollup && <Field label="Start with"><Select aria-label="Start with" name="starter" defaultValue="blank"><option value="blank">Blank menu</option><option value="thanksgiving">Butchershop Thanksgiving menu, 11 items</option></Select></Field>}
     </div>
     <Feedback state={state} /><Button disabled={pending}>{pending ? "Saving…" : rollup ? "Save rollout settings" : "Create HMR rollout"}</Button>
     <details className="border-t border-hairline pt-3"><summary className="cursor-pointer text-sm text-gold">Dates, pickup & planning notes (optional)</summary><div className="mt-4 space-y-3">
@@ -80,7 +80,7 @@ export function ToGoItemForm({ rollupId, line, recipes, nextSortOrder = 0 }: {
     <input type="hidden" name="packingNotes" value={line?.packingNotes ?? ""} />
     <input type="hidden" name="productionQty" value={originalUnit ? line?.productionQty ?? "" : ""} />
     <input type="hidden" name="actualSoldQty" value={originalUnit ? line?.actualSoldQty ?? "" : ""} />
-    <Field label="Recipe (optional)"><ComboPicker name="recipeId" defaultId={line?.recipeId ?? ""} options={recipes.map(recipe => ({ id: recipe.id, label: recipe.name, meta: `${recipe.yieldQty} ${recipe.yieldUnit} · ${recipe.prodCode}` }))} placeholder="Search recipes or leave unlinked…" onSelect={option => selectRecipe(option?.id ?? "")} /></Field>
+    <Field label="Recipe (optional)"><ComboPicker name="recipeId" defaultId={line?.recipeId ?? ""} options={recipes.map(recipe => ({ id: recipe.id, label: recipe.name, meta: `${recipe.yieldQty} ${recipe.yieldUnit}, ${recipe.prodCode}` }))} placeholder="Search recipes or leave unlinked…" onSelect={option => selectRecipe(option?.id ?? "")} /></Field>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <Field label="Item name"><Input name="name" required maxLength={200} value={name} onChange={event => setName(event.target.value)} placeholder="Mashed Potatoes" /></Field>
       <Field label="Selling unit"><Select aria-label="Selling unit" name="sellingUnit" value={unit} onChange={event => setUnit(event.target.value)}><option value="">Still deciding</option>{["Weight", "Liquid volume", "Small bites / packages"].map(group => <optgroup key={group} label={group}>{SELLING_UNITS.filter(option => option.group === group).map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</optgroup>)}</Select></Field>

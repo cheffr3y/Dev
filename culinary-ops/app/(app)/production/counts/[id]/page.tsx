@@ -94,9 +94,11 @@ export default async function PurchaseCountPage({ params, searchParams }: { para
   return <PrintController label="Print / Save as PDF"><div className="max-w-4xl">
     <PageHeader title="On-hand count" subtitle={`${range} · ${selected.length} job${selected.length === 1 ? "" : "s"} · started ${count.createdAt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" })}`} />
     <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-      <Link className="text-gold underline" href={backToList}>← Purchasing list</Link>
+      <Link className="text-gold underline print:hidden" href={backToList}>Back to purchasing list</Link>
+      <Link className="hidden text-gold underline print:inline" href={backToList}>← Purchasing list</Link>
       <Link className="text-gold underline" href={`/production/counts/${id}?sheet=count`}>Print count sheet</Link>
-      <Link className="rounded-full border border-ink px-4 py-1.5 font-medium text-ink" href={`/production/counts/${id}?sheet=order`}>Order sheet by vendor →</Link>
+      <Link className="rounded-full border border-ink px-4 py-1.5 font-medium text-ink print:hidden" href={`/production/counts/${id}?sheet=order`}>Order sheet by vendor</Link>
+      <Link className="hidden rounded-full border border-ink px-4 py-1.5 font-medium text-ink print:block" href={`/production/counts/${id}?sheet=order`}>Order sheet by vendor →</Link>
     </div>
     {notices}
     {rows.length ? <OnHandCount countId={id} rows={rows} initial={Object.fromEntries(onHand)} /> : <p className="my-6">No ingredient needs for the selected jobs. Check the purchasing list.</p>}
@@ -105,7 +107,7 @@ export default async function PurchaseCountPage({ params, searchParams }: { para
 
 function SheetToolbar({ id }: { id: string }) {
   return <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-    <Link href={`/production/counts/${id}`} className="text-sm text-gold underline">← Back to the count</Link>
+    <Link href={`/production/counts/${id}`} className="text-sm text-gold underline">Back to the count</Link>
   </div>;
 }
 

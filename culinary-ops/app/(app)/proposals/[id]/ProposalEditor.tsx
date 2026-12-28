@@ -17,10 +17,10 @@ type Header = { title: string; date: string; venueId: string; stage: ProposalSta
 type Option = { id: string; label: string; code?: string };
 
 const SECTIONS = [
-  ["control", "Document control"], ["summary", "1 · Executive summary"], ["rationale", "2 · Why this event"],
-  ["show", "3 · Run of show"], ["revenue", "4 · Revenue"], ["costs", "5 · Costs & scenarios"],
-  ["logistics", "6 · Logistics"], ["staff", "7 · Staffing (RACI)"], ["marketing", "8 · Marketing & presale"],
-  ["risks", "9 · Risks & go / no-go"], ["gates", "10–11 · Approval gates"], ["recon", "12 · After the event"],
+  ["control", "Document control"], ["summary", "1. Executive summary"], ["rationale", "2. Why this event"],
+  ["show", "3. Run of show"], ["revenue", "4. Revenue"], ["costs", "5. Costs & scenarios"],
+  ["logistics", "6. Logistics"], ["staff", "7. Staffing (RACI)"], ["marketing", "8. Marketing & presale"],
+  ["risks", "9. Risks & go / no-go"], ["gates", "10–11. Approval gates"], ["recon", "12. After the event"],
 ] as const;
 
 // The chef's own parts of the proposal; everything else lives in the full pack.
@@ -197,7 +197,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
             </div>
           </Section>
 
-          <Section id="brief-menu" title="Menu & margins" hint="Attach the Custom Menu the cooks will use. Its dishes and food cost come straight from there and stay current.">
+          <Section id="brief-menu" title="Menu & margins" hint="Attach the custom menu the cooks will use. Its dishes and food cost come straight from there and stay current.">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Field label="Menu">{menuSelect}</Field>
               <Field label="Guests"><NumberInput value={plan.headcount} onChange={v => editPlan(withTicket(plan, { guests: v }))} disabled={ro} /></Field>
@@ -211,7 +211,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
               Charge at least <strong>${menu.brief.suggestedPrice}</strong>{menu.complete ? "" : " (estimate)"} to hold {pctf(menu.brief.targetFcp)} food cost.
               {canEdit && <button type="button" className="ml-2 text-action underline" onClick={() => editPlan(withTicket(plan, { price: menu.brief!.suggestedPrice }))}>Use ${menu.brief.suggestedPrice}</button>}
             </p>}
-            {!menu && <p className="mt-3 text-sm text-zinc-600">No menu attached. <Link href="/custom-menus" className="text-action underline">Build one in Custom Menus</Link>, then pick it here.</p>}
+            {!menu && <p className="mt-3 text-sm text-zinc-600">No menu attached. <Link href="/custom-menus" className="text-action underline">Build one in custom menus</Link>, then pick it here.</p>}
             {menu && menu.costPerGuest == null && <p className="mt-2 text-sm text-watch-800">{menu.brief?.style === "A_LA_CARTE" ? "This menu is priced by the dish, so it has no food cost per guest." : "This menu has no food cost per guest yet. Finish costing it first."}</p>}
             {menu?.brief && <>
               <dl className="mt-3 grid grid-cols-2 gap-2 text-sm lg:grid-cols-4">
@@ -221,7 +221,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
                 <Stat label="Left in total" value={fmt(food.total)} detail={food.extras ? `Includes ${fmt(food.extras)} from extras` : "After food"} />
               </dl>
               <div className="mt-4"><MenuMargins menu={menu.brief} price={ticket?.rate ?? null} /></div>
-              <p className="mt-3 flex flex-wrap gap-4 text-sm"><Link href={`/custom-menus/${header.customMenuId}`} className="text-action hover:underline">Open the menu →</Link><Link href={`/custom-menus/${header.customMenuId}/packet?copy=kitchen`} className="text-action hover:underline">Cooks&apos; packet →</Link></p>
+              <p className="mt-3 flex flex-wrap gap-4 text-sm"><Link href={`/custom-menus/${header.customMenuId}`} className="text-action hover:underline">Open the menu</Link><Link href={`/custom-menus/${header.customMenuId}/packet?copy=kitchen`} className="text-action hover:underline">Cooks&apos; packet</Link></p>
             </>}
           </Section>
 
@@ -253,8 +253,8 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
             <Field label="Event code" hint={documentRef(eventDate, venueCode, plan.eventCode)}><Input value={plan.eventCode} onChange={e => set("eventCode", e.target.value)} disabled={ro} maxLength={20} placeholder="SWEET" /></Field>
             <Field label="Requested gate">
               <Select value={plan.requestedGate} onChange={e => set("requestedGate", Number(e.target.value) as 1 | 2)} disabled={ro}>
-                <option value={1}>Gate 1 · Concept</option>
-                <option value={2}>Gate 2 · Execution</option>
+                <option value={1}>Gate 1. Concept</option>
+                <option value={2}>Gate 2. Execution</option>
               </Select>
             </Field>
             <Field label="Stage">
@@ -265,7 +265,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
           </div>
         </Section>
 
-        <Section id="summary" title="1 · Executive summary & decision request" hint="Why, where, what we're asking for, and the one number that says it worked. The template caps the narrative at 200 words.">
+        <Section id="summary" title="1. Executive summary & decision request" hint="Why, where, what we're asking for, and the one number that says it worked. The template caps the narrative at 200 words.">
           <Field label={`Narrative (${words(plan.summary)} / 200 words)`}>
             <Textarea rows={5} value={plan.summary} onChange={e => set("summary", e.target.value)} disabled={ro} className={words(plan.summary) > 200 ? "border-watch-600" : undefined} />
           </Field>
@@ -277,7 +277,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
           <div className="mt-3"><Field label="Headcount note"><Input value={plan.headcountNote} onChange={e => set("headcountNote", e.target.value)} disabled={ro} placeholder="50 seated dinner + free open concert" /></Field></div>
         </Section>
 
-        <Section id="rationale" title="2 · Why this event (strategy & campus synergy)">
+        <Section id="rationale" title="2. Why this event (strategy & campus synergy)">
           <Field label="Objectives"><Textarea rows={4} value={plan.objectives} onChange={e => set("objectives", e.target.value)} disabled={ro} placeholder="Fill a slow February Saturday; bring concert crowd into dinner…" /></Field>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Synergy category"><Input value={plan.synergyCategory} onChange={e => set("synergyCategory", e.target.value)} disabled={ro} placeholder="Daypart / slow-season activation" /></Field>
@@ -299,7 +299,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
           />
         </Section>
 
-        <Section id="show" title="3 · Run of show" hint="One row per part of the night. Pick the room each part happens in and the kitchen the food comes from.">
+        <Section id="show" title="3. Run of show" hint="One row per part of the night. Pick the room each part happens in and the kitchen the food comes from.">
           {showRows}
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Dietary & ADA"><Textarea rows={3} value={plan.dietary} onChange={e => set("dietary", e.target.value)} disabled={ro} placeholder="Allergens collected at ticket purchase, 72 hrs out…" /></Field>
@@ -307,7 +307,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
           </div>
         </Section>
 
-        <Section id="revenue" title="4 · Revenue" hint="Pre-sold (Category A) vs day-of (Category B). Lines that scale move with paid guests in the scenarios; a sponsorship doesn't.">
+        <Section id="revenue" title="4. Revenue" hint="Pre-sold (Category A) vs day-of (Category B). Lines that scale move with paid guests in the scenarios; a sponsorship doesn't.">
           <Rows
             ro={ro} rows={plan.revenue} onChange={v => set("revenue", v)} reorder
             make={() => ({ id: newId("rev"), label: "", basis: "", units: null, rate: null, guaranteed: true, scales: true })}
@@ -317,7 +317,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
               <div key="u" className="flex min-w-[10rem] items-center gap-1"><NumberInput aria-label="Units" value={r.units} onChange={v => u({ units: v })} disabled={ro} placeholder="Units" /><span className="text-zinc-500">×</span><NumberInput aria-label="Price" value={r.rate} onChange={v => u({ rate: v })} disabled={ro} placeholder="$" step="0.01" /></div>,
               <span key="t" className="tabular-nums">{fmt(revenueTotal(r), 2)}</span>,
               <div key="g" className="min-w-[8rem] space-y-1 text-sm">
-                <Select aria-label="Category" value={r.guaranteed ? "a" : "b"} onChange={e => u({ guaranteed: e.target.value === "a" })} disabled={ro}><option value="a">A · Pre-sold</option><option value="b">B · Day-of</option></Select>
+                <Select aria-label="Category" value={r.guaranteed ? "a" : "b"} onChange={e => u({ guaranteed: e.target.value === "a" })} disabled={ro}><option value="a">A, Pre-sold</option><option value="b">B, Day-of</option></Select>
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={r.scales} onChange={e => u({ scales: e.target.checked })} disabled={ro} />Scales with guests</label>
               </div>,
             ]}
@@ -329,14 +329,14 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
           </dl>
         </Section>
 
-        <Section id="costs" title="5 · Costs, scenarios & downside" hint="Food comes from the linked Custom Menu; labor comes from Staffing (section 7). Add everything else here.">
+        <Section id="costs" title="5. Costs, scenarios & downside" hint="Food comes from the linked custom menu; labor comes from Staffing (section 7). Add everything else here.">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Food: linked Custom Menu" hint={menu ? `${fmt(menu.costPerGuest, 2)} per guest${menu.complete ? "" : " · estimate (some dishes not fully costed)"}` : "Food cost per guest comes from the menu's costing."}>
+            <Field label="Food: linked custom menu" hint={menu ? `${fmt(menu.costPerGuest, 2)} per guest${menu.complete ? "" : ", estimate (some dishes not fully costed)"}` : "Food cost per guest comes from the menu's costing."}>
               {menuSelect}
             </Field>
             <div className="space-y-2 pt-5 text-sm">
               <label className="flex items-center gap-2"><input type="checkbox" checked={plan.useMenuFoodCost} onChange={e => set("useMenuFoodCost", e.target.checked)} disabled={ro} />Use the menu&apos;s food cost</label>
-              {header.customMenuId && <Link href={`/custom-menus/${header.customMenuId}`} className="text-action hover:underline">Open the menu →</Link>}
+              {header.customMenuId && <Link href={`/custom-menus/${header.customMenuId}`} className="text-action hover:underline">Open the menu</Link>}
             </div>
           </div>
           <div className="mt-4">
@@ -359,7 +359,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
             {scen.map(s => <Card key={s.key} className={cn("p-3 text-sm", s.key === "target" && "border-ink")}>
               <p className="font-semibold">{s.label} <span className="font-normal text-zinc-500">{s.capped ? "capped at capacity" : s.note}</span></p>
               <p>{s.guests} paid guests</p>
-              <p>Gross {fmt(s.gross)} · Cost {fmt(s.cost)}</p>
+              <p>Gross {fmt(s.gross)}, cost {fmt(s.cost)}</p>
               <p className={cn("font-semibold", s.net < 0 && "text-safety-600")}>Net {fmt(s.net)} ({pctf(s.margin)})</p>
             </Card>)}
           </div>
@@ -370,7 +370,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
           </div>
         </Section>
 
-        <Section id="logistics" title="6 · Logistics & feasibility">
+        <Section id="logistics" title="6. Logistics & feasibility">
           <Field label="Kitchen plan" hint="Which kitchen fires it, how food travels, and whether regular service gets squeezed."><Textarea rows={4} value={plan.kitchenPlan} onChange={e => set("kitchenPlan", e.target.value)} disabled={ro} placeholder="Fired from Ice House; plated and run to Zimmerman…" /></Field>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Kitchen load"><Input value={plan.kitchenLoad} onChange={e => set("kitchenLoad", e.target.value)} disabled={ro} placeholder="Est. % of capacity" /></Field>
@@ -386,11 +386,11 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
           </div>
         </Section>
 
-        <Section id="staff" title="7 · Staffing & accountability (RACI)" hint="Leave the hourly rate blank for salaried staff: they're listed but not costed. Hourly rows feed the labor cost in section 5.">
+        <Section id="staff" title="7. Staffing & accountability (RACI)" hint="Leave the hourly rate blank for salaried staff: they're listed but not costed. Hourly rows feed the labor cost in section 5.">
           <Rows
             ro={ro} rows={plan.staff} onChange={v => set("staff", v)}
             make={() => ({ id: newId("stf"), unit: "", lead: "", raci: "R" as const, headcount: null, hours: null, rate: null })}
-            heads={["Team / lead", "RACI", "People · hours", "$/hr · cost"]}
+            heads={["Team / lead", "RACI", "People, hours", "$/hr, cost"]}
             render={(r, u) => [
               <div key="u" className="min-w-[11rem] space-y-1"><Input aria-label="Team" value={r.unit} onChange={e => u({ unit: e.target.value })} disabled={ro} /><Input aria-label="Lead" value={r.lead} onChange={e => u({ lead: e.target.value })} disabled={ro} placeholder="Accountable lead" /></div>,
               <Select key="r" aria-label="RACI" value={r.raci} onChange={e => u({ raci: e.target.value as (typeof RACI)[number] })} disabled={ro}>{RACI.map(x => <option key={x} value={x}>{RACI_LABEL[x]} ({x})</option>)}</Select>,
@@ -398,10 +398,10 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
               <div key="c" className="min-w-[7rem] space-y-1"><NumberInput aria-label="Hourly rate" value={r.rate} onChange={v => u({ rate: v })} disabled={ro} placeholder="Salaried" step="0.01" /><span className="block text-xs tabular-nums text-zinc-600">{r.rate == null ? "Not costed" : fmt(staffCost(r, plan.fringePct), 2)}</span></div>,
             ]}
           />
-          <p className="mt-2 text-sm text-zinc-600">{staffTotals(plan).headcount} people · {staffTotals(plan).hours} hours · loaded labor {fmt(numbers.labor, 2)}</p>
+          <p className="mt-2 text-sm text-zinc-600">{staffTotals(plan).headcount} people, {staffTotals(plan).hours} hours, loaded labor {fmt(numbers.labor, 2)}</p>
         </Section>
 
-        <Section id="marketing" title="8 · Marketing & presale checkpoints" hint="Days before the event; dates fill in from the event date.">
+        <Section id="marketing" title="8. Marketing & presale checkpoints" hint="Days before the event; dates fill in from the event date.">
           <Rows
             ro={ro} rows={plan.milestones} onChange={v => set("milestones", v)}
             make={() => ({ id: newId("ms"), daysOut: null, title: "", detail: "", ticketTarget: null })}
@@ -425,11 +425,11 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
           {plan.channels.some(c => c.share != null) && Math.round(channelShareTotal(plan)) !== 100 && <p className="mt-2 text-sm text-watch-800">Channel shares add to {channelShareTotal(plan)}%, not 100%.</p>}
         </Section>
 
-        <Section id="risks" title="9 · Risks & hard go / no-go triggers">
+        <Section id="risks" title="9. Risks & hard go / no-go triggers">
           <Rows
             ro={ro} rows={plan.risks} onChange={v => set("risks", v)}
             make={() => ({ id: newId("rsk"), risk: "", likelihood: "Low" as const, impact: "Med" as const, mitigation: "", owner: "", trigger: "" })}
-            heads={["Risk", "Likelihood / impact", "Mitigation · owner", "Abort trigger"]}
+            heads={["Risk", "Likelihood / impact", "Mitigation, owner", "Abort trigger"]}
             render={(r, u) => [
               <Input key="r" aria-label="Risk" value={r.risk} onChange={e => u({ risk: e.target.value })} disabled={ro} className="min-w-[9rem]" />,
               <div key="l" className="flex min-w-[9rem] gap-1">
@@ -442,10 +442,10 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
           />
         </Section>
 
-        <Section id="gates" title="10–11 · Two-stage approval gates" hint="Gate 1 releases marketing and presale spend. Gate 2 releases the full budget once presale targets are met.">
+        <Section id="gates" title="10–11. Two-stage approval gates" hint="Gate 1 releases marketing and presale spend. Gate 2 releases the full budget once presale targets are met.">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Gate 1 budget (max spend)"><NumberInput value={plan.gate1Budget} onChange={v => set("gate1Budget", v)} disabled={ro} step="0.01" placeholder="$" /></Field>
-            <div className="text-sm"><span className="mb-1 block text-xs font-semibold uppercase tracking-[0.02em] text-zinc-600">Gate 2 budget</span>{fmt(gate2Budget(numbers), 2)} <span className="text-zinc-500">= total direct cost</span></div>
+            <div className="text-sm"><span className="mb-1 block text-sm font-medium text-ink">Gate 2 budget</span>{fmt(gate2Budget(numbers), 2)} <span className="text-zinc-500">= total direct cost</span></div>
           </div>
           {[1, 2].map(gate => <div key={gate} className="mt-4">
             <h3 className="mb-2 text-sm font-semibold text-ink">Gate {gate} sign-offs</h3>
@@ -464,7 +464,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
           </div>)}
         </Section>
 
-        <Section id="recon" title="12 · After the event: reconciliation" hint="Fill in within a week of the event. Budget figures come from this proposal.">
+        <Section id="recon" title="12. After the event: reconciliation" hint="Fill in within a week of the event. Budget figures come from this proposal.">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label="Actual paid guests" hint={varianceText(numbers.headcount, plan.actualGuests, false)}><NumberInput value={plan.actualGuests} onChange={v => set("actualGuests", v)} disabled={ro} /></Field>
             <Field label="Actual revenue" hint={varianceText(numbers.gross, plan.actualRevenue, true)}><NumberInput value={plan.actualRevenue} onChange={v => set("actualRevenue", v)} disabled={ro} step="0.01" /></Field>
@@ -490,13 +490,13 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
       <aside className="no-print mt-6 lg:mt-0" aria-label="Proposal numbers">
         <div className="space-y-4 lg:sticky lg:top-20">
           <Card className="p-3 text-sm">
-            <p className="text-xs font-semibold uppercase tracking-[0.02em] text-zinc-600">Headline</p>
+            <p className="text-[13px] text-muted">Headline</p>
             <dl className="mt-2 space-y-1.5">
               <Row label="Paid guests" value={numbers.headcount ? String(numbers.headcount) : "—"} />
               <Row label="Gross revenue" value={fmt(numbers.gross)} />
               {!full && <Row label="Left after food" value={fmt(food.total)} strong />}
               <Row label={notFinal ? "Costs entered so far" : "Direct cost"} value={`(${fmt(numbers.totalCost)})`} />
-              <Row label={notFinal ? "Net so far" : "Net"} value={`${fmt(numbers.net)} · ${pctf(numbers.margin)}`} strong negative={numbers.net < 0} />
+              <Row label={notFinal ? "Net so far" : "Net"} value={`${fmt(numbers.net)}, ${pctf(numbers.margin)}`} strong negative={numbers.net < 0} />
               <Row label="Break-even" value={notFinal ? "Needs all costs" : be.guests != null ? `${be.guests} guests` : "—"} />
               <Row label="Pre-sold" value={pctf(numbers.guaranteedPct)} />
             </dl>
@@ -508,7 +508,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
             </div>}
           </Card>
           <Card className="p-3 text-sm">
-            <p className="text-xs font-semibold uppercase tracking-[0.02em] text-zinc-600">{missing.length ? `${full ? `Still to fill in for Gate ${plan.requestedGate}` : "Still to fill in"} (${missing.length})` : full ? "Ready for review" : "Ready to send"}</p>
+            <p className="text-[13px] text-muted">{missing.length ? `${full ? `Still to fill in for Gate ${plan.requestedGate}` : "Still to fill in"} (${missing.length})` : full ? "Ready for review" : "Ready to send"}</p>
             {missing.length > 0 ? <ul className="mt-2 space-y-1">{missing.map(m => <li key={m.text}><a href={`#${m.section}`} className="text-action hover:underline">{m.text}</a></li>)}</ul>
               : <p className="mt-1 text-zinc-600">{full ? "Every required field has something in it." : "Your parts are done. Anything still to come is listed on the brief."}</p>}
           </Card>
@@ -525,7 +525,7 @@ function varianceText(budget: number, actual: number | null, money: boolean) {
   const v = variance(budget, actual);
   if (!v) return `Budget ${money ? fmt(budget) : budget}`;
   const sign = v.diff >= 0 ? "+" : "−";
-  return `Budget ${money ? fmt(budget) : budget} · ${sign}${money ? fmt(Math.abs(v.diff)) : Math.abs(v.diff)}${v.pct != null ? ` (${sign}${Math.abs(v.pct).toFixed(1)}%)` : ""}`;
+  return `Budget ${money ? fmt(budget) : budget}, ${sign}${money ? fmt(Math.abs(v.diff)) : Math.abs(v.diff)}${v.pct != null ? ` (${sign}${Math.abs(v.pct).toFixed(1)}%)` : ""}`;
 }
 
 function words(s: string) {
@@ -582,7 +582,7 @@ function Rows<T extends { id: string }>({ rows, onChange, make, heads, render, r
           </tr>)}
         </tbody>
       </table>
-      {!ro && <button type="button" className="mt-1 text-sm text-action hover:underline" onClick={() => onChange([...rows, make()])}>+ Add row</button>}
+      {!ro && <button type="button" className="mt-1 text-sm text-action hover:underline" onClick={() => onChange([...rows, make()])}>Add row</button>}
     </div>
   );
 }

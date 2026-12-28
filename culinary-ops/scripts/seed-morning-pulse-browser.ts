@@ -20,7 +20,7 @@ async function main() {
   // Earlier suites can leave shared (venue-less) active menus; assert only what this fixture adds.
   const baseline = (await loadMorningPulse(venue.id, true)).margins, baselineMenus = (await loadMorningPulse(venue.id, true)).activeMenus;
   const vendor = await prisma.vendor.create({ data: { name: "Pulse Supplier" } });
-  const butter = await prisma.item.create({ data: { name: "Pulse Butter", unit: "lb", unitCost: 8, vendorId: vendor.id, priceUpdatedAt: new Date(), gcode: "PULSE-BUTTER" } });
+  const butter = await prisma.item.create({ data: { name: "Pulse Butter", allergens: "milk", unit: "lb", unitCost: 8, vendorId: vendor.id, priceUpdatedAt: new Date(), gcode: "PULSE-BUTTER" } });
   const missing = await prisma.item.create({ data: { name: "Pulse Missing Details", unit: " ", unitCost: 0 } });
   await prisma.item.create({ data: { name: "Pulse Unused Missing", unitCost: 0 } });
   const base = await prisma.recipe.create({ data: { name: "Pulse Base", prodCode: "PBASE", yieldQty: 2, yieldUnit: "qt", items: { create: { itemId: butter.id, quantity: 16, unit: "oz" } } } });

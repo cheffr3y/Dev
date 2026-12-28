@@ -1,5 +1,6 @@
 // Preview by default. --apply requires a new --snapshot=/absolute/path.json.
 // Run against the intended database only after reviewing the printed changes.
+import { byproductUseSelect } from "../../lib/recipes/byproducts";
 import { PrismaClient, Prisma } from "@prisma/client";
 import { writeFile } from "node:fs/promises";
 import { ANNEX_METHODS, ANNEX_SERVICE_COPY, cleanedAnnexInstructions, missingAnnexMethod } from "./annex-launch-repairs";
@@ -12,7 +13,7 @@ const snapshotPath = process.argv.find(arg => arg.startsWith("--snapshot="))?.sl
 
 async function main() {
   const rollout = await prisma.menuRollout.findFirstOrThrow({ where: { name: "Test Small Plates" }, include: { items: true } });
-  const recipes = await prisma.recipe.findMany({ include: { items: { include: { item: true } }, components: true } });
+  const recipes = await prisma.recipe.findMany({ include: { items: { include: { item: true } }, byproductUses: byproductUseSelect, components: true } });
   const targets = [
     ...Object.entries(ANNEX_METHODS).map(([prodCode, spec]) => ({ prodCode, name: spec.name })),
     { prodCode: "GCS", name: "Test Stock" },
@@ -96,7 +97,7 @@ async function main() {
       const updated = await tx.recipe.update({ where: { id }, data: { ...patch?.data, version: { increment: 1 } } });
       await tx.recipeChange.create({ data: { recipeId: id, version: updated.version, summary: "Annex launch book recipe corrections", detail: JSON.stringify({ fields: patch?.data ?? {}, topping: id === bites.id && toppingChanged ? preview.topping : undefined }) } });
     }
-    const graph = await tx.recipe.findMany({ include: { items: { include: { item: true } }, components: true } });
+    const graph = await tx.recipe.findMany({ include: { items: { include: { item: true } }, byproductUses: byproductUseSelect, components: true } });
     const byId = new Map(graph.map(recipe => [recipe.id, recipe]));
     if (!effectiveAllergens(pesto.id, byId).includes("tree_nuts") || !effectiveAllergens(carrot.id, byId).includes("tree_nuts")) throw new Error("Tree Nuts inheritance verification failed.");
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30000 });

@@ -48,7 +48,7 @@ export default async function BanquetPrepSheetPage({ params }: { params: Promise
     recipeRows.map((r) => ({
       id: r.id,
       items: r.items.map((ri) => ({ itemId: ri.item.id, unitCost: ri.item.unitCost, priceUpdatedAt: ri.item.priceUpdatedAt, allergenReviewedAt: ri.item.allergenReviewedAt })),
-      components: r.components,
+      components: r.components, byproductUses: r.byproductUses,
     })),
     lines.map((l) => l.recipeId),
     nameByItemId,
@@ -61,7 +61,7 @@ export default async function BanquetPrepSheetPage({ params }: { params: Promise
       <RecipePrintSettings />
       <div className="no-print mb-5 flex items-center justify-between gap-3">
         <Link href={`/banquets/${banquet.id}`} className="text-sm text-action hover:underline">
-          ← Back to banquet
+          Back to banquet
         </Link>
         <div className="flex items-center gap-2">
           <Link href={`/banquets/${banquet.id}/packet`} className="text-sm text-action hover:underline">

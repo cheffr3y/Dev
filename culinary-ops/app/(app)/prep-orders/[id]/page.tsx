@@ -96,7 +96,7 @@ export default async function PrepOrderDetailPage({
           href="/prep-orders"
           className="text-sm text-action hover:underline"
         >
-          ← Prep orders
+          Back to prep orders
         </Link>
         <div className="flex items-center gap-2">
           {hasPrinted && (
@@ -120,7 +120,7 @@ export default async function PrepOrderDetailPage({
               href={`/prep-orders/closeout?date=${order.forDate.toISOString().slice(0, 10)}`}
               variant="gold"
             >
-              Open daily worksheet →
+              Open daily worksheet
             </LinkButton>
           )}
         </div>
@@ -134,8 +134,8 @@ export default async function PrepOrderDetailPage({
           year: "numeric",
           timeZone: "UTC",
         })}
-        subtitle={`Prep order · submitted by ${order.submittedBy.name}${
-          order.destinationVenue ? ` · → ${order.destinationVenue.name}` : ""
+        subtitle={`Prep order, submitted by ${order.submittedBy.name}${
+          order.destinationVenue ? `, for ${order.destinationVenue.name}` : ""
         }`}
         action={
           hasRole(user, "MANAGER") && hasRequested ? (
@@ -161,8 +161,8 @@ export default async function PrepOrderDetailPage({
         {/* Left column — entry + order settings */}
         {canManage && (
           <div className="no-print space-y-6">
-            <div className="rounded-xl border border-[#dcd3c0] bg-[#e9e3d4] p-5">
-              <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-zinc-700">
+            <div className="rounded-xl border border-line-strong bg-panel p-5">
+              <h3 className="mb-3 text-lg font-semibold tracking-[-0.02em]">
                 Add New Item
               </h3>
               {order.destinationVenueId ? (
@@ -223,7 +223,7 @@ export default async function PrepOrderDetailPage({
         {/* Right column — live summary + requested recipes */}
         <div className={canManage ? undefined : "lg:col-span-2"}>
           <Card className="p-5">
-            <h2 className="mb-4 text-xs font-semibold uppercase tracking-[0.08em] text-zinc-700">
+            <h2 className="mb-4 text-lg font-semibold tracking-[-0.02em]">
               Order Summary
             </h2>
             <div className="grid grid-cols-2 gap-3">
@@ -245,7 +245,7 @@ export default async function PrepOrderDetailPage({
           </Card>
 
           <div className="mt-6">
-            <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-zinc-700">
+            <h2 className="mb-3 text-lg font-semibold tracking-[-0.02em]">
               Requested Recipes
             </h2>
             {lines.length === 0 ? (
@@ -301,7 +301,7 @@ function Stat({
 }) {
   return (
     <div className="rounded-lg bg-stone px-4 py-5 text-center">
-      <p className="text-xs uppercase tracking-[0.08em] text-zinc-500 font-semibold">
+      <p className="text-[13px] text-muted">
         {label}
       </p>
       <p className="mt-2 font-display text-3xl leading-none tracking-tight text-ink">

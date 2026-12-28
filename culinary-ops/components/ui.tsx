@@ -287,7 +287,7 @@ export function TwoPane({ children, panel, panelLabel }: { children: ReactNode; 
   return (
     <div className="two-pane">
       <div className="two-pane-main">{children}</div>
-      <aside aria-label={panelLabel} aria-live="polite" className="two-pane-panel">{panel}</aside>
+      <aside aria-label={panelLabel} aria-live="polite" className="two-pane-panel"><div className="two-pane-stay">{panel}</div></aside>
     </div>
   );
 }

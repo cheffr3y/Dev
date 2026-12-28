@@ -1,3 +1,4 @@
+import { sentenceCase } from "@/lib/format/sentence-case";
 import { Drawer, DrawerButton } from "@/components/Drawer";
 import { LocationInput } from "@/components/LocationInput";
 import { VenueOptions } from "@/components/VenueOptions";
@@ -27,7 +28,7 @@ export default async function EventsPage() {
 
   return (
     <div>
-      <PageHeader title="Events" subtitle="The calendar: date, headcount and notes. Each event's food lives in a linked Banquet or Custom Menu." action={canEdit && <DrawerButton drawer="new-event">+ New Event</DrawerButton>} />
+      <PageHeader title="Events" subtitle="The calendar: date, headcount and notes. Each event's food lives in a linked banquet or custom menu." action={canEdit && <DrawerButton drawer="new-event">New event</DrawerButton>} />
 
       {canEdit && (
         <Drawer id="new-event" title="New event">
@@ -63,12 +64,12 @@ export default async function EventsPage() {
               <Field label="Notes">
                 <Textarea name="notes" placeholder="Dietary restrictions, service style, timing…" />
               </Field>
-              <Button type="submit">Create & build menu →</Button>
+              <Button type="submit">Create & build menu</Button>
             </form>
         </Drawer>
       )}
 
-      <h2 className="mb-3 text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Upcoming</h2>
+      <h2 className="mb-3 text-lg font-semibold tracking-[-0.02em]">Upcoming</h2>
       {upcoming.length === 0 ? (
         <EmptyState title="No upcoming events" />
       ) : (
@@ -81,7 +82,7 @@ export default async function EventsPage() {
 
       {past.length > 0 && (
         <details className="mt-10">
-          <summary className="cursor-pointer text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">Past events ({past.length})</summary>
+          <summary className="cursor-pointer text-lg font-semibold tracking-[-0.02em]">Past events ({past.length})</summary>
           <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
             {past.map((e) => (
               <EventCard key={e.id} event={e} />
@@ -114,10 +115,10 @@ function EventCard({
           <div>
             <h3 className="font-medium text-zinc-900">{event.name}</h3>
             <p className="text-sm text-zinc-500">
-              {event.venue.name} · {event.guestCount} guests · {event.banquet ? `Banquet: ${event.banquet.name}` : event.customMenu ? `Custom menu: ${event.customMenu.name}` : "No menu linked"}
+              {event.venue.name}, {event.guestCount} guests, {event.banquet ? `Banquet: ${event.banquet.name}` : event.customMenu ? `Custom menu: ${event.customMenu.name}` : "No menu linked"}
             </p>
           </div>
-          <Badge color={STATUS_COLOR[event.status]}>{event.status.toLowerCase()}</Badge>
+          <Badge color={STATUS_COLOR[event.status]}>{sentenceCase(event.status)}</Badge>
         </div>
         <p className="mt-2 text-sm font-medium text-zinc-700">
           {event.date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}

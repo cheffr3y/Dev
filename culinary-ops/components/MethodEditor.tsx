@@ -82,7 +82,7 @@ export function MethodEditor({ initialSteps }: { initialSteps: string[] }) {
             >
               ⠿
             </span>
-            <span className="w-6 shrink-0 pt-2 text-right font-mono text-xs tabular-nums text-zinc-500">
+            <span className="w-6 shrink-0 pt-2 text-right text-xs tabular-nums text-zinc-500">
               {String(i + 1).padStart(2, "0")}
             </span>
             {/* Combined value the form actually submits. */}
@@ -126,7 +126,7 @@ export function MethodEditor({ initialSteps }: { initialSteps: string[] }) {
         onClick={add}
         className="mt-3 w-full rounded-sm border border-dashed border-zinc-300 py-2 text-sm font-medium text-zinc-500 transition-colors hover:border-ink hover:text-ink"
       >
-        + Add Step
+        Add step
       </button>
     </div>
   );

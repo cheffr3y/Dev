@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Authenticated source documents must bypass public image optimization. */
 "use client";
+import { sentenceCase } from "@/lib/format/sentence-case";
 import Link from "next/link";
 import { Button, DateInput, Input, LinkButton, PageHeader, Select, Textarea } from "@/components/ui";
 import { Upload } from "./Upload";
@@ -265,7 +266,7 @@ export function ProfileManager({
               <option value="">New procedure</option>
               {profiles.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.data.name} · {p.data.mode}
+                  {p.data.name}, {p.data.mode}
                 </option>
               ))}
             </Select>
@@ -301,7 +302,7 @@ export function ProfileManager({
         profiles.map((p) => (
           <article key={p.id}>
             <h3>
-              {p.data.name} · {p.data.mode}
+              {p.data.name}, {p.data.mode}
             </h3>
             <p>{p.data.procedure}</p>
           </article>
@@ -390,7 +391,7 @@ function LotForm({
           <option value="">Choose a procedure to copy</option>
           {choices.profiles.map((p) => (
             <option value={p.id} key={p.id}>
-              {p.data.name} · {p.data.mode}
+              {p.data.name}, {p.data.mode}
             </option>
           ))}
         </Select>
@@ -454,7 +455,7 @@ function LotForm({
               )}
             {choices.recipes.map((r) => (
               <option value={r.id} key={r.id}>
-                {r.name} · v{r.version}
+                {r.name}, v{r.version}
               </option>
             ))}
           </Select>
@@ -475,7 +476,7 @@ function LotForm({
               )}
             {choices.projects.map((p) => (
               <option value={p.id} key={p.id}>
-                {p.recipeName} · {p.contextLabel}
+                {p.recipeName}, {p.contextLabel}
               </option>
             ))}
           </Select>
@@ -708,10 +709,10 @@ export function SmokeRunWorkspace({
   }, [run.id]);
   return (
     <div className="smoking">
-      <Link href="/smoking">← All smoker runs</Link>
+      <Link href="/smoking">All smoker runs</Link>
       <PageHeader
         title={run.data.name}
-        context={[run.businessDate.slice(0, 10), run.venue.name, run.data.smoker, run.data.cookName, `${run.lots.length} product lots`]}
+        context={[run.businessDate.slice(0, 10), run.venue.name, run.data.smoker, run.data.cookName, `${run.lots.length} product ${run.lots.length === 1 ? "lot" : "lots"}`]}
         action={<LinkButton href={`/smoking/${run.id}/print`} target="_blank" variant="secondary">Print smoke sheets</LinkButton>}
       />
       {run.data.notes && <p className="smoke-prewrap">{run.data.notes}</p>}
@@ -814,12 +815,12 @@ export function SmokeRunWorkspace({
             <div className="smoke-lot-heading">
               <div>
                 <p className="smoke-eyebrow">
-                  {d.plan.product} ·{" "}
+                  {d.plan.product},{" "}
                   {d.plan.mode === "COLD" ? "Cold smoke" : "Hot smoke"}
                 </p>
                 <h2>{d.plan.label}</h2>
                 <p>
-                  Cook: {d.plan.cookName} · <strong>{d.status}</strong>
+                  Cook: {d.plan.cookName}, <strong>{sentenceCase(d.status)}</strong>
                 </p>
               </div>
               <Link
@@ -857,8 +858,8 @@ export function SmokeRunWorkspace({
                 ? `${planned.percent.toFixed(1)}% of planned usable quantity`
                 : d.plan.targetYield
                   ? "Not comparable yet"
-                  : "No planned output recorded"}{" "}
-              · Hands-on labor:{" "}
+                  : "No planned output recorded"}
+             , hands-on labor:{" "}
               {d.actual.handsOnMinutes == null
                 ? "Not recorded"
                 : `${d.actual.handsOnMinutes} min`}
@@ -868,8 +869,8 @@ export function SmokeRunWorkspace({
               {smokeTemperature(
                 d.plan.targetTemperature,
                 d.plan.temperatureUnit,
-              )}{" "}
-              · {d.plan.smokerSettings || "Smoker settings unrecorded"} ·{" "}
+              )}
+             , {d.plan.smokerSettings || "Smoker settings unrecorded"},{" "}
               {d.plan.woodFuel || "Fuel unrecorded"}
             </p>
             <p className="smoke-prewrap">{d.plan.procedure}</p>
@@ -882,7 +883,7 @@ export function SmokeRunWorkspace({
             {d.recipe && (
               <details>
                 <summary>
-                  Captured recipe: {d.recipe.name} · v{d.recipe.version}
+                  Captured recipe: {d.recipe.name}, v{d.recipe.version}
                 </summary>
                 <p className="smoke-prewrap">{d.recipe.instructions}</p>
                 <Link href={`/recipes/${d.recipe.id}`}>
@@ -893,7 +894,7 @@ export function SmokeRunWorkspace({
             {d.project && (
               <p>
                 <Link href={`/prep-orders/closeout/scan?job=${d.project.id}`}>
-                  Existing production project: {d.project.recipeName} ·{" "}
+                  Existing production project: {d.project.recipeName},{" "}
                   {d.project.contextLabel}
                 </Link>
               </p>
@@ -901,14 +902,14 @@ export function SmokeRunWorkspace({
             {d.actual.summary && (
               <div className="smoke-source-facts">
                 <h3>
-                  Confirmed source transcription ·{" "}
+                  Confirmed source transcription,{" "}
                   {d.actual.summary.origin === "LOCAL_OCR"
                     ? "local OCR + user confirmation"
                     : "manual entry"}
                 </h3>
                 <p>
-                  {d.actual.summary.sourceTitle || "Untitled device record"} ·{" "}
-                  {d.actual.summary.sourceDate ?? "Source date unknown"} ·{" "}
+                  {d.actual.summary.sourceTitle || "Untitled device record"},{" "}
+                  {d.actual.summary.sourceDate ?? "Source date unknown"},{" "}
                   {d.actual.summary.durationMinutes ?? "Unknown"} minutes
                   reported
                 </p>
@@ -917,13 +918,13 @@ export function SmokeRunWorkspace({
                   {smokeTemperature(
                     d.actual.summary.target,
                     d.actual.summary.temperatureUnit,
-                  )}{" "}
-                  · reported peak{" "}
+                  )}
+                 , reported peak{" "}
                   {smokeTemperature(
                     d.actual.summary.peak,
                     d.actual.summary.temperatureUnit,
-                  )}{" "}
-                  · {d.actual.summary.probeName || "Unnamed probe"} (
+                  )}
+                 , {d.actual.summary.probeName || "Unnamed probe"} (
                   {d.actual.summary.probeKind.toLowerCase()})
                 </p>
                 {d.actual.summary.photoId && (
@@ -955,11 +956,11 @@ export function SmokeRunWorkspace({
                 <p>
                   <strong>
                     {r.data.kind}
-                    {r.data.voided ? " · VOID" : ""}
-                  </strong>{" "}
-                  · {fmtSmokeTime(r.data.at)} CT ·{" "}
-                  {smokeTemperature(r.data.temperature, r.data.temperatureUnit)}{" "}
-                  · {r.data.probeName || "Unnamed probe"} (
+                    {r.data.voided ? ", VOID" : ""}
+                  </strong>
+                 , {fmtSmokeTime(r.data.at)} CT,{" "}
+                  {smokeTemperature(r.data.temperature, r.data.temperatureUnit)}
+                 , {r.data.probeName || "Unnamed probe"} (
                   {r.data.probeKind.toLowerCase()})
                 </p>
                 <p>{r.data.notes}</p>
@@ -1038,8 +1039,8 @@ export function SmokeRunWorkspace({
             )}
             {d.review && (
               <p className="smoke-source-facts">
-                Reviewed by {d.review.actorName} · {fmtSmokeTime(d.review.at)}{" "}
-                CT · {d.review.note}
+                Reviewed by {d.review.actorName}, {fmtSmokeTime(d.review.at)}{" "}
+                CT, {d.review.note}
               </p>
             )}
           </section>
@@ -1067,8 +1068,8 @@ export function SmokeRunWorkspace({
               <p className="smoke-muted">
                 {p.lotId
                   ? run.lots.find((l) => l.id === p.lotId)?.data.plan.label
-                  : "Run attachment"}{" "}
-                · {p.metadata.uploadedBy} · {fmtSmokeTime(p.createdAt)} CT
+                  : "Run attachment"}
+               , {p.metadata.uploadedBy}, {fmtSmokeTime(p.createdAt)} CT
               </p>
               <a href={`/api/smoking/file?id=${p.id}&download=1`}>
                 Download source
@@ -1087,7 +1088,7 @@ export function SmokeRunWorkspace({
         {run.history.map((h) => (
           <details key={h.id} className="smoke-audit">
             <summary>
-              {h.entityType} · revision {h.revision} · {h.actorName} ·{" "}
+              {h.entityType}, revision {h.revision}, {h.actorName},{" "}
               {fmtSmokeTime(h.createdAt)} CT
             </summary>
             <p>{h.reason}</p>

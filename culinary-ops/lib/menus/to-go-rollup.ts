@@ -42,7 +42,7 @@ export function buildToGoRollup(rollup: { items: ToGoLine[] }, recipes: RolloutR
   const byId = new Map(recipes.map(recipe => [recipe.id, recipe]));
   const costs = buildCostMap(recipes);
   const priceGaps = buildPriceGapMap(recipes.map(recipe => ({
-    id: recipe.id, components: recipe.components,
+    id: recipe.id, components: recipe.components, byproductUses: recipe.byproductUses,
     items: recipe.items.map(({ item }) => ({ itemId: item.id, unitCost: item.unitCost, priceUpdatedAt: item.priceUpdatedAt })),
   })), now);
   const rows = [...rollup.items].sort((a, b) => a.sortOrder - b.sortOrder).map(line => {

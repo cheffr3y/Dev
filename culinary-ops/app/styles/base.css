@@ -12,7 +12,7 @@
       font-variant-numeric: tabular-nums;
     }
     /* A preview keeps the text size it prints at. */
-    .ops-theme :is(.atelier-packet, .atelier-event, .print-sheet, .schedule-print, .paper-preview, .recipe-print, .to-go-packet) {
+    .ops-theme :is(.atelier-packet, .print-sheet, .schedule-print, .paper-preview, .recipe-print, .to-go-packet) {
       font-variant-numeric: normal;
     }
     .ops-theme :is(.recipe-print, .atelier-packet, .to-go-packet, .paper-preview, .schedule-print) {

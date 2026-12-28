@@ -1,3 +1,4 @@
+import { byproductUseSelect, type ByproductUse } from "../recipes/byproducts";
 import type { IngredientMeasure } from "../ingredients/measurements";
 import { measurementSelect } from "@/lib/ingredients/measurements";
 // Banquet kitchen rollup. Given the transcribed BEO food lines (recipe +
@@ -25,6 +26,7 @@ export type BanquetRecipeRow = {
     item: IngredientMeasure & { id: string; name: string; category: string; unitCost: number; unit: string; priceUpdatedAt: Date | null; allergenReviewedAt?: Date | null };
   }>;
   components: Array<{ childId: string; quantity: number; unit: string }>;
+  byproductUses: ByproductUse[] | undefined;
 };
 
 // One BEO food line reduced to what the rollup needs.
@@ -58,7 +60,7 @@ export function buildBanquetPlan(lines: BanquetLine[], recipes: BanquetRecipeRow
     yieldQty: r.yieldQty,
     yieldUnit: r.yieldUnit,
     items: r.items.map((ri) => ({ quantity: ri.quantity, unit: ri.unit, item: ri.item })),
-    components: r.components,
+    components: r.components, byproductUses: r.byproductUses,
   }));
   const costStatus = buildCostStatus(costNodes);
   const yieldById = new Map(recipes.map((r) => [r.id, { qty: r.yieldQty, unit: r.yieldUnit }]));
@@ -84,7 +86,7 @@ export function buildBanquetPlan(lines: BanquetLine[], recipes: BanquetRecipeRow
       unit: ri.unit,
       measure: ri.item,
     })),
-    components: r.components,
+    components: r.components, byproductUses: r.byproductUses,
   }));
   const shoppingList = buildShoppingList(
     lines.map((l) => ({ recipeId: l.recipeId, recipeName: l.recipeName, requestedQty: l.orderedQty, requestedUnit: l.unit })),
@@ -235,5 +237,5 @@ export const banquetRecipeSelect = {
   yieldQty: true,
   yieldUnit: true,
   items: { select: { quantity: true, unit: true, item: { select: { id: true, name: true, category: true, ...measurementSelect, unitCost: true, unit: true, priceUpdatedAt: true, allergenReviewedAt: true } } } },
-  components: { select: { childId: true, quantity: true, unit: true } },
+  byproductUses: byproductUseSelect, components: { select: { childId: true, quantity: true, unit: true } },
 } as const;

@@ -1,3 +1,4 @@
+import { packetAllergenCheck } from "@/lib/recipes/likely-missing-data";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
@@ -28,9 +29,11 @@ export default async function WeekCookPacketPage({ params }: { params: Promise<{
     prisma.recipe.findMany({ select: recipeTreeSelect }),
   ]);
   const byId = buildRecipeTree(rows);
+  const weekDishes = [...new Set(banquets.flatMap(b => b.menuItems.map(line => line.recipeId)))];
+  const { problems } = await packetAllergenCheck(weekDishes.map(id => ({ id, name: byId.get(id)?.name ?? "Missing recipe", recipeId: id })), byId);
   const revisions = new Map(await Promise.all(banquets.map(async b => [b.id, await loadBanquetRevision(b.id)] as const)));
-  return <PrintController allowRevisions className="recipe-print recipe-packet mx-auto max-w-[8.5in]" label="Print event cook packets">
-    <div className="no-print mb-5 flex flex-wrap justify-between gap-3"><Link className="text-gold underline" href={`/banquets/week/${isoDate(start)}`}>← Week overview</Link><span className="flex flex-wrap gap-4"><Link className="text-gold underline" href={`/banquets/week/${isoDate(start)}/combined-prep`}>Combined prep</Link><Link className="text-gold underline" href={`/banquets/week/${isoDate(start)}/shopping-list`}>Combined shopping list</Link></span></div>
+  return <PrintController allowRevisions className="recipe-print recipe-packet mx-auto max-w-[8.5in]" label="Print event cook packets" problems={problems}>
+    <div className="no-print mb-5 flex flex-wrap justify-between gap-3"><Link className="text-gold underline" href={`/banquets/week/${isoDate(start)}`}>Back to week overview</Link><span className="flex flex-wrap gap-4"><Link className="text-gold underline" href={`/banquets/week/${isoDate(start)}/combined-prep`}>Combined prep</Link><Link className="text-gold underline" href={`/banquets/week/${isoDate(start)}/shopping-list`}>Combined shopping list</Link></span></div>
     <PrintSpecHeader venue={[...new Set(banquets.map(b => b.venue.name))].join(" / ") || "Banquets"} title="Weekly event cook packets" targetLabel={fmtWeekRange(start)} printedAt={new Date()} />
     <p className="my-3 text-sm">Separate quantities, instructions, and recipe references for every event. Shopping totals are combined only on the purchasing list.</p>
     {!banquets.length && <p>No active banquets this week.</p>}

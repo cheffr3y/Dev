@@ -20,7 +20,7 @@ export function ticketMetrics(ticket: TicketPlan, menu: Menu) {
       sub: range ? `Costliest picks. Cheapest picks: ${money(ticket.lowCost)}` : "Included dishes plus picks" },
     { label: "Your ticket price", value: money(menu.pricePerGuest),
       sub: ticket.highFcp != null && ticket.complete
-        ? `${pct(ticket.highFcp)} food cost at most${ticket.highFcp > menu.targetFcp ? " · over target" : ""}`
+        ? `${pct(ticket.highFcp)} food cost at most${ticket.highFcp > menu.targetFcp ? ", over target" : ""}`
         : menu.pricePerGuest ? "Food cost % shown once every ticket dish is fully costed" : "Not set yet" },
     { label: "Expected food cost %", value: ticket.complete ? pct(ticket.mixFcp) : "—",
       sub: ticket.picksMatch && ticket.groups.length > 0 ? `${money(ticket.mixCost)} average per ticket at the picks entered` : "Shown once picks add up to the guest count" },
@@ -53,7 +53,7 @@ export function TicketTables({ plan, menu, dish, tableClass, numberClass, wrapCl
     </section>}
 
     {ticket.groups.map((group) => <section key={group.section}>
-      <h3 className={headingClass}>{group.section} · guest picks one</h3>
+      <h3 className={headingClass}>{group.section}, guest picks one</h3>
       <div className={wrapClass}><table className={tableClass} aria-label={`${group.section} choices`}>
         <thead><tr>
           <th scope="col">Dish</th><th scope="col">Portion</th><th scope="col" className={numberClass}>Plate cost</th><th scope="col" className={numberClass}>Whole ticket costs</th>

@@ -44,7 +44,7 @@ export default async function VendorsPage() {
 
   return (
     <div>
-      <PageHeader title="Vendors" subtitle="Suppliers and their contact details." action={canEdit && <DrawerButton drawer="new-vendor">+ Add Vendor</DrawerButton>} />
+      <PageHeader title="Vendors" subtitle="Suppliers and their contact details." action={canEdit && <DrawerButton drawer="new-vendor">Add vendor</DrawerButton>} />
 
       {canEdit && <Link href="/invoices" className="mb-4 inline-block text-sm text-action underline">Open invoices</Link>}
       {canEdit && (
@@ -66,7 +66,7 @@ export default async function VendorsPage() {
                 <p className="text-sm text-zinc-500">{v.contact ?? "—"}</p>
               </div>
               <div className="text-right text-xs text-zinc-500">
-                {v._count.items} items · {v._count.orderGuides} guides
+                {v._count.items} items, {v._count.orderGuides} guides
               </div>
             </div>
             <dl className="mt-3 space-y-1 text-sm text-zinc-600">
@@ -77,7 +77,7 @@ export default async function VendorsPage() {
             {canEdit && (
               <div className="mt-3 flex items-center gap-3 border-t border-zinc-100 pt-3">
                 <details className="flex-1">
-                  <summary className="cursor-pointer text-xs text-action">edit</summary>
+                  <summary className="cursor-pointer text-xs text-action">Edit</summary>
                   <form action={updateVendor} className="mt-2 space-y-3">
                     <input type="hidden" name="id" value={v.id} />
                     <VendorFields
@@ -88,7 +88,7 @@ export default async function VendorsPage() {
                 </details>
                 <form action={deleteVendor}>
                   <input type="hidden" name="id" value={v.id} />
-                  <ConfirmSubmitButton message={`Permanently delete the vendor ${v.name}?`} disabled={v._count.quotes > 0} title={v._count.quotes > 0 ? "Invoice quote history preserves this vendor" : undefined} className="text-xs text-safety-500 hover:underline disabled:opacity-40">delete</ConfirmSubmitButton>
+                  <ConfirmSubmitButton message={`Permanently delete the vendor ${v.name}?`} disabled={v._count.quotes > 0} title={v._count.quotes > 0 ? "Invoice quote history preserves this vendor" : undefined} className="text-xs text-safety-500 hover:underline disabled:opacity-40">Delete</ConfirmSubmitButton>
                 </form>
               </div>
             )}

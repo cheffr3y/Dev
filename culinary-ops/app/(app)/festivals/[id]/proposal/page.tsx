@@ -52,7 +52,7 @@ export default async function FestivalProposalPage({ params }: { params: Promise
       <style>{`@media print { @page { size: letter portrait; margin: 0.45in; } }`}</style>
       <div className="no-print mb-4 flex items-center justify-between gap-3">
         <Link href={`/festivals/${festival.id}/accounting`} className="text-sm text-action hover:underline">
-          ← Accounting
+          Back to accounting
         </Link>
       </div>
 

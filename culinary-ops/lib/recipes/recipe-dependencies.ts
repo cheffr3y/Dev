@@ -3,11 +3,13 @@ import { convertQty } from "./units";
 import { ALLERGENS, parseAllergens } from "./allergens";
 import { money, preciseNum, priceFreshness } from "./costing";
 import { allergenLabels } from "./allergens";
+import { tagSources, type ByproductUse } from "./byproducts";
 
 export type DependencyRecipe = {
   id: string; name: string; yieldQty: number; yieldUnit: string; allergens: string | null;
   items: { quantity: number; unit: string; item: IngredientMeasure & { id: string; name: string; unit: string; unitCost: number; allergens: string | null; priceUpdatedAt: string | null } }[];
   components: { childId: string; quantity: number; unit: string }[];
+  byproductUses: ByproductUse[] | undefined;
 };
 export type DependencyBranch = {
   key: string; id: string; name: string; kind: "recipe" | "ingredient";
@@ -43,7 +45,7 @@ export function buildDependencyPlan(rootId: string, recipes: DependencyRecipe[],
         if (!recipe) continue;
         for (const tag of parseAllergens(recipe.allergens)) found.add(tag);
         for (const line of recipe.items) for (const tag of parseAllergens(line.item.allergens)) found.add(tag);
-        for (const component of recipe.components) queue.push(component.childId);
+        queue.push(...tagSources(recipe));
       }
       allergens.set(id, ALLERGENS.filter(tag => found.has(tag.key)).map(tag => tag.key));
     }
@@ -57,7 +59,7 @@ export function buildDependencyPlan(rootId: string, recipes: DependencyRecipe[],
     const recipe = byId.get(id);
     const issues: string[] = [];
     const inherited = new Set(recipe?.items.flatMap(line => parseAllergens(line.item.allergens)) ?? []);
-    for (const component of recipe?.components ?? []) for (const tag of tags(component.childId)) inherited.add(tag);
+    for (const source of recipe ? tagSources(recipe) : []) for (const tag of tags(source)) inherited.add(tag);
     const node: DependencyBranch = { key: path, id, name: recipe?.name ?? "Missing recipe", kind: "recipe", quantity: recipe ? multiply(batches, recipe.yieldQty) : null,
       unit: recipe?.yieldUnit ?? "", batches, cost: null, share: null, allergens: tags(id), inherited: tags(id).filter(tag => inherited.has(tag)), issues, children: [] };
     if (!recipe) { issues.push("Missing recipe link"); return node; }

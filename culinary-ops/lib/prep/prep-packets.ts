@@ -47,6 +47,13 @@ async function packetContents(
   const graphIds = new Set<string>();
   for (const recipeId of new Set(lines.map((l) => l.recipeId)))
     for (const r of await loadCostRecipes(tx, recipeId)) graphIds.add(r.id);
+  // A by-product (whey) brings its maker's allergens, so the maker is frozen with the packet too.
+  for (let pending = [...graphIds]; pending.length;) {
+    const uses = await tx.recipeByproductUse.findMany({ where: { recipeId: { in: pending } }, select: { byproduct: { select: { recipeId: true } } } });
+    pending = [];
+    for (const maker of new Set(uses.map((use) => use.byproduct.recipeId)))
+      if (!graphIds.has(maker)) for (const r of await loadCostRecipes(tx, maker)) if (!graphIds.has(r.id)) { graphIds.add(r.id); pending.push(r.id); }
+  }
   if (graphIds.size > 500)
     throw new Error("Packet exceeds 500 recipes. Print separate requests.");
   for (const recipeId of new Set(lines.map((l) => l.recipeId))) {

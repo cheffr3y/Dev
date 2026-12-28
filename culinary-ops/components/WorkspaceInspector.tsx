@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useWorkspaceUrl } from "./useWorkspaceUrl";
 import { inspectorStack } from "@/lib/workspace/url-state";
 import { InspectorContext, type InspectorTarget } from "./InspectorLink";
-import { RecipeDossier, type DossierRecipe } from "./RecipeDossier";
+import type { ByproductUse } from "@/lib/recipes/byproducts";
+import { byproductLines, RecipeDossier, type DossierRecipe } from "./RecipeDossier";
 import { InlineCell } from "./InlineCell";
 import { CatalogCell, catalogColumns } from "./CatalogCells";
 import { Button } from "./ui";
@@ -16,6 +17,7 @@ import { AllergenBadges } from "./AllergenBadges";
 type InspectorData = { kind: "item"; canEdit: boolean; item: CatalogItem; vendors: { id: string; name: string }[] } | {
   kind: "recipe"; canEdit: boolean; totalCost: number; costComplete: boolean; costBlockers: string[]; allergenKeys: string[];
   recipe: DossierRecipe & {
+    byproductUses: ByproductUse[];
     items: { id: string; quantity: number; unit: string; note: string | null; groupName: string | null; sortOrder: number; item: CatalogItem }[];
     components: { id: string; childId: string; quantity: number; unit: string; note: string | null; child: { name: string } }[];
   };
@@ -93,16 +95,17 @@ export function WorkspaceInspector({ children }: { children: ReactNode }) {
       {closeError && <div className="border-b border-safety-500 p-4 text-sm"><p role="alert">{closeError}</p><button className="mt-2 text-safety-600 underline" onClick={close}>Discard unsaved edits and close</button></div>}
       <div className="space-y-5 p-5">
         {error ? <div role="alert"><p>{error}</p><Button onClick={() => setRevision(value => value + 1)}>Retry</Button></div> : !data ? <p role="status">Loading record…</p> : data.kind === "item" ? <>
-          <p className="text-sm text-zinc-500">{data.item.category} · Shared ingredient. Price is per cost unit; pack size is descriptive.</p><AllergenBadges allergens={data.item.allergens} />
+          <p className="text-sm text-zinc-500">{data.item.category}. Shared ingredient. Price is per cost unit; pack size is descriptive.</p><AllergenBadges allergens={data.item.allergens} />
           <div key={data.item.id} data-edit-grid className="grid grid-cols-2 gap-4">{catalogColumns.map(([field, label]) => <div key={`${data.item.id}:${field}`}><p className="mb-1 text-xs text-zinc-500">{label}</p>{data.canEdit ? <CatalogCell item={data.item} field={field} vendors={data.vendors} onSaved={afterSaved} /> : <p>{field === "vendorId" ? data.vendors.find(vendor => vendor.id === data.item.vendorId)?.name ?? "—" : data.item[field] ?? "—"}</p>}</div>)}</div>
         </> : <>
           {data.costComplete
-            ? <p className="text-sm text-zinc-500">Standard batch cost <strong className="tabular-nums">{money(data.totalCost, 5)}</strong> · <span className="tabular-nums">{money(data.totalCost / data.recipe.yieldQty, 5)} / {data.recipe.yieldUnit}</span></p>
+            ? <p className="text-sm text-zinc-500">Standard batch cost <strong className="tabular-nums">{money(data.totalCost, 5)}</strong>, <span className="tabular-nums">{money(data.totalCost / data.recipe.yieldQty, 5)} / {data.recipe.yieldUnit}</span></p>
             : <p className="text-sm text-watch-700">Cost incomplete: {data.costBlockers.join("; ").toLowerCase()}. Open the full recipe to review.</p>}
           {data.canEdit ? <div key={data.recipe.id} data-edit-grid className="grid grid-cols-2 gap-4 rounded border border-hairline p-3"><div><p className="text-xs text-zinc-500">Standard yield quantity</p><InlineCell entity="recipe" id={data.recipe.id} field="yieldQty" value={data.recipe.yieldQty} label="Standard yield quantity" onSaved={afterSaved} /></div><div><p className="text-xs text-zinc-500">Standard yield unit</p><InlineCell entity="recipe" id={data.recipe.id} field="yieldUnit" value={data.recipe.yieldUnit} label="Standard yield unit" onSaved={afterSaved} /></div><p className="col-span-2 text-xs text-zinc-500">Updates the shared recipe and its cost per yield unit. Ingredient quantities stay as entered.</p></div> : <p>Yield: {num(data.recipe.yieldQty)} {data.recipe.yieldUnit}</p>}
           <div className="inspector-dossier"><RecipeDossier recipe={data.recipe} scale={1} allergenKeys={data.allergenKeys} lines={[
             ...data.recipe.items.map(line => ({ ...line, name: line.item.name, category: line.item.category, reference: { kind: "item" as const, id: line.item.id } })),
             ...data.recipe.components.map(line => ({ ...line, name: line.child.name, subRecipe: true, reference: { kind: "recipe" as const, id: line.childId } })),
+            ...byproductLines(data.recipe.byproductUses),
           ]} /></div>
           <p className="text-xs text-zinc-500">Select an ingredient or sub-recipe in the card to inspect it here.</p>
         </>}

@@ -72,7 +72,7 @@ export default async function FestivalPrepSheetPage({ params }: { params: Promis
     recipeRows.map((r) => ({
       id: r.id,
       items: r.items.map((ri) => ({ itemId: ri.item.id, unitCost: ri.item.unitCost, priceUpdatedAt: ri.item.priceUpdatedAt, allergenReviewedAt: ri.item.allergenReviewedAt })),
-      components: r.components,
+      components: r.components, byproductUses: r.byproductUses,
     })),
   );
   const nameByItemId = new Map<string, string>();
@@ -102,7 +102,7 @@ export default async function FestivalPrepSheetPage({ params }: { params: Promis
     <div>
       <div className="no-print mb-4 flex items-center justify-between">
         <Link href={`/festivals/${festival.id}`} className="text-sm text-action hover:underline">
-          ← {festival.name}
+          Back to {festival.name}
         </Link>
       </div>
 

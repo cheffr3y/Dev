@@ -26,12 +26,12 @@ try {
   await page.getByRole("button", { name: "Sign in", exact: true }).click(); await page.waitForURL(`${base}/`);
 
   await page.goto(`${base}/custom-menus`);
-  const create = page.locator("form").filter({ has: page.getByRole("button", { name: "Create custom menu →" }) });
-  await page.getByRole("button", { name: "+ New Custom Menu", exact: true }).click();
+  const create = page.locator("form").filter({ has: page.getByRole("button", { name: "Create custom menu" }) });
+  await page.getByRole("button", { name: "New custom menu", exact: true }).click();
   await create.getByRole("radio", { name: /^Ticketed dinner/ }).check();
   await create.getByLabel("Menu name").fill(`Supper club ${stamp}`);
   await create.getByLabel("Guests", { exact: true }).fill("20");
-  await create.getByRole("button", { name: "Create custom menu →" }).click();
+  await create.getByRole("button", { name: "Create custom menu" }).click();
   await page.waitForURL(/\/custom-menus\/(?!.*packet)[a-z0-9]+$/);
   menuId = page.url().split("/").pop();
 
@@ -69,8 +69,8 @@ try {
   await page.goto(`${base}/custom-menus/${menuId}`);
   await page.screenshot({ path: "/tmp/ticketed-dinner-review/menu.png", fullPage: true });
 
-  await page.getByText("Edit dish", { exact: true }).nth(2).click(); // filet: 8 → 7 picks through the edit form
-  const edit = page.locator("form[id^='custom-line-']").nth(2);
+  await page.getByRole("button", { name: dishes[2][0], exact: true }).click(); // filet: 8 → 7 picks through the edit form
+  const edit = page.locator("form[id^='custom-line-']");
   await edit.locator("[name=expectedOrders]").fill("7"); await page.locator("h1").click(); // leaving the dish saves it
   await page.getByText("19 picks entered for 20 guests.", { exact: true }).waitFor();
 
@@ -82,7 +82,7 @@ try {
   await page.getByRole("heading", { name: "Prepaid extras", exact: true }).waitFor();
   assert.doesNotMatch(await page.locator("main").innerText(), /\$\d/, "no dollar amounts on the client copy");
   await page.goto(`${base}/custom-menus`);
-  await page.getByText(/charge at least \$60 · priced \$65\.00/).waitFor();
+  await page.getByText(/charge at least \$60, priced \$65\.00/).waitFor();
   console.log("Ticketed dinner: built through the forms, priced on the costliest picks, mix from picks, client copy has no dollars.");
 } finally {
   if (menuId) await db.customMenu.delete({ where: { id: menuId } }).catch(() => {});

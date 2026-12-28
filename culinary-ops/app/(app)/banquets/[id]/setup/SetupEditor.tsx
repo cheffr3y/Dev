@@ -29,7 +29,7 @@ function ResourceEditor({ resources, change }: { resources: SetupResource[]; cha
       <input aria-label="Pull quantity" className={inputClass} type="number" min={1} max={9999} step={1} value={r.qty || ""} onChange={e => update(index, { qty: Number(e.target.value) })} />
       <button type="button" aria-label={`Remove ${r.name || "pull item"}`} className="text-zinc-500 hover:text-safety-700" onClick={() => change(resources.filter((_, i) => i !== index))}>×</button>
     </div>)}
-    <button type="button" className="text-sm font-medium text-[#495641] underline" onClick={() => change([...resources, { id: newId(), category: "vessel", name: "", qty: 1 }])}>+ Add pull item</button>
+    <button type="button" className="text-sm font-medium text-data underline" onClick={() => change([...resources, { id: newId(), category: "vessel", name: "", qty: 1 }])}>Add pull item</button>
   </div>;
 }
 
@@ -85,10 +85,10 @@ export function SetupEditor({ id, initialPlan, initialRevision, menu, event, can
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2" aria-label="Setup views">
           {(["edit", "pack", "preview"] as const).filter(m => canEdit || m !== "edit").map(m =>
-            <button key={m} className={`${buttonClass} ${mode === m ? "!bg-[#e3eadf] font-semibold" : ""}`} aria-pressed={mode === m} onClick={() => setMode(m)}>{m === "edit" ? "Edit setup" : m === "pack" ? "Pack & pull" : "Print preview"}</button>)}
+            <button key={m} className={`${buttonClass} ${mode === m ? "!bg-selected font-semibold" : ""}`} aria-pressed={mode === m} onClick={() => setMode(m)}>{m === "edit" ? "Edit setup" : m === "pack" ? "Pack & pull" : "Print preview"}</button>)}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-zinc-500">{dirty ? "Unsaved changes" : `Saved · revision ${revision}`}</span>
+          <span className="text-xs text-zinc-500">{dirty ? "Unsaved changes" : `Saved, revision ${revision}`}</span>
           {canEdit && <button onClick={save} disabled={pending || !dirty} className={buttonClass}>{pending ? "Saving…" : "Save setup"}</button>}
           <button className={buttonClass} disabled={dirty || pending} onClick={() => window.print()}>Print setup sheet</button>
         </div>
@@ -97,18 +97,18 @@ export function SetupEditor({ id, initialPlan, initialRevision, menu, event, can
       {dirty && <p className="mt-2 text-xs text-watch-800">Save before packing or printing. Cook packets use the saved setup.</p>}
     </div>
     {mode === "edit" && canEdit && <fieldset disabled={pending} className="no-print min-w-0 space-y-5">
-      <div className="rounded-xl border border-[#d7dfd0] bg-[#f4f6f2] p-4 text-sm">
+      <div className="rounded-xl border border-line-strong bg-panel p-4 text-sm">
         <p>Assign dishes to service stations, then enter the actual pieces to pull. Add a shared heatlamp or chafer setup once under its station. Enter fuel, water pans and backup utensils explicitly.</p>
         <p className="mt-2 text-xs text-zinc-600">Matching names merge regardless of capitalization or extra spaces. Keep sizes in the name. For an item served on the table with no vessel, leave its pull items empty and add a note.</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button className={buttonClass} onClick={() => addStation()}>+ Add station</button>
+        <button className={buttonClass} onClick={() => addStation()}>Add station</button>
         <button className={buttonClass} disabled={!menu.some(m => !plan.stations.some(s => s.items.some(i => i.menuItemId === m.id)))} onClick={() => addStation(true)}>Add unassigned BEO food lines</button>
       </div>
       {plan.stations.map((station, index) => <section key={station.id} aria-label={`Station ${index + 1}`} className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
           <label className="text-xs font-medium">Station name<input className={inputClass} value={station.name} onChange={e => updateStation(index, { name: e.target.value })} /></label>
-          <label className="text-xs font-medium">Service / ready time<input className={inputClass} value={station.serviceTime} placeholder="e.g. Ready 4:45 pm · Serve 5 pm" onChange={e => updateStation(index, { serviceTime: e.target.value })} /></label>
+          <label className="text-xs font-medium">Service / ready time<input className={inputClass} value={station.serviceTime} placeholder="e.g. Ready 4:45 pm, Serve 5 pm" onChange={e => updateStation(index, { serviceTime: e.target.value })} /></label>
           <div className="flex items-end gap-2">
             <button className={buttonClass} aria-label="Move station up" disabled={index === 0} onClick={() => change({ ...plan, stations: move(plan.stations, index, -1) })}>↑</button>
             <button className={buttonClass} aria-label="Move station down" disabled={index === plan.stations.length - 1} onClick={() => change({ ...plan, stations: move(plan.stations, index, 1) })}>↓</button>
@@ -125,12 +125,12 @@ export function SetupEditor({ id, initialPlan, initialRevision, menu, event, can
                   <label className="block text-xs font-medium">BEO food line<select className={inputClass} value={item.menuItemId ?? ""} onChange={e => update({ menuItemId: e.target.value || null, food: menu.find(m => m.id === e.target.value)?.name ?? item.food })}>
                     <option value="">Manual item / garnish</option>
                     {item.menuItemId && !menu.some(m => m.id === item.menuItemId) && <option value={item.menuItemId}>Removed food line — choose again</option>}
-                    {menu.map(m => <option key={m.id} value={m.id}>{m.name} · {m.orderedQty} {m.unit}</option>)}
+                    {menu.map(m => <option key={m.id} value={m.id}>{m.name}, {m.orderedQty} {m.unit}</option>)}
                   </select></label>
                   <label className="block text-xs font-medium">Food / item<input className={inputClass} readOnly={!!item.menuItemId} value={menu.find(m => m.id === item.menuItemId)?.name ?? item.food} onChange={e => update({ food: e.target.value })} /></label>
                   <label className="block text-xs font-medium">Service notes<textarea className={inputClass} rows={2} value={item.notes} onChange={e => update({ notes: e.target.value })} /></label>
                 </div>
-                <div><p className="mb-2 text-xs font-medium">Pull items · quantity in pieces</p><ResourceEditor resources={item.resources} change={resources => update({ resources })} /></div>
+                <div><p className="mb-2 text-xs font-medium">Pull items, quantity in pieces</p><ResourceEditor resources={item.resources} change={resources => update({ resources })} /></div>
               </div>
               <div className="mt-3 flex gap-3 text-xs">
                 <button disabled={itemIndex === 0} onClick={() => updateStation(index, { items: move(station.items, itemIndex, -1) })}>↑ Move up</button>
@@ -140,7 +140,7 @@ export function SetupEditor({ id, initialPlan, initialRevision, menu, event, can
             </div>;
           })}
         </div>
-        <button className={`${buttonClass} mt-3`} onClick={() => updateStation(index, { items: [...station.items, { id: newId(), menuItemId: null, food: "New item", notes: "", resources: [] }] })}>+ Add food / garnish</button>
+        <button className={`${buttonClass} mt-3`} onClick={() => updateStation(index, { items: [...station.items, { id: newId(), menuItemId: null, food: "New item", notes: "", resources: [] }] })}>Add food / garnish</button>
         <div className="mt-4 border-t pt-3">
           <h3 className="mb-1 text-sm font-semibold">Shared station equipment</h3>
           <p className="mb-2 text-xs text-zinc-500">Enter pieces shared by several dishes here, without repeating them on each dish.</p>
@@ -159,8 +159,8 @@ export function SetupEditor({ id, initialPlan, initialRevision, menu, event, can
         <h3 className="mb-2 font-semibold">{CATEGORY_LABELS[category]}</h3>
         {pulls.filter(p => p.category === category).map(p => <label key={p.key} className="mb-2 flex items-start gap-3 rounded-lg border p-3">
           <input type="checkbox" className="mt-1 h-4 w-4" checked={displayed.packed[p.key] === p.signature} disabled={dirty || pending} onChange={e => pack(p.key, e.target.checked)} />
-          <span className="flex-1"><strong>{p.name}</strong><span className="mt-1 block text-xs text-zinc-500">{p.allocations.join(" · ")}</span></span>
-          <span className="font-mono text-lg font-semibold">{p.qty} ×</span>
+          <span className="flex-1"><strong>{p.name}</strong><span className="mt-1 block text-xs text-zinc-500">{p.allocations.join(", ")}</span></span>
+          <span className="text-lg font-semibold">{p.qty} ×</span>
         </label>)}
       </section>)}
     </div>}

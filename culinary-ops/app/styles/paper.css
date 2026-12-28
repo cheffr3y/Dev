@@ -10,7 +10,7 @@
     }
   }
   @media screen {
-    .ops-theme &:is(.recipe-dossier, .atelier-packet, .atelier-event, .atelier-paper, .print-sheet, .schedule-print, .paper-preview, .recipe-print, .to-go-packet) {
+    .ops-theme &:is(.recipe-dossier, .atelier-packet, .atelier-paper, .print-sheet, .schedule-print, .paper-preview, .recipe-print, .to-go-packet) {
       @slot;
     }
   }
@@ -19,7 +19,7 @@
 /* The rest of the screen: every working page, but not the paper previews inside it. */
 @custom-variant workspace {
   @media screen {
-    .ops-theme &:not(:where(.recipe-dossier, .atelier-packet, .atelier-event, .atelier-paper, .print-sheet, .schedule-print, .paper-preview, .recipe-print, .to-go-packet)):not(:where(.recipe-dossier, .atelier-packet, .atelier-event, .atelier-paper, .print-sheet, .schedule-print, .paper-preview, .recipe-print, .to-go-packet) *) {
+    .ops-theme &:not(:where(.recipe-dossier, .atelier-packet, .atelier-paper, .print-sheet, .schedule-print, .paper-preview, .recipe-print, .to-go-packet)):not(:where(.recipe-dossier, .atelier-packet, .atelier-paper, .print-sheet, .schedule-print, .paper-preview, .recipe-print, .to-go-packet) *) {
       @slot;
     }
   }
@@ -39,24 +39,15 @@
       --font-mono: var(--font-monospace);
       font-family: var(--type-sans);
 
-      --color-aubergine: #4b1f3b;
-      --color-aubergine-deep: #3a1730;
-      --color-mauve: #7a5164;
-      --color-mauve-soft: #c9afba;
-      --color-pale-mauve: #f1e7eb;
       --color-paprika: #c65a37;
-      --color-olive: #6b6a4a;
       --color-porcelain: #f6efe6;
       --color-primary: #4b1f3b;
       --color-ink: #2b1724;
-      --color-charcoal: #4b1f3b;
-      --color-navy: #3a1730;
       --color-canvas: #fffcf8;
       --color-cream: #f6efe6;
       --color-stone: #efe5da;
       --color-hairline: #e6dad0;
       --color-gold: #b5502f;
-      --color-gold-soft: #e0a58e;
       --color-pale-gold: #f8e6dd;
       --color-sage: #6b6a4a;
       --color-sage-soft: #b3b195;
@@ -73,12 +64,10 @@
       --color-zinc-700: #45333c;
       --color-zinc-800: #33232c;
       --color-zinc-900: #2b1724;
-      --color-zinc-950: #1a0e16;
       --color-action: #7a5164;
       --color-action-strong: #5e3d4d;
       --color-action-soft: #f1e7eb;
       --color-watch-50: #f8f0e2;
-      --color-watch-100: #f0e1c8;
       --color-watch-200: #e6cfa3;
       --color-watch-300: #d4b47e;
       --color-watch-400: #bf9455;
@@ -92,16 +81,13 @@
       --color-safety-100: #f0d2cb;
       --color-safety-200: #e2afa4;
       --color-safety-300: #cf8a7d;
-      --color-safety-400: #c0604f;
       --color-safety-500: #b0372b;
       --color-safety-600: #962e24;
       --color-safety-700: #74231c;
-      --color-safety-800: #5e1c17;
       --color-safety-900: #481612;
       --color-good-50: #f5f4ec;
       --color-good-100: #ecebdf;
       --color-good-200: #d9d8c3;
-      --color-good-300: #b3b195;
       --color-good-500: #807f5c;
       --color-good-600: #6b6a4a;
       --color-good-700: #545339;

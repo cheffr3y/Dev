@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
 import { allergenReview, money, priceFreshness, PRICE_STALE_DAYS } from "@/lib/recipes/costing";
 import { allergenLabels, parseAllergens } from "@/lib/recipes/allergens";
+import { dismissedAllergens, hintSelect } from "@/lib/recipes/allergen-suggestions";
 import { parseDiet } from "@/lib/recipes/diet";
 import { splitMethodAndNotes } from "@/lib/recipes/method";
 import { measurementSelect } from "@/lib/ingredients/measurements";
@@ -37,7 +38,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
   const showAll = query.all === "1";
   const [items, recipes, lines] = await Promise.all([
     prisma.item.findMany({
-      select: { id: true, name: true, category: true, allergens: true, diet: true, allergenReviewedAt: true, unitCost: true, unit: true, priceUpdatedAt: true, sku: true, gcode: true, vendorId: true, vendor: { select: { name: true } }, _count: { select: ingredientUsageSelect } },
+      select: { id: true, name: true, category: true, allergens: true, diet: true, allergenReviewedAt: true, unitCost: true, unit: true, priceUpdatedAt: true, sku: true, gcode: true, vendorId: true, allergenDismissals: hintSelect.allergenDismissals, vendor: { select: { name: true } }, _count: { select: ingredientUsageSelect } },
       orderBy: { name: "asc" },
     }),
     prisma.recipe.findMany({ select: { id: true, name: true, category: true, instructions: true }, orderBy: { name: "asc" } }),
@@ -115,16 +116,16 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
     <section id="allergens" className="scroll-mt-28 space-y-4">
       <SectionTitle title="Allergens & diet" note="Never reviewed, or last checked over 6 months ago." />
       <Card>
-        <CardHeader><h3>Label review <span className="text-sm font-normal text-zinc-500">· {review.length} due · {untagged} with no diet</span></h3></CardHeader>
+        <CardHeader><h3>Label review <span className="text-sm font-normal text-zinc-500">{review.length} due, {untagged} with no diet</span></h3></CardHeader>
         <div className="p-4 sm:p-5">
           <p className="mb-3 text-sm text-zinc-600">{canEdit ? "Tick ingredients to work on several at once. Setting a diet or allergens saves the tags only. Mark a label checked after you've read it." : "Ingredient labels that need checking."}</p>
           {!review.length ? <Done>Every ingredient has been reviewed in the last 6 months.</Done>
-            : canEdit ? <LabelReview limit={LIST_LIMIT} showAll={showAll} rows={review.map(({ item, status }) => ({ ...labelTags(item), name: item.name, category: item.category, detail: `${usedIn(item._count.recipeItems)} · ${status.label}` }))} />
+            : canEdit ? <LabelReview limit={LIST_LIMIT} showAll={showAll} rows={review.map(({ item, status }) => ({ ...labelTags(item), name: item.name, category: item.category, detail: `${usedIn(item._count.recipeItems)}, ${status.label.toLowerCase()}`, dismissed: dismissedAllergens(item, item.allergenDismissals) }))} />
             : <><ul className="divide-y divide-hairline">
               {limit(review).map(({ item, status }) => <li key={item.id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                 <div className="min-w-0">
                   <Link href={`/items/${item.id}`} className="font-medium text-ink underline-offset-2 hover:underline">{item.name}</Link>
-                  <span className="block text-xs text-zinc-500">{item.category} · {usedIn(item._count.recipeItems)} · {status.label}</span>
+                  <span className="block text-xs text-zinc-500">{item.category}, {usedIn(item._count.recipeItems)}, {status.label}</span>
                   <span className="block text-xs text-zinc-600">Allergens: {allergenLabels(parseAllergens(item.allergens)) || "none tagged"}</span>
                 </div>
                 <Badge color="amber">{parseDiet(item.diet) ?? "diet not tagged"}</Badge>
@@ -156,7 +157,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
         <Card>
           <CardHeader><h3>Price over {PRICE_STALE_DAYS} days old ({stalePrice.length})</h3></CardHeader>
           <div className="p-4 text-sm sm:p-5">
-            {stalePrice.length ? <PriceList rows={limit(stalePrice).map(({ item, price }) => ({ id: item.id, name: item.name, uses: item._count.recipeItems, detail: `${money(item.unitCost, 2)}/${item.unit} · ${price.label}` }))} /> : <Done>No stale prices.</Done>}
+            {stalePrice.length ? <PriceList rows={limit(stalePrice).map(({ item, price }) => ({ id: item.id, name: item.name, uses: item._count.recipeItems, detail: `${money(item.unitCost, 2)}/${item.unit}, ${price.label}` }))} /> : <Done>No stale prices.</Done>}
             <ShowAll shown={limit(stalePrice).length} total={stalePrice.length} anchor="prices" />
           </div>
         </Card>
@@ -166,7 +167,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
         <p className="px-4 pt-3 text-sm text-zinc-600 sm:px-5">Ingredients used in recipes, custom menus or festival counts. This is the number on Today&apos;s integrity card.</p>
         <div className="p-4 text-sm sm:p-5">
           {integrity.length ? <PriceList rows={limit(integrity).map(({ item, issues }) => ({ id: item.id, name: item.name, uses: item._count.recipeItems,
-            detail: [issues.missingCost && "Missing cost", issues.missingUnit && "Missing unit", issues.missingVendor && "No vendor"].filter(Boolean).join(" · ") }))} />
+            detail: [issues.missingCost && "Missing cost", issues.missingUnit && "Missing unit", issues.missingVendor && "No vendor"].filter(Boolean).join(", ") }))} />
             : <Done>All in-use ingredients have a price, unit and vendor.</Done>}
           <ShowAll shown={limit(integrity).length} total={integrity.length} anchor="integrity" />
         </div>
@@ -180,7 +181,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
         <CardHeader><h3>Categories that look the same ({categoryGroups.length})</h3></CardHeader>
         <div className="space-y-3 p-4 text-sm sm:p-5">
           {!categoryGroups.length ? <Done>No look-alike categories.</Done> : categoryGroups.map((group) => <div key={group.join("|")} className="rounded-lg border border-hairline p-3">
-            <p className="font-medium">{group.map((name) => `${name} (${categoryCounts.get(name)})`).join(" · ")}</p>
+            <p className="font-medium">{group.map((name) => `${name} (${categoryCounts.get(name)})`).join(", ")}</p>
             {canEdit && <div className="mt-2 flex flex-wrap gap-2">
               {group.flatMap((from) => group.filter((to) => to !== from).map((to) => <form key={`${from}>${to}`} action={moveIngredientCategory}>
                 <input type="hidden" name="from" value={from} />
@@ -201,11 +202,11 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
             <table className="w-full text-left text-sm"><thead className="bg-stone text-xs text-zinc-500"><tr>{["Ingredient", "Vendor / codes", "Cost basis", "Recipes", "Other uses", ...(canEdit ? ["Merge"] : [])].map((label) => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr></thead>
               <tbody>{group.map((item) => <tr key={item.id} className="border-t border-hairline align-top">
                 <td className="px-3 py-2"><Link href={`/items/${item.id}`} className="font-medium underline-offset-2 hover:underline">{item.name}</Link></td>
-                <td className="px-3 py-2">{item.vendor?.name ?? "—"}<span className="block font-mono text-xs text-zinc-500">{item.sku ?? "—"} · {item.gcode ?? "—"}</span></td>
+                <td className="px-3 py-2">{item.vendor?.name ?? "—"}<span className="block text-xs text-zinc-500">{item.sku ?? "—"}, {item.gcode ?? "—"}</span></td>
                 <td className="px-3 py-2 tabular-nums">{money(item.unitCost, 5)} / {item.unit}</td>
                 <td className="px-3 py-2 tabular-nums">{item._count.recipeItems}</td>
                 <td className="px-3 py-2 tabular-nums">{usage(item) - item._count.recipeItems}</td>
-                {canEdit && <td className="space-y-1 px-3 py-2">{group.filter((target) => target.id !== item.id).map((target) => <Link key={target.id} href={`/items/merge?source=${item.id}&target=${target.id}`} className="block text-gold underline">Keep {target.name} →</Link>)}</td>}
+                {canEdit && <td className="space-y-1 px-3 py-2">{group.filter((target) => target.id !== item.id).map((target) => <Link key={target.id} href={`/items/merge?source=${item.id}&target=${target.id}`} className="block text-gold underline">Keep {target.name}</Link>)}</td>}
               </tr>)}</tbody></table>
           </div>)}
         </div>
@@ -214,7 +215,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
         <CardHeader><h3>Compare any two ingredients</h3></CardHeader>
         <div className="p-4 text-sm sm:p-5">
           <p className="mb-3 text-zinc-600">For names that differ more (e.g. “Black Pepper” vs “Black Pepper, Coarse Grind”).</p>
-          <IngredientMergePicker sourceId={query.source} items={items.map((item) => ({ id: item.id, name: item.name, meta: `${item._count.recipeItems} recipes · ${item.vendor?.name ?? "No vendor"} · ${money(item.unitCost, 5)}/${item.unit}` }))} />
+          <IngredientMergePicker sourceId={query.source} items={items.map((item) => ({ id: item.id, name: item.name, meta: `${item._count.recipeItems} recipes, ${item.vendor?.name ?? "No vendor"}, ${money(item.unitCost, 5)}/${item.unit}` }))} />
         </div>
       </Card>}
     </section>
@@ -229,7 +230,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
           {!units.length ? <Done>Every recipe line converts.</Done> : <ul className="divide-y divide-hairline">
             {limit(units).map((problem) => <li key={problem.itemId} className="py-2">
               <Link href={`/items/${problem.itemId}`} className="font-medium underline-offset-2 hover:underline">{problem.itemName}</Link>
-              <span className="text-zinc-600"> · bought by <b>{problem.purchaseUnit}</b>, recipes use <b>{problem.units.join(", ")}</b></span>
+              <span className="text-zinc-600">Bought by <b>{problem.purchaseUnit}</b>, recipes use <b>{problem.units.join(", ")}</b></span>
               <span className="block text-xs text-zinc-500">
                 {problem.recipes.slice(0, 6).map((recipe, i) => <span key={recipe.id}>{i > 0 && ", "}<Link href={`/recipes/${recipe.id}${canEdit ? "?edit=1" : ""}`} className="underline">{recipe.name}</Link></span>)}
                 {problem.recipes.length > 6 && ` and ${problem.recipes.length - 6} more`}
@@ -317,12 +318,12 @@ function ShowAll({ shown, total, anchor }: { shown: number; total: number; ancho
 }
 
 function ItemLinks({ items }: { items: { id: string; name: string; meta: string }[] }) {
-  return <ul className="list-disc space-y-1 pl-5">{items.map((item) => <li key={item.id}><Link href={`/items/${item.id}`} className="underline">{item.name}</Link> <span className="text-xs text-zinc-500">· {item.meta}</span></li>)}</ul>;
+  return <ul className="list-disc space-y-1 pl-5">{items.map((item) => <li key={item.id}><Link href={`/items/${item.id}`} className="underline">{item.name}</Link> <span className="text-xs text-zinc-500">{item.meta}</span></li>)}</ul>;
 }
 
 function PriceList({ rows }: { rows: { id: string; name: string; uses: number; detail: string }[] }) {
   return <ul className="divide-y divide-hairline">{rows.map((row) => <li key={row.id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5">
     <Link href={`/items/${row.id}`} className="min-w-0 truncate underline-offset-2 hover:underline">{row.name}</Link>
-    <span className="min-w-0 text-xs tabular-nums text-zinc-500">{row.detail} · {usedIn(row.uses)}</span>
+    <span className="min-w-0 text-xs tabular-nums text-zinc-500">{row.detail}, {usedIn(row.uses)}</span>
   </li>)}</ul>;
 }

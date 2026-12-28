@@ -5,7 +5,7 @@ import { setActiveVenue } from "@/lib/venues/venue-actions";
 
 type Option = { id: string; name: string; parentName: string | null };
 
-// "Default venue" picker in the top bar, left of search. It sets the venue shown on Schedule and Monthly Tracker
+// "Default venue" picker in the top bar, left of search. It sets the venue shown on Schedule and Monthly tracker
 // and filled in on new records. It never filters Today or the lists (Jeff, 2026-12-27).
 export function VenueSwitcher({ venues, activeId }: { venues: Option[]; activeId: string | null }) {
   const router = useRouter();
@@ -13,7 +13,7 @@ export function VenueSwitcher({ venues, activeId }: { venues: Option[]; activeId
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   if (!venues.length) return null;
-  return <label title="Used for Schedule, Monthly Tracker and new records. Today shows every venue." className="flex min-w-0 items-center gap-2 text-[13px] text-on-brand">
+  return <label title="Used for Schedule, Monthly tracker and new records. Today shows every venue." className="flex min-w-0 items-center gap-2 text-[13px] text-on-brand">
     <span className="hidden whitespace-nowrap min-[1360px]:inline">Default venue</span>
     <select aria-label="Default venue" value={value} disabled={pending}
       className="min-h-11 w-[7.5rem] cursor-pointer truncate rounded-lg border border-transparent bg-brand-soft px-2.5 text-base text-white hover:border-data-light sm:w-auto sm:max-w-[11rem] lg:text-sm lg:max-xl:max-w-[8.5rem] [&>option]:bg-surface [&>option]:text-ink"

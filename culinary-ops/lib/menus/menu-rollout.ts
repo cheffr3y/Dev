@@ -58,7 +58,7 @@ export function buildMenuRollout(rollout: { items: RolloutLine[] }, recipes: Rol
   const byId = new Map(recipes.map(recipe => [recipe.id, recipe]));
   const costStatus = buildCostStatus(recipes);
   const gapMap = buildPriceGapMap(recipes.map(recipe => ({
-    id: recipe.id, components: recipe.components,
+    id: recipe.id, components: recipe.components, byproductUses: recipe.byproductUses,
     items: recipe.items.map(({ item }) => ({ itemId: item.id, unitCost: item.unitCost, priceUpdatedAt: item.priceUpdatedAt, allergenReviewedAt: item.allergenReviewedAt })),
   })), now);
   const rows = [...rollout.items].sort((a, b) => a.sortOrder - b.sortOrder).flatMap(item => {

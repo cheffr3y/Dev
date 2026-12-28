@@ -55,15 +55,15 @@ export default async function HistoryPage({
             <Link
               href={`/prep-orders?date=${d.businessDate.toISOString().slice(0, 10)}`}
             >
-              Closed day · {d.businessDate.toISOString().slice(0, 10)}
+              Closed day {d.businessDate.toISOString().slice(0, 10)}
             </Link>
           </Card>
         ))}
         {orders.map((o) => (
           <Card key={o.id} className="p-3">
             <Link href={`/prep-orders/${o.id}`}>
-              {o.forDate.toISOString().slice(0, 10)} ·{" "}
-              {o.destinationVenue?.name} · #{o.id.slice(-6)}
+              {o.forDate.toISOString().slice(0, 10)},{" "}
+              {o.destinationVenue?.name}, #{o.id.slice(-6)}
             </Link>
           </Card>
         ))}
