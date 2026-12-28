@@ -1,13 +1,15 @@
 "use client";
 
-import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { AllergenBadges } from "./AllergenBadges";
 import { Button, Input } from "./ui";
 import { costPerYieldUnit, costUnitLabel, foodCostPct, money, num, pct, preciseNum, unitMoney } from "@/lib/recipes/costing";
 import { parseAllergens } from "@/lib/recipes/allergens";
+import { recipeFormValue } from "@/lib/recipes/recipe-form";
 import { displayMeasure } from "@/lib/recipes/units";
+import { useLeaveGuard } from "./useLeaveGuard";
 
 const tabs = [
   ["formula", "Formula & Method"],
@@ -21,6 +23,8 @@ type WorkspaceState = {
   setActiveTab: (tab: RecipeTab) => void;
   scale: number | null;
   allergens: string[];
+  /** Compare the form with the saved recipe again. */
+  checkForm: () => void;
 };
 const WorkspaceContext = createContext<WorkspaceState | null>(null);
 export const useRecipeWorkspace = () => useContext(WorkspaceContext);
@@ -33,6 +37,12 @@ function useWorkspace() {
 type Props = {
   recipe: { id: string; name: string; prodCode: string; version: number; category: string; station: string | null; yieldQty: number; yieldUnit: string; menuPrice: number | null };
   canEdit: boolean;
+  /** Edit mode (?edit=1). Otherwise the page is read-only and holds no form. */
+  editing: boolean;
+  /** The saved recipe as an untouched form would send it. */
+  saved: string;
+  labelWarning: string | null;
+  keeping: string;
   totalCost: number;
   ingredientsCost: number;
   subRecipesCost: number;
@@ -44,22 +54,75 @@ type Props = {
   children: ReactNode;
 };
 
-export function RecipeWorkspace({ recipe, canEdit, totalCost, ingredientsCost, subRecipesCost, complete, allergens: initialAllergens, inheritedAllergens, staleItems, saveAction, children }: Props) {
+// A formula row being added or edited saves on its own, so it isn't part of Save Changes, but leaving would lose it.
+function unfinishedRow(root: HTMLElement | null) {
+  return [...(root?.querySelectorAll<HTMLFormElement>("#recipe-ingredients form") ?? [])].some(form => form.dataset.unsaved === "true"
+    || (form.dataset.unsaved !== undefined && [...form.elements].some(field => (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
+      && !field.disabled && field.type !== "hidden" && field.getAttribute("role") !== "combobox" && field.value !== field.defaultValue)));
+}
+
+export function RecipeWorkspace({ recipe, canEdit, editing, saved, labelWarning, keeping, totalCost, ingredientsCost, subRecipesCost, complete, allergens: initialAllergens, inheritedAllergens, staleItems, saveAction, children }: Props) {
   const [activeTab, setActiveTab] = useState<RecipeTab>("formula");
   const [multiplier, setMultiplier] = useState("1");
-  const [menuPrice, setMenuPrice] = useState(String(recipe.menuPrice ?? ""));
-  const [manualAllergens, setAllergens] = useState(initialAllergens);
-  const allergens = parseAllergens([...manualAllergens, ...inheritedAllergens].join(","));
-  const [saveStatus, setSaveStatus] = useState("");
+  // Typed values that the summary shows live. Null follows the saved recipe.
+  const [typed, setTyped] = useState<{ menuPrice?: string; yieldQty?: string; yieldUnit?: string; allergens?: string[] }>({});
+  const allergens = parseAllergens([...(typed.allergens ?? initialAllergens), ...inheritedAllergens].join(","));
+  const [current, setCurrent] = useState<string | null>(null);
+  // What the last save sent, until the page itself catches up with it.
+  const [sent, setSent] = useState<{ value: string; before: string } | null>(null);
+  const [outcome, setOutcome] = useState<"" | "saved" | "partly" | "failed">("");
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState(false);
-  const submitting = useRef(false);
+  const [mode, setMode] = useState(editing);
+  if (mode !== editing) { setMode(editing); setTyped({}); setCurrent(null); setSent(null); setOutcome(""); }
+  const dirty = editing && current !== null && current !== (sent?.before === saved ? sent.value : saved);
+  const running = useRef<Promise<void> | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const checkForm = useCallback(() => {
+    const form = formRef.current;
+    if (!form) return;
+    // A number box holding "1e" reports itself as blank, so it counts as a change on its own.
+    const halfTyped = [...form.elements].some(field => field instanceof HTMLInputElement && field.validity.badInput);
+    setCurrent(recipeFormValue(new FormData(form)) + (halfTyped ? " unfinished" : ""));
+  }, []);
+  const changed = (target: EventTarget) => {
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement)) return;
+    if (target.form !== formRef.current && !target.closest("#recipe-method")) return;
+    setOutcome(""); checkForm();
+  };
   const root = useRef<HTMLDivElement>(null);
   const scale = multiplier.trim() && Number.isFinite(Number(multiplier)) && Number(multiplier) > 0 && Number(multiplier) * recipe.yieldQty <= 100000000 ? Number(multiplier) : null;
-  const perUnit = complete ? costPerYieldUnit(totalCost, recipe.yieldQty) : null;
+  const menuPrice = typed.menuPrice ?? String(recipe.menuPrice ?? "");
+  const yieldQty = typed.yieldQty ?? String(recipe.yieldQty), yieldUnit = typed.yieldUnit ?? recipe.yieldUnit;
+  const perUnit = complete && Number(yieldQty) > 0 ? costPerYieldUnit(totalCost, Number(yieldQty)) : null;
   const price = menuPrice.trim() !== "" && Number.isFinite(Number(menuPrice)) ? Number(menuPrice) : null;
   const foodCost = perUnit == null ? null : foodCostPct(perUnit, price);
-  const costUnit = costUnitLabel(recipe.yieldUnit);
+  const costUnit = costUnitLabel(yieldUnit.trim() || recipe.yieldUnit);
+
+  useLeaveGuard({
+    unsaved: () => editing && (dirty || saving || unfinishedRow(root.current)),
+    settle: () => running.current ?? Promise.resolve(),
+    message: "This recipe has unsaved changes. Leave without saving them?",
+    stays: place => place.pathname === `/recipes/${recipe.id}` && new URLSearchParams(place.search).get("edit") === "1",
+    // Forms on the recipe itself stay on the page; signing out doesn't.
+    holdsForm: form => !root.current?.contains(form) && !form.closest("dialog"),
+    back: true,
+  });
+
+  async function save(form: HTMLFormElement) {
+    const data = new FormData(form), value = recipeFormValue(data);
+    setSaving(true); setOutcome("");
+    try {
+      // The complete form goes to updateRecipe. Preventing the native action
+      // reset preserves edits made while the request runs.
+      await saveAction(data);
+      setSent({ value, before: saved });
+      setOutcome(recipeFormValue(new FormData(form)) === value ? "saved" : "partly");
+    } catch { setOutcome("failed"); } finally { setSaving(false); }
+  }
+  const status = saving ? "Saving…"
+    : outcome === "failed" ? "Could not save. Your edits are kept; check the fields and retry."
+    : dirty ? (outcome === "partly" ? "Earlier changes saved · New edits unsaved" : "Unsaved changes")
+    : outcome ? "Changes saved" : "";
 
   function reviewStale() {
     // The dependency tree includes nested prices as well as direct ingredients.
@@ -76,29 +139,19 @@ export function RecipeWorkspace({ recipe, canEdit, totalCost, ingredientsCost, s
     }
   }
 
-  return <WorkspaceContext.Provider value={{ activeTab, setActiveTab, scale, allergens }}>
-    <div ref={root} className="recipe-editor-workspace" onClick={event => {
-      if ((event.target as HTMLElement).closest("#recipe-method button")) { setSaveStatus("Unsaved changes"); }
-    }} onDrop={event => {
-      if ((event.target as HTMLElement).closest("#recipe-method")) { setSaveStatus("Unsaved changes"); }
-    }} onInput={event => {
-      const target = event.target;
-      if ((target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) && (target.form?.id === "recipeForm" || target.closest("#recipe-method"))) {
-        setSaveStatus("Unsaved changes"); setSaveError(false);
-      }
-    }} onChange={event => {
+  return <WorkspaceContext.Provider value={{ activeTab, setActiveTab, scale, allergens, checkForm }}>
+    <div ref={root} className={`recipe-editor-workspace ${editing ? "recipe-editing" : ""}`} onInput={event => changed(event.target)} onChange={event => {
       const target = event.target;
       if (target instanceof HTMLInputElement && target.name === "allergen") {
-        setAllergens(Array.from(root.current?.querySelectorAll<HTMLInputElement>('input[name="allergen"]:checked:not(:disabled)') ?? []).map(input => input.value));
+        const picked = Array.from(root.current?.querySelectorAll<HTMLInputElement>('input[name="allergen"]:checked:not(:disabled)') ?? []).map(input => input.value);
+        setTyped(values => ({ ...values, allergens: picked }));
       }
-      if ((target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) && (target.form?.id === "recipeForm" || target.closest("#recipe-method"))) {
-        setSaveStatus("Unsaved changes");
-        setSaveError(false);
-      }
+      changed(target);
     }}>
-      {canEdit && <form id="recipeForm" noValidate onSubmit={async event => {
+      {/* autoComplete off: a reload shows the saved recipe instead of the browser's leftover typing. */}
+      {editing && <form id="recipeForm" ref={formRef} noValidate autoComplete="off" onSubmit={event => {
         event.preventDefault();
-        if (submitting.current) return;
+        if (running.current) return;
         const form = event.currentTarget;
         // Reveal the first invalid field before native validation focuses it.
         // Every associated field stays mounted, including the hidden panels.
@@ -109,17 +162,7 @@ export function RecipeWorkspace({ recipe, canEdit, totalCost, ingredientsCost, s
           invalid.reportValidity();
           return;
         }
-        const data = new FormData(form);
-        const savedEntries = JSON.stringify([...data.entries()]);
-        submitting.current = true; setSaving(true); setSaveError(false); setSaveStatus("Saving…");
-        try {
-          // Same updateRecipe action, same complete FormData. Preventing the
-          // native action reset preserves edits made while the request runs.
-          await saveAction(data);
-          setSaveStatus(JSON.stringify([...new FormData(form).entries()]) === savedEntries ? "Changes saved" : "Earlier changes saved · New edits unsaved");
-        } catch {
-          setSaveError(true); setSaveStatus("Could not save. Your edits are kept; check the fields and retry.");
-        } finally { submitting.current = false; setSaving(false); }
+        running.current = save(form).finally(() => { running.current = null; });
       }}><input type="hidden" name="id" value={recipe.id} /></form>}
 
       <header className="recipe-command-header">
@@ -137,7 +180,9 @@ export function RecipeWorkspace({ recipe, canEdit, totalCost, ingredientsCost, s
               <Link href={`/recipes/${recipe.id}/print`} aria-label="Print Recipe Card">Print<span className="hidden sm:inline"> Recipe Card</span></Link>
               <Link href={`/recipes/${recipe.id}/print?costs=1`} aria-label="Print with Costing"><span className="hidden sm:inline">Print </span>with Costing</Link>
             </div>
-            {canEdit && <Button type="submit" form="recipeForm" disabled={saving} className="recipe-save">{saving ? "Saving…" : "Save Changes"}</Button>}
+            {canEdit && !editing && <Link href={`/recipes/${recipe.id}?edit=1`} className="recipe-save rounded-sm text-sm font-medium">Edit Recipe</Link>}
+            {editing && <><Link href={`/recipes/${recipe.id}`} className="recipe-done rounded-sm border border-hairline bg-canvas text-sm font-medium">Done editing</Link>
+              <Button type="submit" form="recipeForm" disabled={saving || !dirty} className="recipe-save">{saving ? "Saving…" : "Save Changes"}</Button></>}
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
@@ -149,17 +194,27 @@ export function RecipeWorkspace({ recipe, canEdit, totalCost, ingredientsCost, s
           </div>
           {staleItems.length > 0 && <button type="button" onClick={reviewStale} className="recipe-stale-pill" title={staleItems.map(item => item.name).join(", ")}>{staleItems.length} Stale {staleItems.length === 1 ? "Price" : "Prices"} · 90d+ ↗</button>}
         </div>
-        {canEdit && saveStatus && <p role={saveError ? "alert" : "status"} className={`mt-2 text-xs ${saveError ? "text-safety-600" : "text-zinc-500"}`}>{saveStatus}</p>}
+        {editing && status && <p role={outcome === "failed" ? "alert" : "status"} className={`mt-2 text-xs ${outcome === "failed" ? "text-safety-600" : dirty ? "font-medium text-watch-800" : "text-zinc-500"}`}>{status}</p>}
       </header>
 
+      <section aria-label="Allergen summary" className={`recipe-allergen-strip ${labelWarning ? "recipe-allergen-warning" : ""}`}>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5"><h2 className="recipe-eyebrow">Allergens</h2><AllergenBadges allergens={allergens.join(",")} />{labelWarning && <p className="text-xs font-medium text-watch-800">{labelWarning}</p>}</div>
+        <p className="text-xs text-zinc-500">{keeping} · <RecipeTabButton tab="compliance">Review HACCP ↗</RecipeTabButton></p>
+      </section>
       <section aria-label="Recipe cost overview" className="recipe-kpis">
         <Kpi label="Total Cost"><p className="recipe-kpi-value"><ScaledCost plain value={complete ? totalCost : null} /></p><p className="recipe-kpi-note">{complete ? <><ScaledCost plain value={ingredientsCost} /> raw · <ScaledCost plain value={subRecipesCost} /> sub-recipes</> : "Review inputs for a batch total"}</p></Kpi>
         <Kpi label={`Cost / ${costUnit}`}><p className="recipe-kpi-value" title={money(perUnit, 5)}>{unitMoney(perUnit)}</p><p className="recipe-kpi-note">{complete ? "All inputs costed" : <RecipeTabButton tab="dependencies">Cost needs review ↗</RecipeTabButton>}</p></Kpi>
         <Kpi label="Menu Price & Food Cost %">
-          {canEdit ? <label className="flex items-center gap-1"><span className="text-xl text-zinc-500">$</span><Input aria-label="Menu Price ($)" form="recipeForm" name="menuPrice" type="number" step="0.00001" min="0" value={menuPrice} onChange={event => setMenuPrice(event.target.value)} placeholder="—" className="recipe-price-input" /></label> : <p className="recipe-kpi-value" title={money(price, 5)}>{unitMoney(price)}</p>}
+          {editing ? <label className="flex items-center gap-1"><span className="text-xl text-zinc-500">$</span><Input aria-label="Menu Price ($)" form="recipeForm" name="menuPrice" type="number" step="0.00001" min="0" value={menuPrice} onChange={event => setTyped(values => ({ ...values, menuPrice: event.target.value }))} placeholder="—" className="recipe-price-input" /></label> : <p className="recipe-kpi-value" title={money(price, 5)}>{unitMoney(price)}</p>}
           <p className="recipe-kpi-note">{foodCost == null ? "—" : pct(foodCost)} food cost{perUnit != null && price != null && <> · <span title={money(price - perUnit, 5)}>{unitMoney(price - perUnit)}</span> margin / {costUnit}</>}</p>
         </Kpi>
-        <Kpi label="Active Allergens & Yield"><div className="my-2"><RecipeAllergenSummary /></div><p className="recipe-kpi-note"><ScaledQuantity quantity={recipe.yieldQty} unit={recipe.yieldUnit} /> yield · <RecipeTabButton tab="compliance">Review HACCP ↗</RecipeTabButton></p></Kpi>
+        <Kpi label="Yield">
+          {editing ? <div className="flex gap-2">
+            <Input aria-label="Yield Qty" form="recipeForm" name="yieldQty" type="number" step="any" min="0.0001" required value={yieldQty} onChange={event => setTyped(values => ({ ...values, yieldQty: event.target.value }))} className="recipe-price-input" />
+            <Input aria-label="Yield Unit" form="recipeForm" name="yieldUnit" required value={yieldUnit} onChange={event => setTyped(values => ({ ...values, yieldUnit: event.target.value }))} className="recipe-price-input" />
+          </div> : <p className="recipe-kpi-value"><ScaledQuantity quantity={recipe.yieldQty} unit={recipe.yieldUnit} /></p>}
+          <p className="recipe-kpi-note">{editing ? "Standard batch. Cost and food cost follow it." : scale === 1 ? "Standard batch" : `Preview · standard batch ${num(recipe.yieldQty)} ${recipe.yieldUnit}`}</p>
+        </Kpi>
       </section>
       <div role="tablist" aria-label="Recipe sections" className="recipe-tabs">{tabs.map(([id, label], index) => <button type="button" role="tab" id={`recipe-tab-${id}`} key={id} aria-controls={`recipe-panel-${id}`} aria-selected={activeTab === id} tabIndex={activeTab === id ? 0 : -1} onClick={() => setActiveTab(id)} onKeyDown={event => {
         const next = event.key === "ArrowRight" ? (index + 1) % tabs.length : event.key === "ArrowLeft" ? (index + tabs.length - 1) % tabs.length : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : null;
@@ -180,9 +235,6 @@ export function RecipeTabPanel({ tab, children }: { tab: RecipeTab; children: Re
 export function RecipeTabButton({ tab, children }: { tab: RecipeTab; children: ReactNode }) {
   const { setActiveTab } = useWorkspace();
   return <button type="button" onClick={() => { setActiveTab(tab); document.getElementById(`recipe-tab-${tab}`)?.focus(); }} className="text-gold hover:underline">{children}</button>;
-}
-export function RecipeAllergenSummary() {
-  return <AllergenBadges allergens={useWorkspace().allergens.join(",")} />;
 }
 export function ScaledQuantity({ quantity, unit, purchased = false }: { quantity: number | null; unit: string; purchased?: boolean }) {
   const { scale } = useWorkspace();

@@ -30,7 +30,7 @@ try{
  await promote.getByText("Tonight carrot special",{exact:true}).waitFor();await promote.getByText("Sub-recipe 1",{exact:true}).waitFor();
  page.once("dialog",dialog=>dialog.accept());
  await promote.getByRole("button",{name:"Create 2 recipes",exact:true}).click();
- await page.waitForURL(/\/recipes\/[^/?#]+$/);const recipeId=new URL(page.url()).pathname.split("/").at(-1);
+ await page.waitForURL(/\/recipes\/[^/?#]+\?edit=1$/);const recipeId=new URL(page.url()).pathname.split("/").at(-1);
  const promoted=await db.recipe.findUniqueOrThrow({where:{id:recipeId},include:{components:true}});promotedIds.push(recipeId,...promoted.components.map(c=>c.childId));
  assert.equal(promoted.name,"Tonight carrot special");assert.equal(promoted.category,"Specials");assert.equal(promoted.components.length,1);
  assert.equal((await db.specialCosting.findUniqueOrThrow({where:{id}})).promotedRecipeId,recipeId);

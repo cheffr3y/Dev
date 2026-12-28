@@ -233,7 +233,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
               <Link href={`/items/${problem.itemId}`} className="font-medium underline-offset-2 hover:underline">{problem.itemName}</Link>
               <span className="text-zinc-600"> · bought by <b>{problem.purchaseUnit}</b>, recipes use <b>{problem.units.join(", ")}</b></span>
               <span className="block text-xs text-zinc-500">
-                {problem.recipes.slice(0, 6).map((recipe, i) => <span key={recipe.id}>{i > 0 && ", "}<Link href={`/recipes/${recipe.id}`} className="underline">{recipe.name}</Link></span>)}
+                {problem.recipes.slice(0, 6).map((recipe, i) => <span key={recipe.id}>{i > 0 && ", "}<Link href={`/recipes/${recipe.id}${canEdit ? "?edit=1" : ""}`} className="underline">{recipe.name}</Link></span>)}
                 {problem.recipes.length > 6 && ` and ${problem.recipes.length - 6} more`}
               </span>
             </li>)}
@@ -251,7 +251,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
         <div className="p-4 text-sm sm:p-5">
           <p className="mb-2 text-zinc-600">Steps that start with a lowercase letter, like “lace brisket”. Open the recipe and fix the step if it&apos;s cut off.</p>
           {clipped.length ? <ul className="space-y-2">{clipped.map(({ recipe, steps }) => <li key={recipe.id}>
-            <Link href={`/recipes/${recipe.id}`} className="font-medium underline">{recipe.name}</Link>
+            <Link href={`/recipes/${recipe.id}${canEdit ? "?edit=1" : ""}`} className="font-medium underline">{recipe.name}</Link>
             <ul className="mt-0.5 space-y-0.5 text-xs text-zinc-600">{steps.slice(0, 4).map((step) => <li key={step.n}>Step {step.n}: “{step.text.slice(0, 70)}{step.text.length > 70 ? "…" : ""}”</li>)}</ul>
           </li>)}</ul> : <Done>Nothing flagged.</Done>}
         </div>
@@ -260,7 +260,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
         <Card>
           <CardHeader><h3>Recipes with no method ({noMethod.length})</h3></CardHeader>
           <div className="p-4 text-sm sm:p-5">
-            {noMethod.length ? <ul className="grid gap-1 sm:grid-cols-2">{noMethod.map((recipe) => <li key={recipe.id}><Link href={`/recipes/${recipe.id}`} className="underline">{recipe.name}</Link></li>)}</ul> : <Done>Every recipe has a method.</Done>}
+            {noMethod.length ? <ul className="grid gap-1 sm:grid-cols-2">{noMethod.map((recipe) => <li key={recipe.id}><Link href={`/recipes/${recipe.id}${canEdit ? "?edit=1" : ""}`} className="underline">{recipe.name}</Link></li>)}</ul> : <Done>Every recipe has a method.</Done>}
           </div>
         </Card>
         <Card>

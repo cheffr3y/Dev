@@ -18,7 +18,7 @@ export function RecipeIngredientEditor({ recipeId, line, items: itemsProp, group
   const [open, setOpen] = useState(false);
   // The form is built only once opened: a long formula otherwise ships one hidden editor per row.
   return <details className="font-normal" onToggle={event => setOpen((event.currentTarget as HTMLDetailsElement).open)}><summary className="cursor-pointer text-xs text-gold">Edit</summary>
-    {open && <form action={action} className="mt-3 min-w-64 space-y-3 rounded-lg border border-hairline bg-cream p-3">
+    {open && <form action={action} data-unsaved={picked?.id !== line.itemId ? "true" : "false"} className="mt-3 min-w-64 space-y-3 rounded-lg border border-hairline bg-cream p-3">
       <input type="hidden" name="id" value={line.id} /><input type="hidden" name="recipeId" value={recipeId} />
       <Field label="Ingredient"><ComboPicker selectOnTab ariaLabel="Ingredient" name="itemId" defaultId={line.itemId} options={items.map(item => ({ id: item.id, label: item.name, meta: `${money(item.unitCost, 5)} / ${item.unit}`, keywords: `${item.category} ${item.vendor?.name ?? ""} ${item.sku ?? ""} ${item.gcode ?? ""}` }))} onSelect={option => setPicked(items.find(item => item.id === option?.id) ?? null)} /></Field>
       {picked && <div className="space-y-1 text-xs text-zinc-500"><p>{picked.category} · {picked.vendor?.name ?? "No vendor"}</p><p>Item # {picked.sku ?? "—"} · GCODE {picked.gcode ?? "—"}</p><AllergenBadges allergens={picked.allergens} /><Link href={`/items/${picked.id}`} target="_blank" rel="noreferrer" className="inline-block text-action underline">Full ingredient details ↗</Link></div>}

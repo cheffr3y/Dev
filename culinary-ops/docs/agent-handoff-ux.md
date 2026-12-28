@@ -256,7 +256,7 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ### 1.2 Custom menu: autosave and course order
 
-**Built December 28, 2026** in pull request 43. What differs from the plan below:
+**Built December 28, 2026** and merged to main as pull request 43. What differs from the plan below:
 
 - **Both dish forms save on leave:** the costing row and "Edit dish" share one queue per dish (`lib/workspace/row-saves.ts`). Only changed fields are sent, so two people editing different parts of a dish both keep their work.
 - **Leaving the page:** a link, form or ⌘K waits for running saves, then goes. It asks only if something still isn't saved. Closing or reloading the tab always asks. The browser's Back button inside the app isn't covered.
@@ -280,20 +280,29 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ### 1.1 Recipe page: view first, edit on purpose
 
+**Built December 28, 2026** in pull request 44. What differs from the plan below:
+
+- **Allergens are a full-width strip** under the header, in View and Edit. It carries the label warning, shelf life and hold days. The fourth summary card is now Yield, next to Menu Price.
+- **Back button:** leaving Edit with the browser's Back button asks too, because `?edit=1` makes Back the natural way out. A half-added or half-edited ingredient row counts as unsaved.
+- **Also open in Edit:** specials promoted to recipes, and recipe links on Cleanup, which is where recipes get fixed.
+- **View splits "Migrated notes" from the steps,** the same way the printed card does. Edit still shows every line.
+- **Yield quantity** accepts any decimal. The old field refused to save amounts such as 1.25.
+- **Phones:** the header scrolls away in View; Edit hides the print links.
+
 **Cause.** Managers always get the edit form. Staff already get a read-only version through `canEdit={false}` in `app/(app)/recipes/[id]/page.tsx`, so build on that.
 
 **Do: view mode**
-- [ ] Open in View for everyone: formula, batch multiplier (0.5x, 1x, 2x, 4x), numbered steps, and an allergen strip at the top.
-- [ ] Add **Edit Recipe** for managers and admins, kept in the URL (`?edit=1`). Newly created and newly pasted recipes open in Edit.
-- [ ] Changing the multiplier must never change the saved recipe.
-- [ ] Leaving Edit with unsaved changes asks first.
-- [ ] In Edit, keep every tab's fields mounted. `updateRecipe` receives the whole form, so a missing field could be saved as blank.
+- [x] Open in View for everyone: formula, batch multiplier (0.5x, 1x, 2x, 4x), numbered steps, and an allergen strip at the top.
+- [x] Add **Edit Recipe** for managers and admins, kept in the URL (`?edit=1`). Newly created and newly pasted recipes open in Edit.
+- [x] Changing the multiplier must never change the saved recipe.
+- [x] Leaving Edit with unsaved changes asks first.
+- [x] In Edit, keep every tab's fields mounted. `updateRecipe` receives the whole form, so a missing field could be saved as blank.
 
 **Do: saving and layout**
-- [ ] Disable Save Changes until something differs from the saved copy. An "Unsaved changes" message already exists, but it is triggered by clicks, not real differences. Compare form values, including method steps and allergens.
-- [ ] Say that ingredient rows save on their own, separately from Save Changes.
-- [ ] Put Menu Price, Yield Qty and Yield Unit together, and remove "Edit menu price in the summary above."
-- [ ] Move the "labels not checked" warning into the top allergen card and remove the lower Safety & Allergen card. Keep its shelf life and hold information in the top card or the HACCP tab.
+- [x] Disable Save Changes until something differs from the saved copy. An "Unsaved changes" message already exists, but it is triggered by clicks, not real differences. Compare form values, including method steps and allergens.
+- [x] Say that ingredient rows save on their own, separately from Save Changes.
+- [x] Put Menu Price, Yield Qty and Yield Unit together, and remove "Edit menu price in the summary above."
+- [x] Move the "labels not checked" warning into the top allergen card and remove the lower Safety & Allergen card. Keep its shelf life and hold information in the top card or the HACCP tab.
 
 **Tests to update:** `recipe-costing`, `ingredient-allergens`, `dietary-review`, `menu-rollout`, `recipe-dependencies` and `scripts/browser/recipe-workspace.mjs`. Check `recipe-import` and `workspace` too.
 

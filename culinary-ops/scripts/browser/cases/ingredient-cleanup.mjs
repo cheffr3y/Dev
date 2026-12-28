@@ -45,6 +45,7 @@ try {
   const soupPath = await page.getByRole("link", { name: "Cleanup test soup", exact: true }).getAttribute("href");
   await page.goto(base + soupPath);
   // The soup's single raw-ingredient line (the duplicate merged below) is edited through its row's "Edit" disclosure.
+  await page.getByRole("link", { name: "Edit Recipe", exact: true }).click();
   const formulaRow = page.locator('tr[id^="formula-item-"]').filter({ has: page.locator("td.recipe-row-actions") }).first();
   await formulaRow.locator("td.recipe-row-actions summary").click();
   const line = formulaRow.locator("form").filter({ has: page.getByRole("button", { name: "Save ingredient line", exact: true }) });

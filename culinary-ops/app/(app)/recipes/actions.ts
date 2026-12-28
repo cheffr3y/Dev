@@ -200,7 +200,7 @@ export async function createRecipe(formData: FormData) {
   await logChange(recipe.id, user, "Recipe created", `Production code: ${prodCode}`);
   revalidatePath("/");
   revalidatePath("/recipes");
-  redirect(`/recipes/${recipe.id}`);
+  redirect(`/recipes/${recipe.id}?edit=1`);
 }
 
 export async function updateRecipe(formData: FormData) {

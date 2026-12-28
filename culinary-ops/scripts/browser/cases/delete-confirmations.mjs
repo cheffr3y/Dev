@@ -46,8 +46,8 @@ try {
     { name: "banquet", url: `/banquets/${records.banquet.id}`, button: () => page.getByRole("button", { name: "Delete banquet", exact: true }), exists: () => db.banquet.findUnique({ where: { id: records.banquet.id } }) },
     { name: "festival", url: `/festivals/${records.festival.id}`, button: () => page.getByRole("button", { name: "Delete festival", exact: true }), exists: () => db.festival.findUnique({ where: { id: records.festival.id } }) },
     { name: "cook", url: "/schedule/cooks", button: () => page.locator("form").filter({ has: page.locator(`input[name="id"][value="${records.cook.id}"]`) }).getByRole("button", { name: "Delete", exact: true }), exists: () => db.cook.findUnique({ where: { id: records.cook.id } }) },
-    { name: "recipe ingredient", url: `/recipes/${dish.id}`, button: () => page.getByRole("button", { name: `Remove ${inUse.name}`, exact: true }), exists: () => db.recipeItem.findUnique({ where: { id: dish.items[0].id } }) },
-    { name: "sub-recipe", url: `/recipes/${dish.id}`, button: () => page.getByRole("button", { name: `Remove ${child.name}`, exact: true }), exists: () => db.recipeComponent.findUnique({ where: { id: dish.components[0].id } }) },
+    { name: "recipe ingredient", url: `/recipes/${dish.id}?edit=1`, button: () => page.getByRole("button", { name: `Remove ${inUse.name}`, exact: true }), exists: () => db.recipeItem.findUnique({ where: { id: dish.items[0].id } }) },
+    { name: "sub-recipe", url: `/recipes/${dish.id}?edit=1`, button: () => page.getByRole("button", { name: `Remove ${child.name}`, exact: true }), exists: () => db.recipeComponent.findUnique({ where: { id: dish.components[0].id } }) },
   ];
   for (const item of cases) {
     await page.goto(base + item.url);

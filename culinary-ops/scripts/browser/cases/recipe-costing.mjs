@@ -17,7 +17,7 @@ async function openRecipe(name) {
   // The catalog opens an inspector on click; this suite edits the full recipe.
   const href = await page.getByRole("link", { name, exact: true }).getAttribute("href");
   assert.ok(href);
-  await page.goto(new URL(href, base).href);
+  await page.goto(`${new URL(href, base).href}?edit=1`);
   await page.getByRole("heading", { name, exact: true }).waitFor();
   return page.url();
 }

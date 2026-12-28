@@ -1,4 +1,17 @@
-# Recipe editor UI
+# Recipe page: view and edit
+
+Recipes open read-only for everyone (formula, batch preview, steps, allergens).
+Managers and admins press **Edit Recipe**, which adds `?edit=1`. New, pasted and
+promoted recipes open in Edit, and so do recipe links on Cleanup. Staff always
+get the read-only page.
+
+- **Save Changes** turns on only when the form differs from the saved recipe
+  (`lib/recipes/recipe-form.ts`), including method steps and allergens.
+- **Ingredient and sub-recipe rows** save on their own, apart from Save Changes.
+- **Leaving Edit** with unsaved work, or a half-finished row, asks first. This covers
+  links, ⌘K, the browser's Back button, signing out and closing the tab
+  (`components/useLeaveGuard.ts`, shared with custom menus).
+- **The batch preview** never changes the saved recipe.
 
 The recipe detail loader remains a server component. Its Prisma reads, auth checks,
 price-trend/dependency loaders, server actions, validation, and print routes are unchanged.
@@ -29,8 +42,8 @@ are no client query/mutation hooks beyond the existing action-state hook.
 Both original save buttons already targeted `recipeForm`. The single header
 button targets that same form and calls the same `updateRecipe` action once with
 complete `FormData`. Every detail/HACCP control now explicitly associates with
-`recipeForm`; method steps retain their existing association. Menu price appears
-once, as the editable KPI input. Tabs and quick-add modes use `hidden` and remain
+`recipeForm`; method steps retain their existing association. Menu price and
+yield appear once each, as editable inputs in the summary. Tabs and quick-add modes use `hidden` and remain
 mounted. Ingredient and sub-recipe line forms keep their independent handlers.
 
 Before submitting, the workspace reveals the first invalid field's tab and runs
@@ -49,7 +62,8 @@ including prices inherited through sub-recipes. Editor CSS is scoped to
 
 Run `node scripts/browser/recipe-workspace.mjs` with Playwright installed, or set
 `PREP_PLAYWRIGHT_MODULE` to its module path. Set `PREP_BROWSER_EXECUTABLE` when using
-an installed Chrome executable. The harness uses the existing esbuild and Tailwind
+an installed Chrome executable. If `playwright` isn't found, point
+`PREP_PLAYWRIGHT_MODULE` at its `index.mjs`. The harness uses the existing esbuild and Tailwind
 packages to render the actual page and client components with in-memory fixtures.
 It never reads database credentials or connects to a database.
 

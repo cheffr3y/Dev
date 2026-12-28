@@ -128,7 +128,7 @@ export function ImportWorkspace({ items, recipes, remembered }: { items: Item[];
     startSaving(async () => {
       try {
         const result = await importRecipe(payload);
-        if (result.ok) router.push(`/recipes/${result.recipeId}`); else setMessage(result.error);
+        if (result.ok) router.push(`/recipes/${result.recipeId}?edit=1`); else setMessage(result.error);
       } catch { setMessage("Connection interrupted. Your review is still here. Check Recipes to see if it saved before trying again."); }
     });
   }

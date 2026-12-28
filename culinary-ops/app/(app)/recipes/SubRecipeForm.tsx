@@ -42,7 +42,7 @@ export function SubRecipeForm({ parentId, options, linked, initialChildId = "" }
 
   return (
     <div className="recipe-sub-form">
-      <form action={addSubRecipe} aria-label={initialChildId ? "Edit sub-recipe" : "Add sub-recipe"} className="flex flex-wrap items-end gap-2">
+      <form action={addSubRecipe} data-unsaved={selected && !existing ? "true" : "false"} aria-label={initialChildId ? "Edit sub-recipe" : "Add sub-recipe"} className="flex flex-wrap items-end gap-2">
         <input type="hidden" name="parentId" value={parentId} />
         <div className="min-w-[180px] flex-1">
           <Field label="Add sub-recipe">
