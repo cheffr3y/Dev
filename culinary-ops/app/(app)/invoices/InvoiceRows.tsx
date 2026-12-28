@@ -17,6 +17,7 @@ export function InvoiceRows({ rows }: { rows: (InboxRow & { href: string })[] })
         <th role="columnheader" className={heading}>Vendor</th>
         <th role="columnheader" className={heading}>Invoice date</th>
         <th role="columnheader" className={heading}>Invoice #</th>
+        <th role="columnheader" className={`${heading} text-right`}>Invoice total</th>
         <th role="columnheader" className={`${heading} text-right`}>Food total</th>
         <th role="columnheader" className={heading}>Status</th>
       </tr></thead>
@@ -25,16 +26,20 @@ export function InvoiceRows({ rows }: { rows: (InboxRow & { href: string })[] })
           <Link href={row.href} className="group block">
             <span className={`block break-words text-base font-medium underline decoration-hairline underline-offset-4 group-hover:decoration-current md:text-sm ${row.vendor ? "text-ink" : "text-watch-700"}`}>{row.vendor ?? "No vendor yet"}</span>{" "}
             <span className="mt-1 block break-all text-xs text-zinc-500">{row.filename}</span>
-          </Link>
+          </Link>{row.guessed.vendor && <FromScan />}
         </td>
-        <Fact label="Invoice date" className="md:whitespace-nowrap">{row.date ? printTargetDate(row.date) : "—"}</Fact>
-        <Fact label="Invoice #" className="break-words md:max-w-48">{row.number || "—"}</Fact>
+        <Fact label="Invoice date" className="md:whitespace-nowrap">{row.date ? printTargetDate(row.date) : "—"}{row.guessed.date && <FromScan />}</Fact>
+        <Fact label="Invoice #" className="break-words md:max-w-48">{row.number || "—"}{row.guessed.number && <FromScan />}</Fact>
+        <Fact label="Invoice total" className="md:text-right">{row.totalCents == null ? "—" : <span className="tabular-nums">{money(row.totalCents / 100)}</span>}{row.guessed.totalCents && <FromScan />}</Fact>
         <Fact label="Food total" className="md:text-right">{row.foodCents == null ? row.accounting ? null : "—" : <span className="tabular-nums">{money(row.foodCents / 100)}</span>}{row.accounting && <span className="block text-xs text-zinc-500">{row.accounting}</span>}</Fact>
         <Fact label="Status"><Badge color={row.reviewState === "COMPLETE" ? "green" : row.reviewState === "NEEDS_ATTENTION" ? "amber" : "blue"}>{invoiceStateLabels[row.reviewState as InvoiceState] ?? "Needs review"}</Badge>{row.progress && <span className="mt-1 block text-xs text-zinc-500">{row.progress}</span>}</Fact>
       </tr>)}</tbody>
     </table>
   </Card>;
 }
+
+/** Read by the app and not confirmed by anyone yet. */
+function FromScan() { return <span className="mt-0.5 block text-xs text-watch-700">From the scan</span>; }
 
 function Fact({ label, className = "", children }: { label: string; className?: string; children: ReactNode }) {
   return <td role="cell" className={`min-w-0 md:px-4 md:py-3 ${className}`}><span className="mb-1 block text-xs text-zinc-500 md:hidden">{label}</span>{children}</td>;

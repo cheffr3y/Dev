@@ -25,7 +25,7 @@ export function InvoiceCompletion({ data }: { data: InvoiceCompletionData }) {
     }
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/invoice-review-complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: data.id, lineRevision: data.lineRevision, ocrRevision: data.ocrRevision, vendorId }) });
+      const response = await fetch("/api/invoice-review-complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: data.id, lineRevision: data.lineRevision, ocrRevision: data.ocrRevision, vendorId, invoiceNumber: draft.invoiceNumber || null, invoiceDate: draft.date || null, invoiceTotal: draft.invoiceTotal || null }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
       router.refresh();

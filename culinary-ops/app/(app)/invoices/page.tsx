@@ -24,9 +24,11 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
   const user = await requirePrepUser("MANAGER");
   const { id, discarded, q = "", vendor = "", sort = "newest", state = "ALL", page = "1", new: adding } = await searchParams;
   const filter = invoiceStates.includes(state as InvoiceState) ? state as InvoiceState : null;
+  const vendors = await prisma.vendor.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } });
+  const named = vendors.filter(value => value.name.toLowerCase().includes(q.toLowerCase())).map(value => value.id);
   const where: Prisma.InvoiceDocumentWhereInput = { reviewState: { not: "DISCARDED" }, AND: [
-    ...(vendor ? [invoiceFromVendor({ id: vendor })] : []),
-    ...(q ? [{ OR: [{ filename: { contains: q, mode: "insensitive" as const } }, { invoiceNumber: { contains: q, mode: "insensitive" as const } }, invoiceFromVendor({ name: { contains: q, mode: "insensitive" } })] }] : []),
+    ...(vendor ? [invoiceFromVendor([vendor])] : []),
+    ...(q ? [{ OR: [{ filename: { contains: q, mode: "insensitive" as const } }, { invoiceNumber: { contains: q, mode: "insensitive" as const } }, { invoiceNumber: null, reviewState: { not: "COMPLETE" }, scanNumber: { contains: q, mode: "insensitive" as const } }, invoiceFromVendor(named)] }] : []),
   ] };
   const counts = await prisma.invoiceDocument.groupBy({ by: ["reviewState"], where, _count: true });
   const total = counts.reduce((sum, row) => sum + (!filter || row.reviewState === filter ? row._count : 0), 0);
@@ -38,10 +40,9 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
     for (const [key, value] of Object.entries(patch)) { if (value == null) params.delete(key); else params.set(key, value); }
     return `/invoices${params.size ? `?${params}` : ""}${patch.id ? "#invoice-review" : "#invoice-inbox"}`;
   }
-  const [documents, vendors, selected] = await Promise.all([
+  const [documents, selected] = await Promise.all([
     prisma.invoiceDocument.findMany({ where: listWhere, orderBy: [{ createdAt: order }, { id: order }], take: 25, skip: (currentPage - 1) * 25, select: inboxRowSelect }),
-    prisma.vendor.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
-    id ? prisma.invoiceDocument.findFirst({ where: { id, reviewState: { not: "DISCARDED" } }, select: { id: true, filename: true, mime: true, pages: true, vendor: { select: { name: true } }, vendorId: true, lineRevision: true, ocrRevision: true, invoiceNumber: true, notes: true, reviewState: true } }) : null,
+    id ? prisma.invoiceDocument.findFirst({ where: { id, reviewState: { not: "DISCARDED" } }, select: { id: true, filename: true, mime: true, pages: true, vendor: { select: { name: true } }, vendorId: true, lineRevision: true, ocrRevision: true, invoiceNumber: true, invoiceTotalCents: true, notes: true, reviewState: true } }) : null,
   ]);
   const review = selected ? await Promise.all([
     loadInvoicePurchases(selected.id), getVenues({ includeLegacy: true }),
@@ -97,7 +98,7 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
       </label>
       <Button type="submit" variant="secondary" className="col-span-2 md:col-span-1">Filter invoices</Button>
     </Form>
-    <InvoiceRows rows={documents.map(document => ({ ...inboxRow(document), href: href({ id: document.id }) }))} />
+    <InvoiceRows rows={documents.map(document => ({ ...inboxRow(document, vendors), href: href({ id: document.id }) }))} />
     {pages > 1 && <nav aria-label="Invoice pages" className="flex justify-between text-sm">{currentPage > 1 ? <Link href={href({ page: String(currentPage - 1) })}>← Previous page</Link> : <span />}{currentPage < pages && <Link href={href({ page: String(currentPage + 1) })}>Next page →</Link>}</nav>}
   </section>;
   return <div className={selected ? "page-wide space-y-5" : "space-y-5"}>
@@ -121,7 +122,7 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
         </Badge><DrawerButton drawer="invoice-upload" variant="secondary">+ Add Invoices</DrawerButton></div>
       </header>
       {completion && <InvoiceCompletion data={completion} />}
-      <InvoiceWorkspace document={selected}><InvoicePurchaseReview defaultVenueId={user.homeVenueId} invoice={{ id: selected.id, filename: selected.filename, vendor: selected.vendor?.name ?? null, invoiceNumber: selected.invoiceNumber }} vendorId={selected.vendorId} lineRevision={selected.lineRevision} lines={review[0]} expense={expense} vendors={vendors} venues={review[1].map(venue => ({ id: venue.id, name: venue.name }))} items={review[2].map(item => {const learned=review[5].find(alias=>alias.itemId===item.id);return { ...item, label: item.name, meta: `${item.unit} · ${item.vendor?.name ?? "No catalog vendor"}`, keywords: [item.sku, item.gcode, item.vendor?.name].filter(Boolean).join(" "),invoiceDefaults:learned?{unit:learned.defaultUnit,packQty:learned.defaultPackQty,packUnit:learned.defaultPackUnit,rawCode:learned.rawCode}:null };})} /></InvoiceWorkspace>
+      <InvoiceWorkspace document={selected}><InvoicePurchaseReview defaultVenueId={user.homeVenueId} invoice={{ id: selected.id, filename: selected.filename, vendor: selected.vendor?.name ?? null, invoiceNumber: selected.invoiceNumber }} vendorId={selected.vendorId} lineRevision={selected.lineRevision} invoiceTotalCents={selected.invoiceTotalCents} complete={selected.reviewState === "COMPLETE"} lines={review[0]} expense={expense} vendors={vendors} venues={review[1].map(venue => ({ id: venue.id, name: venue.name }))} items={review[2].map(item => {const learned=review[5].find(alias=>alias.itemId===item.id);return { ...item, label: item.name, meta: `${item.unit} · ${item.vendor?.name ?? "No catalog vendor"}`, keywords: [item.sku, item.gcode, item.vendor?.name].filter(Boolean).join(" "),invoiceDefaults:learned?{unit:learned.defaultUnit,packQty:learned.defaultPackQty,packUnit:learned.defaultPackUnit,rawCode:learned.rawCode}:null };})} /></InvoiceWorkspace>
       <div className="mt-4">
         <InvoiceDiscard documentId={selected.id} filename={selected.filename} lineRevision={selected.lineRevision} ocrRevision={selected.ocrRevision} savedLines={review[0].filter(line => !line.voided).length} expense={spending ? { revision: spending.revision, active: !spending.voided, amountCents: spending.amountCents } : null} />
       </div>

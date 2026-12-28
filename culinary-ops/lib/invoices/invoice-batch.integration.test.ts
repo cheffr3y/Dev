@@ -76,10 +76,35 @@ test("finishing needs a supplier: an all-ignored invoice takes the chosen one, a
 test("the separate finish step needs a supplier too, and leaves finished invoices alone",async()=>{
   const {lines,ignoredKeys,...batch}=await fixture();await prisma.invoiceDocument.update({where:{id:batch.documentId},data:{vendorId:null}});
   await saveInvoiceBatch(prisma,admin,{...batch,lines:[],ignoredKeys:[lines[0].ocrLineKey,...ignoredKeys],commit:false});
-  const get=()=>prisma.invoiceDocument.findUniqueOrThrow({where:{id:batch.documentId}}),finish=async(chosen?:string)=>{const doc=await get();return completeInvoiceReview(prisma,admin,doc.id,doc.lineRevision,doc.ocrRevision,chosen);};
+  const get=()=>prisma.invoiceDocument.findUniqueOrThrow({where:{id:batch.documentId}}),finish=async(chosen?:string)=>{const doc=await get();return completeInvoiceReview(prisma,admin,doc.id,doc.lineRevision,doc.ocrRevision,{vendorId:chosen});};
   assert.equal((await get()).reviewState,"READY");
   await assert.rejects(finish(),/Choose the supplier/);assert.equal((await get()).reviewState,"READY");
   await finish(vendorId);assert.equal((await get()).vendorId,vendorId);assert.equal((await get()).reviewState,"COMPLETE");
   await prisma.invoiceDocument.update({where:{id:batch.documentId},data:{vendorId:null}});
   assert.deepEqual(await finish(),{ok:true});assert.equal((await get()).vendorId,null);
+});
+
+test("approving records the confirmed number, date and total; a blank keeps what's recorded",async()=>{
+  const batch=await fixture(),get=(id:string)=>prisma.invoiceDocument.findUniqueOrThrow({where:{id}});
+  const details={invoiceNumber:" bt-100 ",invoiceDate:"2026-11-02",invoiceTotal:"59.44"};
+  await assert.rejects(saveInvoiceBatch(prisma,admin,{...batch,...details,invoiceTotal:"59.445"}),/two decimal places/);
+  assert.equal(await prisma.invoicePurchaseLine.count({where:{invoiceDocumentId:batch.documentId}}),0,"a refused total saves nothing");
+  await saveInvoiceBatch(prisma,admin,{...batch,...details});
+  const doc=await get(batch.documentId);
+  assert.deepEqual([doc.invoiceNumber,doc.invoiceDate?.toISOString().slice(0,10),doc.invoiceTotalCents,doc.reviewState],["bt-100","2026-11-02",5944,"COMPLETE"]);
+  const expense=await prisma.operatingFoodExpense.findUniqueOrThrow({where:{invoiceDocumentId:doc.id}});
+  assert.equal(expense.amountCents,5244,"spending stays the food lines, not the invoice total");assert.equal(expense.description,"bt-100");
+
+  // The same supplier and number on a second upload is caught, whatever its capitals.
+  const copy=await fixture();
+  await assert.rejects(saveInvoiceBatch(prisma,admin,{...copy,...details,invoiceNumber:"BT-100"}),/Invoice #BT-100 from this supplier is already in food spending on another upload/);
+  assert.equal((await get(copy.documentId)).invoiceNumber,null);assert.equal(await prisma.invoicePurchaseLine.count({where:{invoiceDocumentId:copy.documentId}}),0);
+  await saveInvoiceBatch(prisma,admin,{...copy,operationId:randomUUID(),...details,invoiceNumber:"BT-101"});
+
+  // Approving again can correct the number; saving part of an invoice can't, because spending stays under the old one.
+  const again={...batch,expectedLineRevision:doc.lineRevision,expenseRevision:expense.revision,lines:[],ignoredKeys:[]};
+  await assert.rejects(saveInvoiceBatch(prisma,admin,{...again,operationId:randomUUID(),commit:false,invoiceNumber:"BT-102"}),/already confirmed under this invoice's number/);
+  await saveInvoiceBatch(prisma,admin,{...again,operationId:randomUUID(),invoiceNumber:"BT-102",invoiceTotal:"",invoiceDate:null});
+  const corrected=await get(doc.id);assert.deepEqual([corrected.invoiceNumber,corrected.invoiceTotalCents,corrected.invoiceDate?.toISOString().slice(0,10)],["BT-102",5944,"2026-11-02"]);
+  assert.match((await prisma.operatingFoodExpense.findUniqueOrThrow({where:{invoiceDocumentId:doc.id}})).invoiceReferenceKey??"",/BT-102/);
 });

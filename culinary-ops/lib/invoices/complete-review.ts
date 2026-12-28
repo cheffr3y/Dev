@@ -1,9 +1,9 @@
 import type { PrismaClient } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import { refreshInvoiceReview } from "./inbox-data";
-import { recordInvoiceVendor } from "./invoice-vendor";
+import { recordInvoiceDetails } from "./confirmed-details";
 
-export async function completeInvoiceReview(db: PrismaClient, actorId: string, id: string, lineRevision: number, ocrRevision: number, vendorId?: string | null) {
+export async function completeInvoiceReview(db: PrismaClient, actorId: string, id: string, lineRevision: number, ocrRevision: number, confirmed: Parameters<typeof recordInvoiceDetails>[2] = {}) {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       return await db.$transaction(async tx => {
@@ -16,7 +16,7 @@ export async function completeInvoiceReview(db: PrismaClient, actorId: string, i
         if (!state.ready) throw new Error("Resolve all candidate lines or enter the invoice manually before finishing review.");
         // Already finished: leave it alone, even if it has no supplier.
         if (state.reviewState !== "COMPLETE") {
-          await recordInvoiceVendor(tx, id, vendorId);
+          await recordInvoiceDetails(tx, id, confirmed, { finishing: true, resavesSpending: false });
           await tx.invoiceDocument.update({ where: { id }, data: { reviewState: "COMPLETE", reviewCompletedAt: new Date(), reviewedBy: actorId, reviewedLineRevision: lineRevision, reviewedOcrRevision: ocrRevision } });
         }
         return { ok: true as const };

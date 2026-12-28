@@ -34,6 +34,10 @@ try {
   assert.equal(await rollRow.getByLabel("Line total ($)",{exact:true}).inputValue(),"52.44");
   assert.equal(await review.getByLabel("Invoice date",{exact:true}).inputValue(),"2026-11-02");
   assert.equal(await review.getByLabel("Invoice venue",{exact:true}).inputValue(),"clipboard-venue");
+  // Read from the real page image: the date is filled in and marked, and the total waits to be used.
+  await review.getByText("From the scan. Check it.",{exact:true}).waitFor();
+  await review.getByRole("group",{name:"Details read from the scan",exact:true}).getByText("total $109.33",{exact:false}).waitFor();
+  assert.equal(await review.getByLabel("Invoice total ($)",{exact:true}).inputValue(),"","a guess is never filled in as confirmed");
   assert.equal(await review.getByRole("checkbox",{name:/verified.*USD/i}).count(),0);
   // Roadmap 2.8: the supplier picked at upload can be corrected until a line is approved.
   const supplierPick=review.getByLabel("Invoice supplier",{exact:true});
@@ -67,7 +71,7 @@ try {
   await page.screenshot({path:`${output}/inline-grid-mobile.png`,fullPage:true});
   const overflow=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,elements:[...document.querySelectorAll("body *")].filter(el=>el.getBoundingClientRect().right>innerWidth+1&&!el.closest("[data-edit-grid]")).map(el=>({tag:el.tagName,cls:el.className,right:el.getBoundingClientRect().right,width:el.getBoundingClientRect().width})).slice(0,15)}));
   assert.equal(overflow.scroll<=overflow.width,true,JSON.stringify(overflow));
-  for (const field of ["Invoice supplier", "Invoice venue", "Invoice date", "Invoice total ($)"]) {
+  for (const field of ["Invoice supplier", "Invoice venue", "Invoice date", "Invoice number", "Invoice total ($)"]) {
     const bounds = await review.getByLabel(field, { exact: true }).boundingBox();
     assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 390, `${field} fits on a phone`);
   }

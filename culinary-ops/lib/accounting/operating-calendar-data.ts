@@ -66,6 +66,7 @@ export async function saveOperatingRecord(db: PrismaClient, userId: string, inpu
           ...(edit.invoiceDocumentId ? [{ invoiceDocumentId: edit.invoiceDocumentId }] : []),
           ...(state.invoiceReferenceKey ? [{ invoiceReferenceKey: state.invoiceReferenceKey }] : []),
         ] } });
+        if (duplicate && edit.invoiceDocumentId && duplicate.invoiceDocumentId !== edit.invoiceDocumentId) return { ok: false, error: `Invoice #${document?.invoiceNumber} from this supplier is already in food spending on another upload. Check the number, or discard the extra copy.` };
         if (duplicate) return { ok: false, error: "This invoice is already linked to food spending. Open its existing entry to correct it." };
         const audit = history(current?.history, userId, edit.reason || "Initial food entry", current ? expenseFacts(current) : null, expenseFacts(state), user.name);
         const saved = current ? await tx.operatingFoodExpense.update({ where: { id: current.id }, data: { ...state, history: audit, revision: { increment: 1 } } })

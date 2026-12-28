@@ -38,7 +38,7 @@ function previousInCostUnit(saved:InvoicePurchaseData|undefined,item:Item|undefi
 }
 
 type ReviewProps = {
-  invoice:InvoiceChoice; vendorId:string|null; lineRevision:number; lines:InvoicePurchaseData[]; expense:FoodExpenseData|null;
+  invoice:InvoiceChoice; vendorId:string|null; lineRevision:number; invoiceTotalCents:number|null; complete:boolean; lines:InvoicePurchaseData[]; expense:FoodExpenseData|null;
   vendors:{id:string;name:string}[]; venues:{id:string;name:string}[]; items:Item[]; defaultVenueId?:string|null;
 };
 
@@ -49,9 +49,9 @@ export function InvoicePurchaseReview(props:ReviewProps) {
   return <InvoicePurchaseGrid key={generation} {...props} onRecognized={()=>setGeneration(value=>value+1)}/>;
 }
 
-function InvoicePurchaseGrid({invoice,vendorId,lineRevision,lines,expense,vendors,venues,items,defaultVenueId,onRecognized}: ReviewProps & { onRecognized:()=>void }) {
+function InvoicePurchaseGrid({invoice,vendorId,lineRevision,invoiceTotalCents,complete,lines,expense,vendors,venues,items,defaultVenueId,onRecognized}: ReviewProps & { onRecognized:()=>void }) {
   const {draft,update,flush,recovered} = useInvoiceDraft();
-  const recovery = useRef(draft), initialLines = useRef(lines);
+  const recovery = useRef(draft), initialLines = useRef(lines), recorded = useRef({number:invoice.invoiceNumber??"",total:invoiceTotalCents==null?"":(invoiceTotalCents/100).toFixed(2)});
   const [data,setData] = useState<Data|null>(null), [rows,setRows] = useState<Row[]>([]), [loaded,setLoaded] = useState(false);
   const [busy,setBusy] = useState(false), [recognizing,setRecognizing] = useState(false), [status,setStatus] = useState(""), [selected,setSelected] = useState<string|null>(draft.selectedKey);
   const [revision,setRevision] = useState(lineRevision), [expenseRevision,setExpenseRevision] = useState(expense?.revision??null);
@@ -73,7 +73,7 @@ function InvoicePurchaseGrid({invoice,vendorId,lineRevision,lines,expense,vendor
       const result:Data=await response.json(); if(!response.ok||!result.ok)throw new Error("Could not load invoice recognition.");
       setData(result);
       const suggestions=invoiceDetailsFromText(result.draft?.pages??[],venues);
-      update(previous=>({...previous,supplier:previous.supplier||vendorId||initialLines.current[0]?.vendorId||"",date:previous.date||initialLines.current[0]?.invoiceDate||expense?.invoiceDate||suggestions.date,venue:previous.venue||initialLines.current[0]?.venueId||expense?.venueId||suggestions.venueId||defaultVenueId||""}));
+      update(previous=>({...previous,invoiceNumber:previous.invoiceNumber||recorded.current.number,invoiceTotal:previous.invoiceTotal||recorded.current.total,supplier:previous.supplier||vendorId||initialLines.current[0]?.vendorId||"",date:previous.date||initialLines.current[0]?.invoiceDate||expense?.invoiceDate||suggestions.date,venue:previous.venue||initialLines.current[0]?.venueId||expense?.venueId||suggestions.venueId||defaultVenueId||""}));
       setRows(previous=>{
         if(previous.length){
           // A changed supplier brings its own learned aliases: re-match the rows nobody chose by hand.
@@ -137,6 +137,18 @@ function InvoicePurchaseGrid({invoice,vendorId,lineRevision,lines,expense,vendor
   const missingDetails = [!supplier && "supplier", !venue && "venue", !date && "invoice date"].filter(Boolean);
   const total=rows.filter(row=>!row.ignored).reduce((sum,row)=>sum+Math.round((invoiceLineAmounts(row).total??0)*100),0);
   const comparison=draft.invoiceTotal?.trim()?Math.round(Number(draft.invoiceTotal)*100)-total:null;
+  // What the scan read for boxes nobody has filled. The date is filled in for them, so it carries its own note.
+  const read = complete ? null : data?.details, readVendor = vendors.find(vendor=>vendor.id===read?.vendorId);
+  const guesses = loaded && read ? [
+    !supplier&&readVendor&&`supplier ${readVendor.name}`, !draft.invoiceNumber&&read.number&&`invoice #${read.number}`,
+    !date&&read.date&&`date ${new Date(`${read.date}T00:00:00Z`).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"})}`,
+    !draft.invoiceTotal?.trim()&&read.totalCents!=null&&`total ${money(read.totalCents/100)}`,
+  ].filter(Boolean) : [];
+  function acceptGuesses() {
+    if(!read)return;
+    if(!supplier&&readVendor)void changeSupplier(readVendor.id);
+    update(previous=>({...previous,invoiceNumber:previous.invoiceNumber||read.number||"",date:previous.date||read.date||"",invoiceTotal:previous.invoiceTotal?.trim()||(read.totalCents==null?"":(read.totalCents/100).toFixed(2))}));
+  }
   const ignoredKeys=rows.filter(row=>row.ignored&&row.savedRevision==null&&!row.key.startsWith("manual-")).map(row=>row.key);
 
   async function recognize() {
@@ -192,7 +204,7 @@ function InvoicePurchaseGrid({invoice,vendorId,lineRevision,lines,expense,vendor
         expectedMeasurementVersion:measurementVersion(catalog.find(item=>item.id===row.itemId)??{}),eachWeightOz:row.eachWeightOz??null,countsAsFood:!row.ignored,
         voided:!!lines.find(line=>line.id===row.purchaseId)?.voided&&row.ignored,reason:"Reviewed inline invoice grid correction"
       }));
-      const body={documentId:invoice.id,vendorId:supplier||null,expectedLineRevision:revision,lines:inputs,ignoredKeys,commit:remaining.length===0,expenseId:expense?.id||`invoice:${invoice.id}`,expenseRevision};
+      const body={documentId:invoice.id,vendorId:supplier||null,invoiceNumber:draft.invoiceNumber?.trim()||null,invoiceDate:date||null,invoiceTotal:draft.invoiceTotal?.trim()||null,expectedLineRevision:revision,lines:inputs,ignoredKeys,commit:remaining.length===0,expenseId:expense?.id||`invoice:${invoice.id}`,expenseRevision};
       const hash=JSON.stringify(body),previous=draft.pending.find(entry=>entry.key==="grid-batch");
       const operationId=previous?.hash===hash?previous.operationId:crypto.randomUUID();
       // Keep the full request identity for lost-response retries without exceeding draft limits.
@@ -264,13 +276,18 @@ function InvoicePurchaseGrid({invoice,vendorId,lineRevision,lines,expense,vendor
   }
   const gridCell=(column:string,label:string)=>({"data-grid-cell":true,"data-grid-column":column,"aria-label":label,className:cellClass,onFocus:(event:React.FocusEvent<HTMLInputElement>)=>event.currentTarget.select()});
   return <section id="invoice-accounting" aria-label="Invoice purchase review" className="min-w-0 rounded-lg border border-hairline bg-canvas">
-    <div className="grid grid-cols-2 items-end gap-3 border-b border-hairline bg-canvas p-3 md:grid-cols-3 lg:sticky lg:top-16 lg:z-30 lg:shadow-sm 2xl:grid-cols-5">
+    <div className="grid grid-cols-2 items-start gap-3 border-b border-hairline bg-canvas p-3 md:grid-cols-3 lg:sticky lg:top-16 lg:z-30 lg:shadow-sm">
       <label className="min-w-0 text-xs">Supplier<Select aria-label="Invoice supplier" value={supplier} disabled={busy||supplierLocked} title={supplierLocked?"Approved lines fix this invoice's supplier.":undefined} onChange={event=>void changeSupplier(event.target.value)}>{!vendorId&&<option value="">Choose supplier</option>}{vendors.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</Select></label>
       <label className="min-w-0 text-xs">Venue<Select aria-label="Invoice venue" value={venue} disabled={busy} onChange={event=>update(previous=>({...previous,venue:event.target.value}))}><option value="">Choose venue</option>{venues.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</Select></label>
-      <label className="min-w-0 text-xs">Invoice date<DateInput aria-label="Invoice date" className="min-w-0" value={date} disabled={busy} onChange={event=>update(previous=>({...previous,date:event.target.value}))}/></label>
+      <label className="min-w-0 text-xs">Invoice date<DateInput aria-label="Invoice date" className="min-w-0" value={date} disabled={busy} onChange={event=>update(previous=>({...previous,date:event.target.value}))}/>{read?.date&&date===read.date&&!supplierLocked&&<span className="mt-0.5 block text-watch-700">From the scan. Check it.</span>}</label>
+      <label className="min-w-0 text-xs">Invoice number<Input aria-label="Invoice number" maxLength={120} value={draft.invoiceNumber??""} disabled={busy} onChange={event=>update(previous=>({...previous,invoiceNumber:event.target.value}))}/></label>
       <label className="min-w-0 text-xs">Invoice total ($)<Input aria-label="Invoice total ($)" type="number" step="0.01" value={draft.invoiceTotal??""} disabled={busy} onChange={event=>update(previous=>({...previous,invoiceTotal:event.target.value}))}/></label>
-      <div className="col-span-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs tabular-nums 2xl:col-span-1 2xl:block" aria-live="polite">Food-line total ($)<strong className="block text-sm">{money(total/100)}</strong>{comparison!==null&&<span className={comparison===0?"text-good-700":"text-watch-700"}>{comparison===0?"Matches invoice":`${money(comparison/100)} difference`}</span>}</div>
+      <div className="text-xs tabular-nums" aria-live="polite">Food-line total ($)<strong className="block text-sm">{money(total/100)}</strong>{comparison!==null&&<span className={comparison===0?"text-good-700":"text-watch-700"}>{comparison===0?"Matches invoice":`${money(comparison/100)} difference`}</span>}</div>
     </div>
+    {guesses.length > 0 && <div role="group" aria-label="Details read from the scan" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-hairline bg-watch-500/5 px-3 py-2 text-sm">
+      <p className="min-w-0 break-words"><strong className="font-medium">From the scan:</strong> {guesses.join(" · ")}. Check these against the invoice.</p>
+      <Button type="button" variant="secondary" disabled={busy} onClick={acceptGuesses}>Use these details</Button>
+    </div>}
     {loaded && (missingDetails.length > 0 || remaining.length > 0) && <div className="space-y-2 border-b border-hairline bg-watch-500/5 px-3 py-2 text-sm">
       {missingDetails.length > 0 && <p>Fill in the {missingDetails.join(", ")} above to approve lines.</p>}
       {remaining.length > 0 && <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">

@@ -117,3 +117,15 @@ test("the supplier picked at upload can be corrected until a line is approved",a
  await assert.rejects(mutateLocalInvoice(admin,{action:"supplier",documentId:id,vendorId}),/already approved/);
  assert.equal((await prisma.invoiceDocument.findUniqueOrThrow({where:{id}})).vendorId,other);
 });
+test("details read from a scan are saved as guesses, and an older scan gets them when it's opened",async()=>{
+ const make=(id:string,data={})=>prisma.invoiceDocument.create({data:{id,fileHash:id,filename:`${id}.pdf`,mime:"application/pdf",data:new Uint8Array([1]),preview:new Uint8Array([1]),originalBytes:1,storedBytes:1,pages:1,createdBy:admin,...data}});
+ const text=["LOCAL OCR SUPPLIER, INC.","INVOICE NO 55012","INVOICE DATE 03/04/2026","77412 SYS IMP PEELED GRLC 4/5LB 2 CS 60.00 120.00","INVOICE TOTAL $125.00"].join("\n"),details={vendorId,date:"2026-03-04",number:"55012",totalCents:12500};
+ await make("scan-details");await mutateLocalInvoice(admin,{action:"draft",documentId:"scan-details",expectedRevision:0,pages:[{page:1,text}]});
+ const doc=await prisma.invoiceDocument.findUniqueOrThrow({where:{id:"scan-details"}});
+ assert.deepEqual({vendorId:doc.scanVendorId,date:doc.scanDate?.toISOString().slice(0,10),number:doc.scanNumber,totalCents:doc.scanTotalCents},details);
+ assert.deepEqual([doc.vendorId,doc.invoiceNumber,doc.invoiceDate,doc.invoiceTotalCents],[null,null,null,null],"nothing is confirmed by reading");
+ assert.deepEqual((await loadLocalInvoice(doc.id)).details,details);
+ await make("scan-older",{ocrRevision:1,ocrDraft:parseInvoiceText([{page:1,text}])});
+ assert.deepEqual((await loadLocalInvoice("scan-older")).details,details);
+ await make("scan-unread");assert.equal((await loadLocalInvoice("scan-unread")).details,null);
+});

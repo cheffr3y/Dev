@@ -34,8 +34,9 @@ const line = (documentId: string, itemId: string, patch = {}) => ({ id: randomUU
 
 test("discard clears working copies and recognition, releases the same upload, and fences stale clients", async () => {
   const doc = await document();
-  await mutateLocalInvoice(admin, { action: "draft", documentId: doc.id, expectedRevision: 0, pages: [{ page: 1, text: "123 GARLIC 1 LB 6.00 6.00" }] });
+  await mutateLocalInvoice(admin, { action: "draft", documentId: doc.id, expectedRevision: 0, pages: [{ page: 1, text: "INVOICE NO 55012\nINVOICE DATE 03/04/2026\n123 GARLIC 1 LB 6.00 6.00\nINVOICE TOTAL 6.00" }] });
   const saved = await prisma.invoiceDocument.findUniqueOrThrow({ where: { id: doc.id } });
+  assert.deepEqual([saved.scanNumber, saved.scanDate?.toISOString().slice(0, 10), saved.scanTotalCents], ["55012", "2026-03-04", 600]);
   const key = (saved.ocrDraft as { lines: { key: string }[] }).lines[0].key;
   const remove = { action: "remove", documentId: doc.id, key, operationId: randomUUID() };
   await mutateLocalInvoice(admin, remove);
@@ -47,6 +48,7 @@ test("discard clears working copies and recognition, releases the same upload, a
   assert.deepEqual(await discardInvoice(prisma, admin, request), { ok: true });
   const discarded = await prisma.invoiceDocument.findUniqueOrThrow({ where: { id: doc.id } });
   assert.equal(discarded.reviewState, "DISCARDED"); assert.equal(discarded.ocrDraft, null);
+  assert.deepEqual([discarded.scanVendorId, discarded.scanNumber, discarded.scanDate, discarded.scanTotalCents], [null, null, null, null], "guesses go with the scan");
   assert.equal(await prisma.invoiceReviewDraft.count({ where: { documentId: doc.id } }), 0);
   assert.equal(await prisma.invoiceOcrDecision.count({ where: { documentId: doc.id } }), 0);
   assert.equal(await prisma.invoiceDocument.findUnique({ where: { fileHash: doc.fileHash } }), null);

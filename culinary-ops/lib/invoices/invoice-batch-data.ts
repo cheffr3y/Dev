@@ -5,7 +5,7 @@ import { saveInvoicePurchase } from "./invoice-purchases-data";
 import { saveOperatingRecord } from "../accounting/operating-calendar-data";
 import { localInvoiceDraftSchema } from "./invoice-parser";
 import { refreshInvoiceReview } from "./inbox-data";
-import { recordInvoiceVendor } from "./invoice-vendor";
+import { recordInvoiceDetails } from "./confirmed-details";
 
 export async function saveInvoiceBatch(db: PrismaClient, userId: string, input: unknown) {
   const batch = invoiceBatchSchema.parse(input);
@@ -37,16 +37,16 @@ export async function saveInvoiceBatch(db: PrismaClient, userId: string, input: 
       if (!result.ok) throw new Error(`${line.description}: ${result.error}`);
       revisions[line.id] = result.revision;
     }
+    await recordInvoiceDetails(tx, doc.id, batch, { finishing: batch.commit, resavesSpending: batch.commit });
     const updated = await tx.invoiceDocument.findUniqueOrThrow({where:{id:doc.id},include:{purchaseLines:{where:{voided:false}},ocrDecisions:true}});
     let expenseRevision: number | null = null;
     if (batch.commit) {
       const resolved = new Set([...updated.purchaseLines.flatMap(line=>line.ocrLineKey?[line.ocrLineKey]:[]),...updated.ocrDecisions.map(row=>row.lineKey)]);
       if (source?.lines.some(line=>!resolved.has(line.key))) throw new Error("Review or ignore every remaining OCR row before committing the invoice.");
-      await recordInvoiceVendor(tx, doc.id, batch.vendorId);
       const first = updated.purchaseLines[0];
       if (first) {
       const amount = updated.purchaseLines.filter(line=>line.countsAsFood).reduce((sum,line)=>sum+line.amountCents,0);
-      const result = await saveOperatingRecord(db,userId,{kind:"expense",id:batch.expenseId,revision:batch.expenseRevision,venueId:first.venueId,invoiceDate:first.invoiceDate.toISOString().slice(0,10),amount:(amount/100).toFixed(2),description:doc.invoiceNumber||"Reviewed invoice",invoiceDocumentId:doc.id,invoiceLineRevision:updated.lineRevision,voided:false,reason:"Confirmed invoice grid and food-line total"},tx);
+      const result = await saveOperatingRecord(db,userId,{kind:"expense",id:batch.expenseId,revision:batch.expenseRevision,venueId:first.venueId,invoiceDate:first.invoiceDate.toISOString().slice(0,10),amount:(amount/100).toFixed(2),description:updated.invoiceNumber||"Reviewed invoice",invoiceDocumentId:doc.id,invoiceLineRevision:updated.lineRevision,voided:false,reason:"Confirmed invoice grid and food-line total"},tx);
       if (!result.ok) throw new Error(result.error);
       expenseRevision = result.revision;
       }

@@ -1385,6 +1385,14 @@ model InvoiceDocument {
   vendorId      String?
   vendor        Vendor? @relation(fields: [vendorId], references: [id], onDelete: SetNull)
   invoiceNumber String?
+  // Confirmed on approval. The total is the whole invoice, not only its food lines.
+  invoiceDate       DateTime?
+  invoiceTotalCents Int?
+  // Read from the scan: guesses to confirm, never used for accounting. A deleted vendor simply stops matching.
+  scanVendorId   String?
+  scanDate       DateTime?
+  scanNumber     String?
+  scanTotalCents Int?
   notes         String?
   @@index([reviewState, createdAt])
   @@index([vendorId])
