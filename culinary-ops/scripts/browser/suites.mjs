@@ -16,6 +16,7 @@ export const suites = {
   "custom-menu-dishes": "prep_workflow_test",
   "command-search": "prep_workflow_test",
   "page-frame": "prep_workflow_test",
+  shell: "prep_workflow_test",
   "recipe-import": "prep_workflow_test",
   "recipe-view-edit": "prep_workflow_test",
   "cleanup-bulk": "prep_workflow_test",

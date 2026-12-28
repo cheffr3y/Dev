@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { readInvoiceDate, readInvoiceDetails } from "./invoice-details";
 import { parseInvoiceText } from "./invoice-parser";
 
-const vendors = [{ id: "harbor", name: "Harbor Fish" }, { id: "market", name: "Harbor Fish Market, Inc." }, { id: "green", name: "Green & Gold Produce Co." }, { id: "oak", name: "Oak" }, { id: "route", name: "Route66 Meats" }];
+const vendors = [{ id: "harbor", name: "Harbor Fish" }, { id: "market", name: "Harbor Fish Market, Inc." }, { id: "green", name: "Test Greens Produce Co." }, { id: "oak", name: "Oak" }, { id: "route", name: "Route66 Meats" }];
 const read = (text: string) => readInvoiceDetails(parseInvoiceText([{ page: 1, text }]), vendors);
 
 test("a clear invoice gives all four details", () => {
-  assert.deepEqual(read(["GREEN AND GOLD PRODUCE COMPANY", "INVOICE No. AB-55012", "INV DATE 11/02/2026", "NET DUE DATE 11/16/2026", "QTY ITEM DESCRIPTION PRICE EXTENDED",
+  assert.deepEqual(read(["TEST GREENS PRODUCE COMPANY", "INVOICE No. AB-55012", "INV DATE 11/02/2026", "NET DUE DATE 11/16/2026", "QTY ITEM DESCRIPTION PRICE EXTENDED",
     "2 CS 77412 PEELED GARLIC 4/5LB 60.00 120.00", "SUB TOTAL 120.00", "FUEL SURCHARGE 5.00", "INVOICE TOTAL $1,125.00 USD"].join("\n")),
   { vendorId: "green", date: "2026-11-02", number: "AB-55012", totalCents: 112500 });
   assert.deepEqual(read("2 CS 77412 PEELED GARLIC 60.00 120.00"), { vendorId: null, date: null, number: null, totalCents: null });
@@ -37,8 +37,8 @@ test("the total is the amount to pay, not a subtotal, tax, page or case total", 
 
 test("a vendor is matched by its whole name, from the top of the page before the rest", () => {
   assert.equal(read("HARBOR FISH MARKET\nINVOICE 55012").vendorId, "market", "the longer name wins");
-  assert.equal(read("HARBOR FISH\nREMIT TO GREEN & GOLD PRODUCE").vendorId, null, "two vendors are no answer");
-  assert.equal(read("HARBOR FISH\nQTY ITEM DESCRIPTION PRICE\n1 CS 100234 GREEN & GOLD PRODUCE BOX 10.00 10.00").vendorId, "harbor");
+  assert.equal(read("HARBOR FISH\nREMIT TO TEST GREENS PRODUCE").vendorId, null, "two vendors are no answer");
+  assert.equal(read("HARBOR FISH\nQTY ITEM DESCRIPTION PRICE\n1 CS 100234 TEST GREENS PRODUCE BOX 10.00 10.00").vendorId, "harbor");
   assert.equal(read("ACME\nQTY ITEM DESCRIPTION PRICE\n1 CS 100234 HARBOR FISH CAKES 10.00 10.00").vendorId, null, "a brand on a product row is not the vendor");
   assert.equal(read("ACME\nQTY ITEM DESCRIPTION PRICE\n1 CS 100234 LEMONS 10.00 10.00\nSUB TOTAL 10.00\nREMIT TO: HARBOR FISH").vendorId, "harbor");
   assert.equal(read("ROUTE66 MEATS\nINVOICE 55012\nFUEL SURCHARGE 7.00").vendorId, "route", "a heading with digits is not a product row");

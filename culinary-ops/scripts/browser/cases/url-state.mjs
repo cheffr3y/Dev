@@ -20,12 +20,12 @@ try {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL(`${base}/`);
   await page.waitForLoadState("networkidle");
-  const nav = page.locator("aside").getByRole("navigation", { name: "Main navigation" });
+  const nav = page.locator("header").getByRole("navigation", { name: "Main navigation" });
   assert.equal(await nav.getByRole("link", { name: "Inventory", exact: true }).count(), 0);
   assert.equal(await nav.getByRole("link", { name: "Order Guides", exact: true }).count(), 0);
-  // Short sidebar by job: Ordering opens its first page; its pages show as tabs.
+  // One top bar by section: Ordering opens its first page; its pages show as tabs. Admin is in the account menu.
   assert.deepEqual(await nav.getByRole("link").evaluateAll(links => links.map(link => link.textContent.replace(/\d+$/, "").trim())),
-    ["Today", "Kitchen", "Recipes & Menus", "Events", "Ordering", "Admin"]);
+    ["Today", "Events", "Recipes", "Kitchen", "Ordering"]);
   // A count beside Ordering is a description; the link's name stays the word you see.
   await nav.getByRole("link", { name: "Ordering", exact: true }).click();
   await page.waitForURL(`${base}/invoices`);
@@ -36,7 +36,7 @@ try {
   assert.deepEqual((await tabs.getByRole("link").allTextContents()).map(text => text.replace(/\d+\+?$/, "")), ["Invoices", "Ingredients", "Cleanup", "Vendors", "Monthly Tracker"]);
   assert.equal((await tabs.locator('[aria-current="page"]').textContent()).replace(/\d+\+?$/, ""), "Invoices");
   await page.screenshot({ path: `${output}/desktop-invoices.png`, caret: "initial" });
-  // Hovering a job shows its pages; a page can be opened straight from there.
+  // Hovering another section shows its pages; a page can be opened straight from there.
   await nav.getByRole("link", { name: "Events", exact: true }).hover();
   const flyout = nav.getByRole("group", { name: "Events pages", exact: true });
   await flyout.waitFor();
@@ -45,7 +45,7 @@ try {
   await flyout.getByRole("link", { name: "Banquets", exact: true }).click();
   await page.waitForURL(`${base}/banquets`);
   await flyout.waitFor({ state: "detached" });
-  // Keyboard: focusing a job opens it, Tab moves into it, Escape closes it.
+  // Keyboard: focusing a section opens it, Tab moves into it, Escape closes it.
   await page.mouse.move(900, 600);
   await nav.getByRole("link", { name: "Kitchen", exact: true }).focus();
   const kitchen = nav.getByRole("group", { name: "Kitchen pages", exact: true });
@@ -55,14 +55,13 @@ try {
   await page.keyboard.press("Escape");
   await kitchen.waitFor({ state: "detached" });
   assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Kitchen");
-  // Escape must keep the menu closed, not reopen it when focus returns to the job link.
+  // Escape must keep the menu closed, not reopen it when focus returns to the section link.
   await page.waitForTimeout(500);
   assert.equal(await kitchen.count(), 0);
-  await page.goto(`${base}/invoices`);
-  await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
-  assert.equal(await nav.getByRole("link", { name: "Recipes & Menus", exact: true }).getAttribute("title"), "Recipes & Menus");
-  await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
+  // The section you are in shows its pages as tabs, so it opens no second menu over them.
+  await nav.getByRole("link", { name: "Events", exact: true }).hover();
+  await page.waitForTimeout(300);
+  assert.equal(await nav.getByRole("group").count(), 0);
   await page.goto(`${base}/recipes?q=Clipboard&sort=name&keep=1`);
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => { window.urlStateMarker = "same-document"; });
@@ -166,7 +165,7 @@ try {
   await page.waitForURL(url => url.searchParams.get("q") === "nonexistent");
   await page.waitForFunction(() => document.querySelector('input[name="q"]')?.value === "nonexistent");
   assert.equal(await page.getByLabel("Search invoices", { exact: true }).inputValue(), "nonexistent");
-  await page.getByRole("button", { name: "Search or run an action…", exact: true }).click();
+  await page.getByRole("button", { name: "Search or jump to", exact: true }).click();
   await page.getByRole("combobox", { name: "Search actions, recipes & ingredients", exact: true }).fill("Clipboard Nested Dish");
   await page.getByRole("option").filter({ hasText: "Clipboard Nested Dish" }).click();
   await page.waitForURL(url => url.pathname === "/recipes" && url.searchParams.get("inspect") === "recipe:clipboard-dish");
@@ -179,10 +178,10 @@ try {
   await drawer.waitFor();
   assert.equal((await drawer.locator('[aria-current="page"]').textContent()).replace(/\d+$/, ""), "Ordering");
   await page.screenshot({ path: `${output}/mobile-navigation.png`, animations: "disabled", caret: "initial" });
-  await drawer.getByRole("link", { name: "Recipes & Menus", exact: true }).click();
+  await drawer.getByRole("link", { name: "Recipes", exact: true }).click();
   await page.waitForURL(`${base}/recipes`);
   await drawer.waitFor({ state: "hidden" });
-  await page.getByRole("navigation", { name: "Recipes & Menus pages", exact: true }).getByRole("link", { name: "Home Meal Replacement", exact: true }).click();
+  await page.getByRole("navigation", { name: "Recipes pages", exact: true }).getByRole("link", { name: "Home Meal Replacement", exact: true }).click();
   await page.waitForURL(`${base}/to-go`);
   await page.getByRole("heading", { name: "HMR Rollouts", exact: true }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -210,7 +209,7 @@ try {
     await rolePage.waitForURL(`${base}/${role === "manager" ? "invoices" : ""}`);
     await roleContext.close();
   }
-  console.log("URL filters, inspector history, invoice legacy redirects/filter history, desktop/collapsed/mobile navigation, HMR naming, and role restrictions passed.");
+  console.log("URL filters, inspector history, invoice legacy redirects/filter history, desktop/mobile navigation, HMR naming, and role restrictions passed.");
 } finally {
   await browser.close();
   try {

@@ -3,19 +3,16 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
-import { Sidebar } from "./Sidebar";
-import type { NavCounts } from "@/lib/navigation/nav";
+import { SectionLink } from "./TopNav";
+import { activePage, navFor, urgentCount, type NavCounts } from "@/lib/navigation/nav";
 import { Brand } from "./Brand";
 import { cn } from "./ui";
 
 const noopSubscribe = () => () => {};
 
-// Mobile nav: a hamburger that slides the charcoal sidebar in from the left.
-// The desktop sidebar stays hidden on small screens, so this is the only way
-// to reach the nav there. The drawer stays mounted so it can animate both
-// open and close; `inert` keeps it out of the tab order while hidden. It is
-// portaled to <body> because the header's backdrop-blur makes the header the
-// containing block for fixed descendants, which would clip the overlay.
+// Below 1024px: a button that slides the sections in from the left, since the top bar has no room
+// for them there. The drawer stays mounted so it can animate both open and close; `inert` keeps it
+// out of the tab order while hidden. It is portaled to <body> so no ancestor can clip the overlay.
 export function MobileNav({ role, counts = {} }: { role: string; counts?: NavCounts }) {
   const [open, setOpen] = useState(false);
   const mounted = useSyncExternalStore(
@@ -24,6 +21,7 @@ export function MobileNav({ role, counts = {} }: { role: string; counts?: NavCou
     () => false,
   );
   const pathname = usePathname();
+  const groups = navFor(role), current = activePage(groups, pathname)?.group.key;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -38,7 +36,7 @@ export function MobileNav({ role, counts = {} }: { role: string; counts?: NavCou
   // While open: lock body scroll, close on Escape, keep Tab inside the panel.
   useEffect(() => {
     if (!open) return;
-    const desktop = window.matchMedia("(min-width: 768px)");
+    const desktop = window.matchMedia("(min-width: 1024px)");
     const closeOnDesktop = () => {
       if (desktop.matches) setOpen(false);
     };
@@ -86,7 +84,7 @@ export function MobileNav({ role, counts = {} }: { role: string; counts?: NavCou
         aria-label="Open navigation"
         aria-expanded={open}
         aria-controls="mobile-navigation"
-        className="-ml-1 inline-flex h-11 w-11 items-center justify-center rounded-md text-zinc-600 hover:bg-stone hover:text-ink md:hidden"
+        className="-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white hover:bg-brand-soft lg:hidden"
       >
         <svg
           viewBox="0 0 24 24"
@@ -103,7 +101,7 @@ export function MobileNav({ role, counts = {} }: { role: string; counts?: NavCou
         createPortal(
           <div
             className={cn(
-              "fixed inset-0 z-50 transition-[visibility] duration-200 motion-reduce:transition-none md:hidden",
+              "fixed inset-0 z-50 transition-[visibility] duration-200 motion-reduce:transition-none lg:hidden",
               open ? "visible" : "invisible delay-200 motion-reduce:delay-0",
             )}
             aria-hidden={!open}
@@ -115,7 +113,7 @@ export function MobileNav({ role, counts = {} }: { role: string; counts?: NavCou
               onClick={() => setOpen(false)}
               tabIndex={-1}
               className={cn(
-                "absolute inset-0 bg-charcoal/40 backdrop-blur-sm transition-opacity duration-200 motion-reduce:transition-none",
+                "absolute inset-0 bg-ink/50 transition-opacity duration-200 motion-reduce:transition-none",
                 open ? "opacity-100" : "opacity-0",
               )}
             />
@@ -127,18 +125,18 @@ export function MobileNav({ role, counts = {} }: { role: string; counts?: NavCou
               aria-label="Navigation"
               tabIndex={-1}
               className={cn(
-                "ops-theme relative flex h-full w-72 max-w-[85vw] flex-col bg-charcoal shadow-2xl outline-none transition-transform duration-200 ease-out motion-reduce:transition-none",
+                "ops-theme on-brand relative flex h-full w-72 max-w-[85vw] flex-col bg-brand outline-none transition-transform duration-200 ease-out motion-reduce:transition-none",
                 "pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))] pr-3",
                 open ? "translate-x-0" : "-translate-x-full",
               )}
             >
-              <div className="mb-6 flex items-center justify-between border-b border-white/10 px-2 pb-5">
+              <div className="mb-6 flex items-center justify-between border-b border-brand-soft px-2 pb-4">
                 <Brand />
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Close navigation"
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-md text-white/50 hover:bg-white/10 hover:text-white"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-white hover:bg-brand-soft"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -152,7 +150,14 @@ export function MobileNav({ role, counts = {} }: { role: string; counts?: NavCou
                 </button>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                <Sidebar role={role} counts={counts} onNavigate={() => setOpen(false)} />
+                <nav aria-label="Main navigation">
+                  <ul className="space-y-1">
+                    {groups.map((group) => <li key={group.key} className={cn(group.account && "mt-3 border-t border-brand-soft pt-3")}>
+                      <SectionLink group={group} active={group.key === current} count={urgentCount(group, counts)} onClick={() => setOpen(false)}
+                        className={cn("flex min-h-11 items-center gap-2 rounded-lg px-3 text-[15px]", group.key === current ? "bg-surface font-semibold text-brand" : "text-on-brand hover:bg-brand-soft hover:text-white")} />
+                    </li>)}
+                  </ul>
+                </nav>
               </div>
             </div>
           </div>,

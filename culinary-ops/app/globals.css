@@ -4,6 +4,7 @@
 @layer framework, theme, tokens, base, utilities, components, print;
 @import "tailwindcss" layer(framework);
 @import "./styles/tokens.css";
+@import "./styles/paper.css";
 @import "./styles/base.css";
 @import "./styles/utilities.css";
 @import "./styles/components.css";

@@ -78,10 +78,10 @@ test("ScheduleColgroup: seven equal day columns between cook and hours", () => {
 test("DayEventsContent: renders one event's details in a standardized order", () => {
   const html = renderToStaticMarkup(
     <DayEventsContent
-      events={[{ eventName: "Celebration of life", people: 50, time: "1–3pm", location: "Annex", body: "Apps only" }]}
+      events={[{ eventName: "Test garden party", people: 50, time: "1–3pm", location: "Annex", body: "Apps only" }]}
     />,
   );
-  const values = ["Celebration of life", "50 people", "1–3pm", "Annex", "Apps only"];
+  const values = ["Test garden party", "50 people", "1–3pm", "Annex", "Apps only"];
   for (const value of values) assert.match(html, new RegExp(value));
   for (let i = 1; i < values.length; i += 1) {
     assert.ok(html.indexOf(values[i - 1]) < html.indexOf(values[i]));
@@ -92,15 +92,15 @@ test("DayEventsContent: renders several events in order, empty ones dropped", ()
   const html = renderToStaticMarkup(
     <DayEventsContent
       events={[
-        { eventName: "Night Market", people: null, time: "5–9pm", location: "Off site", body: null },
+        { eventName: "Test Street Fair", people: null, time: "5–9pm", location: "Off site", body: null },
         { eventName: null, people: null, time: null, location: null, body: null }, // empty → skipped
-        { eventName: "Blood Cancer Pickup", people: 400, time: "12–4pm", location: null, body: "Apps only" },
+        { eventName: "Test Charity Pickup", people: 300, time: "12–4pm", location: null, body: "Apps only" },
       ]}
     />,
   );
-  assert.match(html, /Night Market/);
-  assert.match(html, /Blood Cancer Pickup/);
-  assert.ok(html.indexOf("Night Market") < html.indexOf("Blood Cancer Pickup"));
+  assert.match(html, /Test Street Fair/);
+  assert.match(html, /Test Charity Pickup/);
+  assert.ok(html.indexOf("Test Street Fair") < html.indexOf("Test Charity Pickup"));
 });
 
 test("DayEventsContent: a day with no events remains blank", () => {

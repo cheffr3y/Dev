@@ -160,7 +160,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
     <div className="lg:grid lg:grid-cols-[1fr_17rem] lg:gap-6">
       <div className="min-w-0 space-y-6">
         {/* Sticky save bar */}
-        <div className="no-print sticky top-0 z-20 -mx-1 flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-porcelain/95 px-1 py-2 backdrop-blur">
+        <div className="no-print sticky top-[var(--top-bar)] z-20 -mx-1 flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-porcelain/95 px-1 py-2 backdrop-blur">
           <SaveStatus state={state} message={message} onRetry={state === "error" ? save : undefined} />
           <div className="flex flex-wrap items-center gap-2">
             {eventLink}
@@ -488,7 +488,7 @@ export function ProposalEditor({ id, initialRevision, initialHeader, initialPlan
 
       {/* Side rail: the headline numbers and what's still missing */}
       <aside className="no-print mt-6 lg:mt-0" aria-label="Proposal numbers">
-        <div className="space-y-4 lg:sticky lg:top-4">
+        <div className="space-y-4 lg:sticky lg:top-20">
           <Card className="p-3 text-sm">
             <p className="text-xs font-semibold uppercase tracking-[0.02em] text-zinc-600">Headline</p>
             <dl className="mt-2 space-y-1.5">

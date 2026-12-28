@@ -149,17 +149,17 @@ export function CommandSearch({ role }: { role: "ADMIN" | "MANAGER" | "STAFF" })
   };
 
   return <>
-    <button ref={triggerRef} type="button" onClick={openPalette} aria-label="Search or run an action…" aria-keyshortcuts="Meta+K Control+K" aria-haspopup="dialog" aria-expanded={open}
-      className="flex items-center gap-2 rounded-md border border-hairline bg-canvas px-3 py-1.5 text-sm text-zinc-500 transition-colors hover:border-zinc-300 hover:text-ink">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-4 w-4" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" strokeLinecap="round" /></svg>
-      <span className="hidden sm:inline">Search or run an action…</span>
+    <button ref={triggerRef} type="button" onClick={openPalette} aria-label="Search or jump to" aria-keyshortcuts="Meta+K Control+K" aria-haspopup="dialog" aria-expanded={open}
+      className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-3 rounded-lg border border-transparent bg-brand-soft px-3 text-sm text-on-brand transition-colors hover:border-data-light hover:text-white sm:justify-between xl:min-w-[13.75rem] xl:px-3.5">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-5 w-5 sm:hidden" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" strokeLinecap="round" /></svg>
+      <span className="hidden sm:inline"><span className="xl:hidden">Search</span><span className="hidden xl:inline">Search or jump to</span></span>
       {/* Drawn with CSS so the button's text and its accessible name stay the same. */}
-      <kbd aria-hidden="true" className="ml-2 hidden rounded border border-hairline px-1.5 py-0.5 text-xs sm:inline-block before:content-['⌘K']" />
+      <kbd aria-hidden="true" className="hidden font-sans sm:inline-block before:content-['⌘K']" />
     </button>
-    {/* Portaled to the body: the header's backdrop blur would otherwise trap `fixed` inside the header. */}
-    {!open ? null : createPortal(<div className="ops-theme no-print fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[10vh] backdrop-blur-sm" onMouseDown={closePalette}>
+    {/* Portaled to the body so it covers the sticky top bar too. */}
+    {!open ? null : createPortal(<div className="ops-theme no-print fixed inset-0 z-50 flex items-start justify-center bg-ink/50 px-4 pt-[10vh]" onMouseDown={closePalette}>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Action center" aria-busy={busy}
-        className="relative w-full max-w-2xl overflow-hidden rounded-lg border border-hairline bg-canvas shadow-2xl"
+        className="relative w-full max-w-2xl overflow-hidden rounded-xl border border-line-strong bg-surface"
         onMouseDown={event => event.stopPropagation()}
         onKeyDown={event => {
           if (event.key !== "Tab") return;
@@ -180,11 +180,11 @@ export function CommandSearch({ role }: { role: "ADMIN" | "MANAGER" | "STAFF" })
           {groups.map(group => {
             const offset = flat.findIndex(result => result === group.results[0]);
             return group.results.length > 0 && <div key={group.name} role="group" aria-label={group.name}>
-              <p className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">{group.name}</p>
+              <p className="px-4 py-2 text-xs text-muted">{group.name}</p>
               {group.results.map((result, index) => <button key={`${result.kind}-${result.id}`} id={`command-${result.kind}-${result.id}`} type="button" role="option" aria-selected={offset + index === selected} disabled={busy}
                 onFocus={() => setActive(offset + index)} onClick={() => { void go(result); }}
-                className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left disabled:opacity-50 ${offset + index === selected ? "bg-stone" : "hover:bg-stone"}`}>
-                <span className="flex min-w-0 items-center gap-3"><span aria-hidden="true" className="text-xs text-zinc-500">{result.kind === "action" ? "↗" : result.kind === "page" ? "→" : result.kind === "recipe" ? "R" : "I"}</span><span className="text-sm font-medium text-ink">{result.name}</span></span>
+                className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left disabled:opacity-50 ${offset + index === selected ? "bg-selected" : "hover:bg-selected"}`}>
+                <span className="flex min-w-0 items-center gap-3"><span className="text-sm font-medium text-ink">{result.name}</span></span>
                 <span className="shrink-0 text-xs text-zinc-500">{result.meta}</span>
               </button>)}
             </div>;

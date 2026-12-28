@@ -4,6 +4,8 @@
 
 Source: Jeff's improvement brief from a live inspection of the app (December 27, 2026). Every item in the brief is here under its original number. File references were checked against commit `8b206cf`. Batches 1 and 2 are merged. Batch 3 is in progress, one item at a time.
 
+Finished items below describe the app as it was then. Where they mention the sidebar, read the top bar and section tabs.
+
 How to read each item:
 - **Cause** was confirmed by reading the code, unless marked *likely* or *seen live only*.
 - **Corrected** means the code contradicts the brief. Follow this file, not the brief.
@@ -15,7 +17,7 @@ How to read each item:
 
 1. Paths are relative to `culinary-ops/`. Read `AGENTS.md` first: this Next.js version has breaking changes, and its docs are in `node_modules/next/dist/docs/`.
 2. **Desktop only.** Don't spend time on phone layout, but don't break it: browser suites cover some phone views.
-3. **Keep the brand:** plum sidebar `#4B1F3B`, linen canvas `#F6EFE6`, warm white cards `#FFFCF8`, serif page titles, plain kitchen language.
+3. **Follow the new look on screen (approved December 28, 2026).** It replaces the plum sidebar, linen canvas and serif titles. One aubergine top bar, section tabs under it, white pages, Geist everywhere, Fraunces only in the wordmark, no all-caps labels, plain kitchen language. Colors and sizes are named once in `app/styles/tokens.css`; use the names, not hex. Red means over target or wrong, amber means incomplete; always say it in words too. **Printed packets keep the old paper look** (`app/styles/paper.css`): when you change a shared component, keep its print output the same with `print:` classes. See `docs/stylesheet-architecture.md`.
 4. **Merging to `main` deploys to production.** Work on a branch, one pull request per batch. Never push to `main` or merge without Jeff's OK.
 5. **This repository is public.** Keep sales figures, client or event names, invoice numbers and live record IDs out of code, tests, commits and pull requests. Use made-up fixtures.
 6. **Don't change live data from code** without Jeff approving the exact list. Migrations must be additive; `npm start` runs `prisma migrate deploy`.

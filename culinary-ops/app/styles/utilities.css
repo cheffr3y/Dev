@@ -1,9 +1,15 @@
 @layer utilities {
   .tabular-nums {
     font-variant-numeric: tabular-nums;
-    font-family: var(--font-mono, var(--font-monospace)), monospace;
+    font-family: var(--font-mono), monospace;
   }
   .font-display {
     font-feature-settings: "liga" 1, "dlig" 1;
+    /* On screen a heading is Geist, so its weight and spacing do the work the serif used to do. */
+    @variant workspace {
+      font-weight: 600;
+      font-style: normal;
+      letter-spacing: -0.02em;
+    }
   }
 }

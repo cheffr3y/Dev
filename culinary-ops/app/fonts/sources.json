@@ -69,5 +69,21 @@
         "bytes": 10120
       }
     ]
+  },
+  {
+    "family": "geist",
+    "css": "https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap",
+    "license": "https://raw.githubusercontent.com/vercel/geist-font/main/OFL.txt",
+    "assets": [
+      {
+        "file": "geist-normal-100-900-latin.woff2",
+        "style": "normal",
+        "weight": "100 900",
+        "axes": "wght",
+        "source": "https://registry.npmjs.org/@fontsource-variable/geist/-/geist-6.0.1.tgz (files/geist-latin-wght-normal.woff2)",
+        "sha256": "3e202996e48d06daec2a1e70414902897107df770d6330c4c599190fa3fa9831",
+        "bytes": 29836
+      }
+    ]
   }
 ]

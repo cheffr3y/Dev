@@ -82,7 +82,7 @@ try {
 
   // Roadmap 5.3: one page header: context line, one primary action, the rest under "More".
   await page.goto(`${base}/events/${event.id}`);
-  assert.match(await page.getByLabel("Context", { exact: true }).innerText(), new RegExp(`${venue.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} · .*2027 · Planned`));
+  assert.match(await page.getByLabel("Context", { exact: true }).innerText(), new RegExp(`${venue.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[^]*2027[^]*Planned`));
   await page.getByRole("link", { name: "Open custom menu →", exact: true }).waitFor();
   await page.getByLabel("More actions", { exact: true }).click();
   assert.match(await page.getByRole("link", { name: "Print packet", exact: true }).first().getAttribute("href"), /\/custom-menus\/.+\/packet$/);

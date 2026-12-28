@@ -8,7 +8,7 @@ test("supplier tables keep description, pack and price continuations in one prod
   const draft=parseInvoiceText([{page:1,text:[
     "INVOICE No. 12345", "INV DATE 11/02/2026", "FOX TOWN STATION AND EVENTS",
     "ORDERED SHIPPED ITEM#", "QTY UOM QTY UOM CUSTOMER ITEM# DESCRIPTION INFO PRICE UOM EXTENDED",
-    "2 PC 1 PC SPN100 SPC NUTMEG GROUND", "1/16 OZ PC Plt#: 7 13.84 PC 13.84",
+    "2 PC 1 PC SPN100 SPC NUTMEG GROUND", "1/16 OZ PC Plt#: 7 14.20 PC 14.20",
     "1PC 1PC TAH100 TAHINI", "12/1 LB BC Plt#: 7 100.72 CS 8.39",
     "2CS 2CS SUG100 SUGAR DARK BROWN", "24/1 LB BOX BC Plt#: 7 59.73 CS 119.46",
     "WE ARE QUOTING YOU A CASH DISCOUNTED PRICE", "TOTALS: CASES 4.000 PIECES 2.000 WEIGHT 50.00",
@@ -18,7 +18,7 @@ test("supplier tables keep description, pack and price continuations in one prod
   const [nutmeg,tahini,sugar]=draft.lines;
   assert.equal(nutmeg.rawCode,"SPN100");assert.equal(nutmeg.rawDescription,"SPC NUTMEG GROUND");
   assert.equal(nutmeg.quantity,1,"Shipped quantity, not ordered quantity, is billed");
-  assert.equal(nutmeg.extendedPrice,13.84);assert.equal(nutmeg.packQty,16);assert.equal(nutmeg.packUnit,"oz");
+  assert.equal(nutmeg.extendedPrice,14.20);assert.equal(nutmeg.packQty,16);assert.equal(nutmeg.packUnit,"oz");
   assert.match(nutmeg.rawText,/\n1\/16 OZ/);
   assert.equal(tahini.packQty,1,"A broken-case piece contains the inner pack, not the full case");
   assert.equal(tahini.packUnit,"lb");assert.equal(tahini.extendedPrice,8.39);
@@ -47,12 +47,12 @@ test("pack defaults prefer explicit billed contents, then supplier memory, then 
 
 test("OCR words from separate columns are rebuilt into physical product rows",()=>{
   const word=(text:string,x:number,y:number)=>({text,bbox:{x0:x,y0:y,x1:x+30,y1:y+12}});
-  const blocks=[{paragraphs:[{lines:[{words:[word("13.84",300,30),word("13.84",400,30)]}]}]},
+  const blocks=[{paragraphs:[{lines:[{words:[word("14.20",300,30),word("14.20",400,30)]}]}]},
     {paragraphs:[{lines:[{words:[word("1PC",10,10),word("1PC",60,10),word("SPN101",120,10),word("NUTMEG",200,10)]},{words:[word("1/16",200,30),word("OZ",250,30)]}]}]}];
   const text=textFromPositionedWords(blocks,"");
-  assert.equal(text,"1PC 1PC SPN101 NUTMEG\n1/16 OZ 13.84 13.84");
+  assert.equal(text,"1PC 1PC SPN101 NUTMEG\n1/16 OZ 14.20 14.20");
   const row=parseInvoiceText([{page:1,text:`ORDERED SHIPPED\n${text}`}]).lines[0];
-  assert.equal(row.rawCode,"SPN101");assert.equal(row.extendedPrice,13.84);assert.equal(row.packQty,16);
+  assert.equal(row.rawCode,"SPN101");assert.equal(row.extendedPrice,14.20);assert.equal(row.packQty,16);
 });
 
 test("noisy shipped units remain product boundaries and quoted case/weight prices normalize to billed packs",()=>{

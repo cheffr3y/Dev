@@ -79,7 +79,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
   const unused = items.filter((item) => usage(item) === 0);
   const integrity = items.filter((item) => isIngredientInUse(item._count)).map((item) => ({ item, issues: ingredientIntegrity(item) }))
     .filter(({ issues }) => issues.missingCost || issues.missingUnit || issues.missingVendor);
-  // Matches the sidebar badge (lib/cleanup/cleanup-badge.ts).
+  // Matches the Cleanup tab badge (lib/cleanup/cleanup-badge.ts).
   const reviewIds = new Set(review.map(({ item }) => item.id));
   const badge = items.filter((item) => item._count.recipeItems > 0 && (reviewIds.has(item.id) || priceFreshness(item.priceUpdatedAt, item.unitCost, now).unpriced)).length;
 
@@ -100,7 +100,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
       Moved {query.moved} ingredient{query.moved === "1" ? "" : "s"} from “{query.from}” to “{query.to}”.
     </p>}
 
-    <nav aria-label="Cleanup sections" className="sticky top-14 z-20 -mx-4 overflow-x-auto border-b border-hairline bg-cream/95 px-4 backdrop-blur md:-mx-6 md:px-6 no-print">
+    <nav aria-label="Cleanup sections" className="no-print sticky top-[var(--top-bar)] z-20 -mx-4 overflow-x-auto border-b border-line bg-surface px-4 md:-mx-7 md:px-7">
       <ul className="flex gap-1 py-2">
         {sections.map((section) => <li key={section.id}>
           <a href={`#${section.id}`} className="flex items-center gap-2 whitespace-nowrap rounded-full border border-hairline bg-canvas px-3 py-1.5 text-sm hover:border-ink">

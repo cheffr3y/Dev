@@ -2,8 +2,7 @@ import { cn } from "./ui";
 
 /*
  * angryshallot identity. The shallot mark is line art drawn in currentColor so
- * it inherits text color on aubergine chrome, porcelain pages, and paper.
- * The wordmark ends in a paprika period, as on the identity board.
+ * it inherits text color on the top bar, white pages, and paper.
  */
 export function ShallotMark({ className, strokeWidth = 2.6 }: { className?: string; strokeWidth?: number }) {
   return (
@@ -30,26 +29,22 @@ export function ShallotMark({ className, strokeWidth = 2.6 }: { className?: stri
   );
 }
 
+/** The one place Fraunces appears on screen. In print it ends in the paprika period of the paper look. */
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn("font-display font-semibold tracking-[-0.02em]", className)}>
-      angryshallot<span className="text-paprika">.</span>
+    <span className={cn("font-wordmark font-semibold tracking-[-0.01em] print:tracking-[-0.02em]", className)}>
+      angryshallot<span className="brand-period text-paprika">.</span>
     </span>
   );
 }
 
-// Sidebar lockup on aubergine; compact navigation keeps just the mark.
-export function Brand({ compact = false }: { compact?: boolean }) {
+/** Mark and name together, for the top bar and the phone menu. */
+export function Brand({ className }: { className?: string }) {
   return (
-    <div aria-label="angryshallot" className="flex items-center gap-2.5 text-porcelain">
-      <ShallotMark className={compact ? "h-8 w-8" : "h-9 w-9 shrink-0"} />
-      {!compact && (
-        <div className="min-w-0">
-          <Wordmark className="block text-[24px] leading-none" />
-          <p className="mt-1.5 whitespace-nowrap font-display text-[12px] italic text-white/65">Built for the back of house.</p>
-        </div>
-      )}
-    </div>
+    <span className={cn("inline-flex items-center gap-2 text-white", className)}>
+      <ShallotMark className="h-7 w-7 shrink-0" />
+      <Wordmark className="text-xl leading-none" />
+    </span>
   );
 }
 

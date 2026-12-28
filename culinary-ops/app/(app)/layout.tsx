@@ -1,21 +1,17 @@
+import Link from "next/link";
 import { hasRole } from "@/lib/auth/session";
 import { requirePrepUser } from "@/lib/auth/prep-session";
 import { prisma } from "@/lib/db/prisma";
-import { DesktopSidebar } from "@/components/DesktopSidebar";
+import { AccountMenu } from "@/components/AccountMenu";
+import { TopNav } from "@/components/TopNav";
+import { PaperFonts } from "@/components/PaperFonts";
 import { MobileNav } from "@/components/MobileNav";
 import { CommandSearch } from "@/components/CommandSearch";
-import { signOutAction } from "@/lib/auth/auth-actions";
-import { ShallotMark, Wordmark } from "@/components/Brand";
+import { Brand } from "@/components/Brand";
 import { SectionTabs } from "@/components/SectionTabs";
 import { cleanupBadgeWhere } from "@/lib/cleanup/cleanup-badge";
 import { getActiveVenue } from "@/lib/venues/venue";
 import { VenueSwitcher } from "@/components/VenueSwitcher";
-
-const ROLE_LABEL: Record<string, string> = {
-  ADMIN: "Admin",
-  MANAGER: "Manager",
-  STAFF: "Staff",
-};
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePrepUser();
@@ -30,39 +26,26 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const venueOptions = venueScope.venues.map(venue => ({ id: venue.id, name: venue.name, parentName: venue.parent?.name ?? null }));
 
   return (
+    // Printed pages keep their look: bg-cream is white on screen but the old tint on paper, and the
+    // column inside a row is how the pages have always been broken across sheets.
     <div className="ops-theme flex min-h-screen bg-cream text-ink">
-      {/* Sidebar */}
-      <DesktopSidebar role={user.role} counts={counts} />
-
-      {/* Main column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-hairline bg-cream/95 px-4 backdrop-blur md:px-6">
-          <div className="flex items-center gap-2 md:gap-4">
-            <MobileNav role={user.role} counts={counts} />
-            <span className="flex items-center gap-1.5 text-aubergine md:hidden">
-              <ShallotMark className="h-6 w-6" />
-              <Wordmark className="hidden text-lg leading-none min-[420px]:inline" />
-            </span>
-            <CommandSearch role={user.role} />
-          </div>
-          <div className="flex items-center gap-3 md:gap-4">
+        <header className="on-brand no-print sticky top-0 z-40 flex min-h-[var(--top-bar)] shrink-0 items-center gap-3 bg-brand px-4 py-2 text-white md:px-7 lg:gap-4 xl:gap-7">
+          <MobileNav role={user.role} counts={counts} />
+          <Link href="/" aria-label="angryshallot home" className="inline-flex min-h-11 items-center rounded-lg max-[419px]:[&_.font-wordmark]:hidden">
+            <Brand />
+          </Link>
+          <TopNav role={user.role} counts={counts} />
+          <div className="ml-auto flex min-w-0 items-center gap-2 md:gap-3">
             <VenueSwitcher venues={venueOptions} activeId={venueScope.active?.id ?? null} />
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-medium text-ink">{user.name}</p>
-              <p className="text-xs uppercase tracking-[0.16em] text-zinc-500">
-                {ROLE_LABEL[user.role] ?? user.role}
-              </p>
-            </div>
-            <form action={signOutAction}>
-              <button className="rounded-md border border-hairline px-3 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:border-ink hover:text-ink">
-                Sign out
-              </button>
-            </form>
+            <CommandSearch role={user.role} />
+            <AccountMenu name={user.name} role={user.role} />
           </div>
         </header>
-
-        <main className="page-main print-full w-full flex-1 px-4 py-5 md:px-6 md:py-6"><SectionTabs role={user.role} counts={counts} />{children}</main>
+        <SectionTabs role={user.role} counts={counts} />
+        <main className="page-main print-full w-full flex-1 px-4 py-5 md:px-7 md:pb-10 md:pt-8">{children}</main>
       </div>
+      <PaperFonts />
     </div>
   );
 }
