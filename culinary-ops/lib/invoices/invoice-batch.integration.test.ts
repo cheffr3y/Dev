@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "../db/prisma";
 import { parseInvoiceText } from "./invoice-parser";
 import { saveInvoiceBatch } from "./invoice-batch-data";
+import { completeInvoiceReview } from "./complete-review";
 
 const url=new URL(process.env.DATABASE_URL??"postgresql://invalid");
 if(process.env.PREP_DISPOSABLE_DB!=="1"||url.hostname!=="127.0.0.1"||url.pathname!=="/prep_workflow_test")throw new Error("Disposable database required.");
@@ -52,4 +53,33 @@ test("staff and stale invoice revisions cannot approve a batch",async()=>{
   await assert.rejects(saveInvoiceBatch(prisma,staff,batch),/Manager/);
   await assert.rejects(saveInvoiceBatch(prisma,admin,{...batch,expectedLineRevision:1}),/changed/);
   assert.equal(await prisma.invoicePurchaseLine.count({where:{invoiceDocumentId:batch.documentId}}),0);
+});
+
+test("finishing needs a supplier: an all-ignored invoice takes the chosen one, and saved lines supply their own",async()=>{
+  const ignored=await fixture();await prisma.invoiceDocument.update({where:{id:ignored.documentId},data:{vendorId:null}});
+  const batch={...ignored,lines:[],ignoredKeys:[ignored.lines[0].ocrLineKey,...ignored.ignoredKeys]};
+  const get=(id:string)=>prisma.invoiceDocument.findUniqueOrThrow({where:{id}});
+  for(const chosen of [undefined,null,"no-such-vendor"]) await assert.rejects(saveInvoiceBatch(prisma,admin,{...batch,vendorId:chosen}),/Choose the supplier/);
+  assert.equal((await get(batch.documentId)).reviewState,"NEEDS_REVIEW");
+  assert.equal(await prisma.invoiceOcrDecision.count({where:{documentId:batch.documentId}}),0,"a refused finish saves nothing");
+  // Saving without finishing never needed a supplier.
+  await saveInvoiceBatch(prisma,admin,{...batch,commit:false});assert.equal((await get(batch.documentId)).vendorId,null);
+  await saveInvoiceBatch(prisma,admin,{...batch,operationId:randomUUID(),vendorId});
+  const finished=await get(batch.documentId);assert.equal(finished.reviewState,"COMPLETE");assert.equal(finished.vendorId,vendorId);
+
+  const lined=await fixture(),other=(await prisma.vendor.create({data:{name:"Not this supplier"}})).id;
+  await prisma.invoiceDocument.update({where:{id:lined.documentId},data:{vendorId:null}});
+  await saveInvoiceBatch(prisma,admin,{...lined,vendorId:other});
+  assert.equal((await get(lined.documentId)).vendorId,vendorId,"the saved lines' supplier is the invoice's supplier");
+});
+
+test("the separate finish step needs a supplier too, and leaves finished invoices alone",async()=>{
+  const {lines,ignoredKeys,...batch}=await fixture();await prisma.invoiceDocument.update({where:{id:batch.documentId},data:{vendorId:null}});
+  await saveInvoiceBatch(prisma,admin,{...batch,lines:[],ignoredKeys:[lines[0].ocrLineKey,...ignoredKeys],commit:false});
+  const get=()=>prisma.invoiceDocument.findUniqueOrThrow({where:{id:batch.documentId}}),finish=async(chosen?:string)=>{const doc=await get();return completeInvoiceReview(prisma,admin,doc.id,doc.lineRevision,doc.ocrRevision,chosen);};
+  assert.equal((await get()).reviewState,"READY");
+  await assert.rejects(finish(),/Choose the supplier/);assert.equal((await get()).reviewState,"READY");
+  await finish(vendorId);assert.equal((await get()).vendorId,vendorId);assert.equal((await get()).reviewState,"COMPLETE");
+  await prisma.invoiceDocument.update({where:{id:batch.documentId},data:{vendorId:null}});
+  assert.deepEqual(await finish(),{ok:true});assert.equal((await get()).vendorId,null);
 });

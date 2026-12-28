@@ -192,7 +192,7 @@ function InvoicePurchaseGrid({invoice,vendorId,lineRevision,lines,expense,vendor
         expectedMeasurementVersion:measurementVersion(catalog.find(item=>item.id===row.itemId)??{}),eachWeightOz:row.eachWeightOz??null,countsAsFood:!row.ignored,
         voided:!!lines.find(line=>line.id===row.purchaseId)?.voided&&row.ignored,reason:"Reviewed inline invoice grid correction"
       }));
-      const body={documentId:invoice.id,expectedLineRevision:revision,lines:inputs,ignoredKeys,commit:remaining.length===0,expenseId:expense?.id||`invoice:${invoice.id}`,expenseRevision};
+      const body={documentId:invoice.id,vendorId:supplier||null,expectedLineRevision:revision,lines:inputs,ignoredKeys,commit:remaining.length===0,expenseId:expense?.id||`invoice:${invoice.id}`,expenseRevision};
       const hash=JSON.stringify(body),previous=draft.pending.find(entry=>entry.key==="grid-batch");
       const operationId=previous?.hash===hash?previous.operationId:crypto.randomUUID();
       // Keep the full request identity for lost-response retries without exceeding draft limits.

@@ -2,6 +2,12 @@
 
 Invoices have their own navigation entry at `/invoices` for managers and admins. Previous `/vendors/invoices` links forward there with the selected invoice and filters preserved. Vendors remain the supplier directory.
 
+## Invoice inbox
+
+The inbox leads with vendor, invoice date, invoice number, food total and status, with the filename under the vendor. Vendor and date come from the invoice or its saved lines, and the food total from the confirmed food expense or, before that, the saved food lines. It covers food lines only, so it can be less than the printed total. Anything not saved yet shows as a dash or "No vendor yet"; nothing is guessed. Search and the vendor filter also find a vendor that is only on the saved lines. **Newest upload** sorts by when the file was added, not by invoice date.
+
+An invoice needs a supplier before it can be finished, through either **Approve All Matched Lines** or **Finish invoice review**. The server checks both. Saved lines already carry one, so it is copied onto the invoice. An invoice whose lines are all ignored uses the supplier chosen above the lines. Invoices that are already complete are left alone.
+
 ## Focused invoice workspace
 
 Use **Add invoices · PDF or photo**, select the document and any supplier/reference, then choose **Scan & review**. The capture form collapses while an invoice is selected; queued uploads, progress and recovery actions remain visible.
@@ -34,7 +40,7 @@ The usual CSV retains its sectioned report format. **Transfer CSV (single table)
 
 ## Invoice storage
 
-Managers/admins open **Invoices** or follow an invoice link from an ingredient. Drop/upload a PDF/JPEG/PNG/WebP under 8 MB, or take a phone photo. Add an optional vendor, invoice number and notes before storing. PDFs may contain 1–20 pages. Encrypted or malformed documents are rejected.
+Managers/admins open **Invoices** or follow an invoice link from an ingredient. Drop files on the dashed area, click it to choose them, or take a phone photo: PDF, JPEG, PNG or WebP, up to 8 MB each. Dropped files start scanning right away, along with any already chosen; chosen files wait for **Scan & review**. Add an optional vendor, invoice number and notes before storing. PDFs may contain 1–20 pages. Encrypted or malformed documents are rejected.
 
 Photos are automatically oriented, limited to a 2600-pixel longest edge without upscaling, and compressed at JPEG quality 82. PNG sources use a smaller PNG result when that better preserves sharp text. Unnecessary photo metadata is stripped. PDF copies target 150 dpi with a 2600-pixel page limit, retain each page's dimensions/order, and use JPEG compression. If the raster copy would be larger, the original PDF is retained, preserving the sharp text of compact digital documents. Savings depend on the source; compression cannot repair an already blurry photo.
 
