@@ -50,7 +50,7 @@ export async function discardInvoice(db: PrismaClient, actorId: string, raw: unk
         // Release upload deduplication so even the identical PDF starts fresh.
         // The archived source remains available to the retained accounting audit.
         await tx.invoiceDocument.update({ where: { id: document.id }, data: {
-          reviewState: "DISCARDED", fileHash: `discarded:${document.id}`, ocrDraft: Prisma.DbNull,
+          reviewState: "DISCARDED", fileHash: `discarded:${document.id}`, ocrDraft: Prisma.DbNull, scanVendorId: null, scanDate: null, scanNumber: null, scanTotalCents: null,
           ocrRevision: { increment: 1 }, lineRevision: { increment: 1 }, candidateLineCount: 0, reviewedCandidateCount: 0,
           reviewCompletedAt: null, reviewedLineRevision: null, reviewedOcrRevision: null, reviewedBy: actorId,
         } });

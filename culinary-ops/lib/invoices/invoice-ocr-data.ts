@@ -6,6 +6,8 @@ import { prisma } from "../db/prisma";
 import { serializable, json } from "../prep/prep-workflow";
 import { localInvoiceDraftSchema, parseInvoiceText } from "./invoice-parser";
 import { matchInvoiceLine } from "./invoice-learning";
+import { readInvoiceDetails } from "./invoice-details";
+import { businessDate } from "../prep/prep-dates";
 import { rememberInvoiceAlias } from "./invoice-learning-data";
 import { isRemovedInvoiceDecision } from "./invoice-decisions";
 
@@ -25,13 +27,15 @@ export async function loadLocalInvoice(id:string,vendorOverride?:string) {
   const doc=await prisma.invoiceDocument.findUniqueOrThrow({where:{id},select:{id:true,reviewState:true,vendorId:true,ocrDraft:true,ocrRevision:true,purchaseLines:{select:{ocrLineKey:true}},ocrDecisions:{select:{lineKey:true,facts:true}}}});
   if(doc.reviewState==="DISCARDED")throw new Error("This invoice was discarded. Upload it again to start over.");
   const vendorId=doc.vendorId??vendorOverride??null;
-  const [aliases,items]=await Promise.all([
+  const [vendors,aliases,items]=await Promise.all([
+    prisma.vendor.findMany({select:{id:true,name:true}}),
     prisma.invoiceItemAlias.findMany({where:{OR:[{vendorId:null},...(vendorId?[{vendorId}]:[])]},orderBy:{hitCount:"desc"}}),
     prisma.item.findMany({select:{id:true,name:true,unit:true,...measurementSelect,unitCost:true,sku:true,vendorId:true,purchaseLines:{where:{voided:false,countsAsFood:true,...(vendorId?{vendorId}:{})},orderBy:[{invoiceDate:"desc"},{createdAt:"desc"},{id:"desc"}],take:1,select:{purchaseUnit:true,packQty:true,packUnit:true,rawCode:true}}},orderBy:{name:"asc"}}).then(items=>items.map(({purchaseLines,...item})=>({...item,invoiceDefaults:purchaseLines[0]?{unit:purchaseLines[0].purchaseUnit,packQty:purchaseLines[0].packQty,packUnit:purchaseLines[0].packUnit,rawCode:purchaseLines[0].rawCode}:null}))),
   ]);
   const draft=doc.ocrDraft?localInvoiceDraftSchema.parse(doc.ocrDraft):null;
   const decisions=doc.ocrDecisions.filter(row=>!doc.purchaseLines.some(line=>line.ocrLineKey===row.lineKey));
-  return {ok:true as const,revision:doc.ocrRevision,draft,items,aliases,vendorId,approved:doc.purchaseLines.flatMap(row=>row.ocrLineKey?[row.ocrLineKey]:[]),ignored:decisions.map(row=>row.lineKey),removed:decisions.filter(row=>isRemovedInvoiceDecision(row.facts)).map(row=>row.lineKey),matches:draft?.lines.map(line=>({key:line.key,...matchInvoiceLine(line.rawCode,line.rawDescription,vendorId,aliases,items)}))??[]};
+  // Read afresh from the saved text, so older scans and vendors added since are covered too.
+  return {ok:true as const,revision:doc.ocrRevision,draft,details:draft?readInvoiceDetails(draft,vendors):null,items,aliases,vendorId,approved:doc.purchaseLines.flatMap(row=>row.ocrLineKey?[row.ocrLineKey]:[]),ignored:decisions.map(row=>row.lineKey),removed:decisions.filter(row=>isRemovedInvoiceDecision(row.facts)).map(row=>row.lineKey),matches:draft?.lines.map(line=>({key:line.key,...matchInvoiceLine(line.rawCode,line.rawDescription,vendorId,aliases,items)}))??[]};
 }
 export async function mutateLocalInvoice(actorId:string,raw:unknown) {
   const command=ocrCommandSchema.parse(raw);
@@ -44,7 +48,8 @@ export async function mutateLocalInvoice(actorId:string,raw:unknown) {
       if(doc.ocrDraft)return {ok:true,id:doc.id}; // Reuse saved recognition; never reprocess approvals.
       if(doc.ocrRevision!==command.expectedRevision)throw new Error("Recognition draft changed. Reload the invoice.");
       const draft=parseInvoiceText(command.pages);
-      await tx.invoiceDocument.update({where:{id:doc.id},data:{ocrDraft:json(draft),ocrRevision:{increment:1}}});await refreshInvoiceReview(tx,doc.id);return {ok:true,id:doc.id};
+      const read=readInvoiceDetails(draft,await tx.vendor.findMany({select:{id:true,name:true}}));
+      await tx.invoiceDocument.update({where:{id:doc.id},data:{ocrDraft:json(draft),ocrRevision:{increment:1},scanVendorId:read.vendorId,scanDate:read.date?businessDate(read.date):null,scanNumber:read.number,scanTotalCents:read.totalCents}});await refreshInvoiceReview(tx,doc.id);return {ok:true,id:doc.id};
     }
     if(command.action==="supplier") {
       if(!await tx.vendor.findUnique({where:{id:command.vendorId},select:{id:true}}))throw new Error("Choose an existing supplier.");

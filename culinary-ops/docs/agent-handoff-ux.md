@@ -384,7 +384,7 @@ Accepting a suggestion fills in the tag. It doesn't mark the label as checked.
 
 ### 1.5 Invoices: readable list and a real drop area
 
-**Built December 28, 2026,** except reading details from the scan, which is its own change.
+**Built December 28, 2026.** The list, drop area and supplier rule are merged as pull request 47. Reading details from the scan is its own change after it.
 
 **Cause**
 - The list leads with the filename. `InvoiceDocument` has vendor and invoice number, but **no date or total field**.
@@ -395,12 +395,16 @@ Accepting a suggestion fills in the tag. It doesn't mark the label as checked.
 - [x] Show Vendor, Date, Invoice #, Total and Status as the main columns, with the filename underneath.
 - [x] First fill them from saved lines and the food expense. This fixes most completed invoices without new reading or data changes.
 - [x] The saved amounts cover food lines and may not equal the printed invoice total. Label the column "Food total" unless a real invoice total is added.
-- [ ] Then, as a separate change, read vendor, date, number and total in the existing in-browser reader. Show them as guesses to confirm, and store them in new optional fields.
+- [x] Then, as a separate change, read vendor, date, number and total in the existing in-browser reader. Show them as guesses to confirm, and store them in new optional fields.
 - [x] Require a vendor before finishing an invoice. Enforce it on the server in both paths: `complete-review.ts` and `invoice-batch-data.ts`. Leave already completed invoices alone.
 - [x] Build a dashed drop area with a highlighted state while dragging, click to browse, keyboard access and several files. Keep a real file input for tests and screen readers, plus the photo option and current limits (8 MB, 20 pages).
 
 **Where this differs from the plan**
-- **Reading vendor, date, number and total from the scan is still open.** It's a separate change, as planned, because it adds fields to the database.
+- **The scan's guesses are kept apart from confirmed values,** in their own fields. An unfinished invoice shows them marked "From the scan"; a finished one never does.
+- **Only the date is filled in for you,** as it already was. Supplier, number and total wait for "Use these details", so nothing is approved from a guess by accident.
+- **"Food total" stays, with a new "Invoice total" beside it,** because the two can differ.
+- **Recording the invoice number turns on the existing duplicate check.** A second upload with the same supplier and number can't be confirmed as food spending twice.
+- **Older uploads show guesses when opened,** not in the list. No existing invoice was changed.
 - **Vendor search and the vendor filter** also find invoices whose vendor is only on their saved lines.
 - **Finishing copies the vendor** from the saved lines onto the invoice. Only an invoice whose lines are all ignored needs one chosen.
 - **Dropped files still start scanning right away,** as before, along with any files already chosen. Files picked by clicking wait for "Scan & review".

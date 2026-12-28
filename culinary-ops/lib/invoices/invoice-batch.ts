@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { invoicePurchaseSchema } from "./invoice-purchases";
+import { confirmedDetails } from "./confirmed-details";
 
 export const invoiceBatchSchema = z.object({
   operationId: z.string().uuid(),
   documentId: z.string().min(1).max(150),
-  // Recorded only when the invoice and its saved lines have no supplier, as when every line is ignored.
-  vendorId: z.string().min(1).max(150).nullable().optional(),
+  ...confirmedDetails,
   expectedLineRevision: z.number().int().nonnegative(),
   lines: z.array(invoicePurchaseSchema).max(200),
   ignoredKeys: z.array(z.string().max(100)).max(200),

@@ -4,9 +4,19 @@ Invoices have their own navigation entry at `/invoices` for managers and admins.
 
 ## Invoice inbox
 
-The inbox leads with vendor, invoice date, invoice number, food total and status, with the filename under the vendor. Vendor and date come from the invoice or its saved lines, and the food total from the confirmed food expense or, before that, the saved food lines. It covers food lines only, so it can be less than the printed total. Anything not saved yet shows as a dash or "No vendor yet"; nothing is guessed. Search and the vendor filter also find a vendor that is only on the saved lines. **Newest upload** sorts by when the file was added, not by invoice date.
+The inbox leads with vendor, invoice date, invoice number, invoice total, food total and status, with the filename under the vendor. Vendor and date come from the invoice or its saved lines, and the food total from the confirmed food expense or, before that, the saved food lines. It covers food lines only, so it can be less than the invoice total. Until an invoice is finished, a detail that only the scan supplied is shown and marked **From the scan**. Anything unknown is a dash or "No vendor yet". Search and the vendor filter also find a vendor that is only on the saved lines or only read from the scan. **Newest upload** sorts by when the file was added, not by invoice date.
 
 An invoice needs a supplier before it can be finished, through either **Approve All Matched Lines** or **Finish invoice review**. The server checks both. Saved lines already carry one, so it is copied onto the invoice. An invoice whose lines are all ignored uses the supplier chosen above the lines. Invoices that are already complete are left alone.
+
+## Details read from the scan
+
+When a scan is stored, the app reads the vendor, invoice date, invoice number and invoice total from the text the browser recognized (`lib/invoices/invoice-details.ts`). No outside service is involved. These are guesses: they are kept in the `scan…` fields of `InvoiceDocument`, apart from the confirmed fields, and are never used for food spending, prices or exports.
+
+- The rules prefer no answer to a wrong one. Each detail needs a label beside it, such as "Invoice no." or "Amount due", and two different answers count as none. Due, order and ship dates, subtotals, page totals and case counts are skipped. Dates are read month first. A vendor must match a vendor already in the app by its whole name.
+- The review screen lists what was read for boxes that are still empty, with **Use these details**. It never replaces something already entered, and a guessed supplier doesn't unlock approval until it is used. The invoice date is filled in, as before, and is marked **From the scan. Check it.**
+- **Approve All Matched Lines** and **Finish invoice review** record the supplier, number, date and invoice total shown above the lines. A blank box leaves the recorded value alone.
+- Once a number is recorded, confirming food spending for a second upload with the same supplier and number is refused. After food spending is confirmed, the number changes only by approving all the lines again.
+- Discarding an invoice clears its guesses. Invoices scanned before this was added show guesses when they are opened, but not in the inbox. Finished invoices are left as they are.
 
 ## Focused invoice workspace
 
@@ -14,7 +24,7 @@ Use **Add invoices · PDF or photo**, select the document and any supplier/refer
 
 On desktop, the source stays beside review. Use page controls and zoom to inspect the stored document; choosing a candidate line selects its source page. On a phone, the sticky **Review lines / View invoice** controls switch surfaces while retaining the current row and entered values.
 
-Recognized, manually added and already saved purchases use the same editable rows. On desktop they appear in a spreadsheet with a sticky header. On a phone they appear as labeled cards that fit the screen. Supplier, venue, invoice date and an optional invoice total are above the rows. The food-line total updates while editing and shows any difference from the invoice total. All invoices use USD automatically.
+Recognized, manually added and already saved purchases use the same editable rows. On desktop they appear in a spreadsheet with a sticky header. On a phone they appear as labeled cards that fit the screen. Supplier, venue, invoice date, and an optional invoice number and invoice total are above the rows. The food-line total updates while editing and shows any difference from the invoice total. All invoices use USD automatically.
 
 If a row needs attention, choose **Go to next line needing review** to focus it and bring its source page into view. **Back to invoice inbox** saves the draft and restores the inbox filters.
 
