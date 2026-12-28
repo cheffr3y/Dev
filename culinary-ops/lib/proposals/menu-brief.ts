@@ -37,7 +37,7 @@ export function menuBrief(menu: { style?: string | null; guestCount: number; pri
   const sections: BriefSection[] = [];
   for (const role of ["PRICED", "INCLUDED", "CHOICE", "EXTRA"] as const) for (const row of plan.rows) {
     if (roleOf(row) !== role) continue;
-    const name = role === "EXTRA" ? "Prepaid extras" : row.section.trim() || "Main";
+    const name = role === "EXTRA" ? "Prepaid extras" : row.section;
     let section = sections.find((s) => s.role === role && s.name === name);
     if (!section) sections.push((section = { name, role, dishes: [] }));
     section.dishes.push(dish(row));

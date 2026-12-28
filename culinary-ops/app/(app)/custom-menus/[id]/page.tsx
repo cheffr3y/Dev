@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser, hasRole } from "@/lib/auth/session";
 import { getVenues } from "@/lib/venues/venue";
 import { buildCustomMenuPlan, describeQuantity, formatMenuDate, ISSUE_TEXT, rawItemUnits, menuStyle, rowAllergenKeys, STYLE_TEXT, CUSTOM_MENU_STYLES, type CustomMenuRow } from "@/lib/menus/custom-menu";
+import { dishValues } from "@/lib/menus/custom-menu-dish";
 import { loadCustomMenu, loadCustomMenuIngredients } from "@/lib/menus/custom-menu-data";
 import { buildRecipeTree } from "@/components/RecipeBuild";
 import { allergenLabels } from "@/lib/recipes/allergens";
@@ -14,6 +15,9 @@ import { InspectorLink } from "@/components/InspectorLink";
 import { WorkspaceInspector } from "@/components/WorkspaceInspector";
 import { CustomMenuForm, CustomMenuItemForm } from "../CustomMenuForms";
 import { DishCostingRow } from "../DishCostingRow";
+import { DishEditForm } from "../DishEditForm";
+import { DishSavesProvider, DishSaveStatus } from "../DishSaves";
+import { SectionMoves } from "../SectionMoves";
 import { TicketTables, ticketMetrics } from "../TicketTables";
 import { proposeMenu } from "../../proposals/actions";
 import { deleteCustomMenu, duplicateCustomMenu, removeCustomMenuItem, setCustomMenuStyle } from "../actions";
@@ -50,16 +54,21 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
     {row.issue && <p className="mt-1 text-xs font-medium text-watch-800">{row.issue === "no-guests" ? <>Set the guest count in <a href="#menu-details" className="underline">Menu details</a>, or give this dish a fixed total.</> : ISSUE_TEXT[row.issue]}</p>}
     {canEdit && <details className="mt-1"><summary className="cursor-pointer text-xs text-gold">{aLaCarte ? "Name, description & section" : "Edit dish"}</summary>
       <div className="mt-3 min-w-80">
-        <CustomMenuItemForm customMenuId={id} line={row} recipes={recipeOptions} ingredients={ingredients} guestCount={menu.guestCount} style={style} />
+        <DishEditForm id={row.id} saved={dishValues(row)} recipe={recipeOptions.find((option) => option.id === row.recipeId) ?? null} item={ingredients.find((option) => option.id === row.itemId) ?? null} guestCount={menu.guestCount} style={style} />
         <form action={removeCustomMenuItem} className="mt-3">
           <input type="hidden" name="id" value={row.id} /><input type="hidden" name="customMenuId" value={id} />
           <button className="text-xs text-safety-700">Remove from menu</button>
         </form>
       </div>
     </details>}
+    {canEdit && !aLaCarte && <div className="mt-1"><DishSaveStatus id={row.id} /></div>}
   </>;
 
-  return <WorkspaceInspector><div>
+  const sectionNames = plan.sections.map((section) => section.name);
+  const moves = (name: string) => canEdit && sectionNames.length > 1 && <SectionMoves customMenuId={id} section={name} first={name === sectionNames[0]} last={name === sectionNames.at(-1)} />;
+  const sectionHeader = (name: string) => <CardHeader><div className="flex items-center justify-between gap-3"><span>{name}</span>{moves(name)}</div></CardHeader>;
+
+  return <WorkspaceInspector><DishSavesProvider customMenuId={id} version={menu.updatedAt.getTime()} style={style} dishIds={menu.items.map((item) => item.id)}><div>
     <Link href="/custom-menus" className="mb-4 inline-block text-sm text-gold hover:underline">← Custom Menus</Link>
     <PageHeader title={menu.name} subtitle={subtitle} />
 
@@ -92,6 +101,10 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
       {plan.rows.length === 0
         ? <Card className="mb-6 p-8 text-center text-zinc-500">Add what every guest gets first (relish tray, rolls, salad), then the entree and dessert choices, then any prepaid extras.</Card>
         : <Card className="mb-6 p-5"><TicketTables plan={plan} menu={menu} dish={dishCell} tableClass="atelier-table w-full text-left text-sm" numberClass="whitespace-nowrap text-right align-top tabular-nums" wrapClass="mb-6 overflow-x-auto" headingClass="mb-2 font-display text-xl text-ink" /></Card>}
+      {canEdit && sectionNames.length > 1 && <Card className="mb-6">
+        <CardHeader>Section order on the printed menu</CardHeader>
+        <ol aria-label="Section order" className="divide-y divide-hairline">{sectionNames.map((name) => <li key={name} className="flex items-center justify-between gap-3 px-4 py-2 text-sm text-ink"><span>{name}</span>{moves(name)}</li>)}</ol>
+      </Card>}
     </> : aLaCarte ? <>
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Dishes priced" value={`${plan.pricedDishes} of ${plan.rows.length}`} sub={plan.pricedDishes < plan.rows.length ? "Enter a menu price to see food cost %" : "Every dish has a price"} />
@@ -101,17 +114,17 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
       </div>
       {plan.sections.length === 0 && <Card className="mb-6 p-8 text-center text-zinc-500">Add your first dish below. Its plate cost shows straight away.</Card>}
       {plan.sections.map((section) => <Card key={section.name} className="mb-6">
-        <CardHeader>{section.name}</CardHeader>
+        {sectionHeader(section.name)}
         <div className="overflow-x-auto"><table className="atelier-table w-full text-left text-sm">
           <thead><tr>
             <th>Dish</th><th>Portion</th><th className="text-right">Plate cost</th><th>Menu price</th><th className="text-right">Food cost</th>
-            <th className="text-right">Margin</th><th className="text-right" title="The price that puts this dish exactly at the target food cost">Price at {pct(menu.targetFcp)}</th><th>Expected orders</th>{canEdit && <th><span className="sr-only">Save</span></th>}
+            <th className="text-right">Margin</th><th className="text-right" title="The price that puts this dish exactly at the target food cost">Price at {pct(menu.targetFcp)}</th><th>Expected orders</th>{canEdit && <th><span className="sr-only">Save status</span></th>}
           </tr></thead>
-          <tbody>{section.rows.map((row) => <DishCostingRow key={row.id} customMenuId={id} targetFcp={menu.targetFcp} canEdit={canEdit} dish={{
+          <tbody>{section.rows.map((row) => <DishCostingRow key={row.id} targetFcp={menu.targetFcp} canEdit={canEdit} dish={{
             id: row.id, portionQty: row.portionQty, portionUnit: row.portionUnit || row.unit,
             units: row.kind === "recipe" ? allowedUnitsFor(row.yieldUnit) : row.item ? rawItemUnits(row.item, ALL_UNITS) : [],
             portionCost: row.portionCost, portionCostComplete: row.portionCostComplete,
-            menuPrice: row.menuPrice ?? null, recipePrice: row.recipePrice, expectedOrders: row.expectedOrders ?? null,
+            recipePrice: row.recipePrice, saved: dishValues(row),
           }}>{dishCell(row)}</DishCostingRow>)}</tbody>
         </table></div>
       </Card>)}
@@ -125,7 +138,7 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
       </div>
       {plan.sections.length === 0 && <Card className="mb-6 p-8 text-center text-zinc-500">Add your first recipe or sub-recipe below.</Card>}
       {plan.sections.map((section) => <Card key={section.name} className="mb-6">
-        <CardHeader>{section.name}</CardHeader>
+        {sectionHeader(section.name)}
         <div className="overflow-x-auto"><table className="atelier-table w-full text-left text-sm">
           <thead><tr><th>Dish</th><th>Amount</th><th>Batches</th><th className="text-right">Plate cost</th><th className="text-right">Cost</th><th className="text-right">Per guest</th></tr></thead>
           <tbody>{section.rows.map((row) => <tr key={row.id}>
@@ -164,5 +177,5 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
         <button className="text-safety-700 underline">Delete menu</button>
       </form>
     </div>}
-  </div></WorkspaceInspector>;
+  </div></DishSavesProvider></WorkspaceInspector>;
 }

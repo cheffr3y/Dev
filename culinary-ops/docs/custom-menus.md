@@ -14,7 +14,8 @@ and price as entered.
   dish has its own price. Every dish shows its **plate cost** (one portion) as
   soon as it is added; no guest count needed. Type a **menu price** in the row
   and food cost %, margin and the **price at target** (plate cost ÷ target food
-  cost) update as you type; **Save** stores the row. A dish with no price of its
+  cost) update as you type; the row
+  saves when you leave it. A dish with no price of its
   own uses the recipe's saved menu price when the portion converts to the
   recipe's yield unit. **Expected orders** are optional: they set the scaled
   recipes, pull list, Production purchasing and the forecast food cost and
@@ -23,6 +24,13 @@ and price as entered.
 - **Per guest** (banquet): the original model below. Each dish is
   guests × portion, or a fixed total; the menu has one price per guest. Dishes
   also show their plate cost.
+
+## Section order
+
+Sections follow the courses (Passed, Starters, Mains, Sides, Sauces &
+Condiments, Bread, Dessert, Beverages), then any names of your own. "Main" and
+"Mains" are one section. Use the ↑ and ↓ buttons to change the order; the
+screen, packet and proposal all follow it.
 
 ## Build a ticketed dinner
 
@@ -121,7 +129,8 @@ Everyone signed in can view and print. Managers and admins create, edit,
 duplicate and delete; these writes check the account's current role in the
 database.
 
-Apply migration `20261226000000_custom_menu_ticketed` (how each dish is sold on
+Apply migration `20261228000000_custom_menu_section_order` (the chef's own
+section order; additive, empty means course order). Earlier: `20261226000000_custom_menu_ticketed` (how each dish is sold on
 a ticketed dinner; additive). Earlier: `20261209000000_custom_menu_a_la_carte` (menu style, plus
 menu price and expected orders on dishes; additive, existing menus stay per
 guest). Earlier: migrations `20261125000000_custom_menus` (two new tables) and

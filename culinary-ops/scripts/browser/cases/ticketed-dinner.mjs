@@ -71,7 +71,7 @@ try {
 
   await page.getByText("Edit dish", { exact: true }).nth(2).click(); // filet: 8 → 7 picks through the edit form
   const edit = page.locator("form[id^='custom-line-']").nth(2);
-  await edit.locator("[name=expectedOrders]").fill("7"); await edit.getByRole("button", { name: "Save line" }).click();
+  await edit.locator("[name=expectedOrders]").fill("7"); await page.locator("h1").click(); // leaving the dish saves it
   await page.getByText("19 picks entered for 20 guests.", { exact: true }).waitFor();
 
   await page.goto(`${base}/custom-menus/${menuId}/packet`);

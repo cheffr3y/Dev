@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { allergenText, buildCustomMenuPlan, describeQuantity, expectedOrdersTotal, formatMenuDate, isPastMenu, lineQuantity, menuSections, needsGuestCount, rawItemUnits, sortConfirmedMenus, type CustomMenuLine, type CustomMenuRecipe } from "./custom-menu";
+import { allergenText, buildCustomMenuPlan, describeQuantity, expectedOrdersTotal, formatMenuDate, isPastMenu, lineQuantity, menuSections, needsGuestCount, orderSections, rawItemUnits, sortConfirmedMenus, type CustomMenuLine, type CustomMenuRecipe } from "./custom-menu";
 
 const now = new Date("2026-11-25T12:00:00Z");
 const close = (actual: number | null, expected: number) => assert.ok(actual != null && Math.abs(actual - expected) < 1e-9, `${actual} ≠ ${expected}`);
@@ -264,7 +264,7 @@ test("ticketed: prepaid extras carry their own price and never move the ticket p
   close(plan.ticket!.highCost, 9.55);
   const [extra] = plan.ticket!.extras;
   close(extra.fcp, 20); close(plan.ticket!.extrasSales, 15); close(plan.ticket!.extrasCost, 3);
-  assert.deepEqual(menuSections(plan).map((section) => section.name), ["Relish", "Mains · choose one", "Dessert · choose one", "Prepaid extras"]);
+  assert.deepEqual(menuSections(plan).map((section) => section.name), ["Mains · choose one", "Dessert · choose one", "Relish", "Prepaid extras"]);
 });
 
 test("ticketed: a dish that can't be costed holds back the ticket price; a shared fixed total needs the guest count", () => {
@@ -316,4 +316,30 @@ test("confirmed menus list upcoming first, then undated, then the most recent pa
   const afterMidnight = new Date("2026-11-26T06:30:00Z");
   assert.deepEqual(sortConfirmedMenus(menus, afterMidnight).map((m) => m.name), ["next week", "next month", "undated A", "undated B", "tonight", "last week", "last month"]);
   assert.equal(isPastMenu(menu("undated", null), afterMidnight), false);
+});
+
+test("sections follow the courses, then the chef's own names; Main and Mains are one section", () => {
+  assert.deepEqual(orderSections(["Dessert", "Snacks", "Main", "Bread", "mains", "Starters", "Late night"]), ["Starters", "Mains", "Bread", "Dessert", "Snacks", "Late night"]);
+  assert.deepEqual(orderSections([" ", "Passed"]), ["Passed", "Mains"]);
+  assert.deepEqual(orderSections(["Relish", "Desserts", "Entrées", "Appetizers"]), ["Appetizers", "Entrées", "Desserts", "Relish"], "everyday course names keep their wording and sort with the course");
+});
+
+test("a saved section order leads, and later additions find a sensible place", () => {
+  const saved = ["Snacks", "Dessert", "Mains", "Gone"];
+  assert.deepEqual(orderSections(["Mains", "Dessert", "Snacks"], saved), ["Snacks", "Dessert", "Mains"]);
+  assert.deepEqual(orderSections(["Mains", "Dessert", "Snacks", "Starters", "Late night", "Beverages"], saved), ["Snacks", "Starters", "Dessert", "Mains", "Beverages", "Late night"]);
+});
+
+test("the plan, ticket and printed menu share one section order", () => {
+  const f = fixture();
+  const dish = (id: string, section: string, sortOrder: number, role = "INCLUDED") => line(id, f.sauce.id, { section, sortOrder, role, portionQty: 1, portionUnit: "fl oz" });
+  const lines = [dish("cake", "Dessert", 0, "CHOICE"), dish("brisket", "Main", 1, "CHOICE"), dish("chicken", "Mains", 2, "CHOICE"), dish("soup", "Starters", 3)];
+  const menu = { style: "TICKETED", guestCount: 10, pricePerGuest: 40, targetFcp: 30 };
+  const plan = buildCustomMenuPlan(menu, lines, f.recipes, now);
+  assert.deepEqual(plan.rows.map((row) => row.id), ["soup", "brisket", "chicken", "cake"]);
+  assert.deepEqual(plan.ticket!.groups.map((group) => [group.section, group.choices.length]), [["Mains", 2], ["Dessert", 1]]);
+  const moved = buildCustomMenuPlan({ ...menu, sectionOrder: ["Dessert", "Starters", "Mains"] }, lines, f.recipes, now);
+  assert.deepEqual(moved.sections.map((section) => section.name), ["Dessert", "Starters", "Mains"]);
+  assert.deepEqual(menuSections(moved).map((section) => section.name), ["Dessert · choose one", "Starters", "Mains · choose one"]);
+  assert.equal(moved.totalCost, plan.totalCost, "order never changes the cost");
 });
