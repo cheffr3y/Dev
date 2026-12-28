@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { requireActiveUser } from "@/lib/auth/session";
+import { businessDate, chicagoToday } from "@/lib/prep/prep-dates";
 import { countsOrders, CUSTOM_MENU_STATUSES, CUSTOM_MENU_STYLES, DISH_ROLES } from "@/lib/menus/custom-menu";
 
 // Writes check the account's current database role (requireActiveUser), not
@@ -156,6 +157,15 @@ export async function setCustomMenuStyle(form: FormData) {
   const id = z.string().min(1).parse(form.get("id"));
   const style = z.enum(CUSTOM_MENU_STYLES).parse(form.get("style"));
   await prisma.customMenu.update({ where: { id }, data: { style } });
+  refresh(id);
+}
+
+// From the list, for an event that has already happened. The saved record decides: a menu that was
+// moved to a new date or changed by someone else stays as it is, and the list refreshes to show it.
+export async function markCustomMenuComplete(form: FormData) {
+  await requireActiveUser("MANAGER");
+  const id = z.string().min(1).parse(form.get("id"));
+  await prisma.customMenu.updateMany({ where: { id, status: "CONFIRMED", date: { lt: businessDate(chicagoToday()) } }, data: { status: "COMPLETE" } });
   refresh(id);
 }
 

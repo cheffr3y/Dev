@@ -25,6 +25,7 @@
 // the pull list match the rest of the app. A raw ingredient line is costed as
 // a one-ingredient virtual recipe yielding one of the requested unit.
 
+import { isUpcomingPlan } from "../prep/prep-dates";
 import { buildBanquetPlan, type BanquetLine, type BanquetRecipeRow } from "../banquets/banquet";
 import { componentBatchFactor } from "../recipes/costing";
 import { dishGapNames } from "../ingredients/ingredient-scope";
@@ -522,6 +523,21 @@ export function formatMenuDate(date: Date | null, style: "long" | "short" = "lon
   return date.toLocaleDateString("en-US", style === "long"
     ? { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }
     : { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+/** Past once its Chicago calendar day is over, so tonight's menu stays current through service. Undated is never past. */
+export function isPastMenu(menu: { date: Date | null }, now = new Date()) {
+  return menu.date != null && !isUpcomingPlan(menu.date, now);
+}
+
+/** Upcoming first (soonest at the top), then undated, then past (most recent first). */
+export function sortConfirmedMenus<T extends { date: Date | null }>(menus: T[], now = new Date()): T[] {
+  const group = (menu: T) => (menu.date == null ? 1 : isPastMenu(menu, now) ? 2 : 0);
+  return [...menus].sort((a, b) => {
+    const order = group(a) - group(b);
+    if (order || !a.date || !b.date) return order;
+    return group(a) === 2 ? b.date.getTime() - a.date.getTime() : a.date.getTime() - b.date.getTime();
+  });
 }
 
 // Every dish gets a line: a blank would read as "allergen-free" to a guest.

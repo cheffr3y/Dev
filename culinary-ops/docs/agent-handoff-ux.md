@@ -2,7 +2,7 @@
 
 **This is the active work list.** `ROADMAP.md` is inactive; don't take work from it unless Jeff asks.
 
-Source: Jeff's improvement brief from a live inspection of the app (December 27, 2026). Every item in the brief is here under its original number. File references were checked against commit `8b206cf`. Batch 1 is merged and Batch 2 is built; Batch 3 is not started.
+Source: Jeff's improvement brief from a live inspection of the app (December 27, 2026). Every item in the brief is here under its original number. File references were checked against commit `8b206cf`. Batches 1 and 2 are merged. Batch 3 is in progress, one item at a time.
 
 How to read each item:
 - **Cause** was confirmed by reading the code, unless marked *likely* or *seen live only*.
@@ -147,7 +147,7 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ## Batch 2: visual and accessibility
 
-**Built December 28, 2026** in pull request 41. What differs from the plan below:
+**Built December 28, 2026** and merged to main as pull request 41. What differs from the plan below:
 
 - **Create drawer:** `components/Drawer.tsx` (`DrawerButton`, `Drawer`). Every page with a "+ New" toggle uses it, not only the five named: Banquets, Events, Festivals, Proposals, Home Meal Replacement, Ingredients and Vendors too. It is the browser's own modal dialog. Custom Menus and Home Meal Replacement no longer open the form by themselves when the list is empty.
 - **Invoices:** the upload form closes on submit, and progress shows at the top of the page. An open invoice has "+ Add Invoices" beside its status.
@@ -244,13 +244,15 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ### 1.6 Past events sit above upcoming ones
 
+**Built December 28, 2026** in pull request 42. Past menus list the most recent first. If the menu was moved to a new date or its status changed since the page loaded, Mark complete leaves it alone and the list refreshes. A completed menu drops out of Production planning for its date, as it did before; set its status back on the menu page to undo.
+
 **Cause.** `app/(app)/custom-menus/page.tsx` sorts by date, oldest first, within each status.
 
 **Do**
-- [ ] In Confirmed, list upcoming menus first (soonest at the top), then undated ones, then past ones.
-- [ ] On past ones, show "Past date" with a **Mark complete** button that sets the existing `COMPLETE` status. Managers only.
-- [ ] Use the Chicago calendar day (`lib/prep/prep-dates.ts`), so tonight's event isn't "past" during service.
-- [ ] Never change a status automatically.
+- [x] In Confirmed, list upcoming menus first (soonest at the top), then undated ones, then past ones.
+- [x] On past ones, show "Past date" with a **Mark complete** button that sets the existing `COMPLETE` status. Managers only.
+- [x] Use the Chicago calendar day (`lib/prep/prep-dates.ts`), so tonight's event isn't "past" during service.
+- [x] Never change a status automatically.
 
 ### 1.2 Custom menu: autosave and course order
 
