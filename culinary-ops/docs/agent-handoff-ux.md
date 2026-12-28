@@ -147,7 +147,7 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ## Batch 2: visual and accessibility
 
-**Built December 28, 2026** on branch `claude/magical-thompson-i3k8ck`. Not merged yet. What differs from the plan below:
+**Built December 28, 2026** in pull request 41. What differs from the plan below:
 
 - **Create drawer:** `components/Drawer.tsx` (`DrawerButton`, `Drawer`). Every page with a "+ New" toggle uses it, not only the five named: Banquets, Events, Festivals, Proposals, Home Meal Replacement, Ingredients and Vendors too. It is the browser's own modal dialog. Custom Menus and Home Meal Replacement no longer open the form by themselves when the list is empty.
 - **Invoices:** the upload form closes on submit, and progress shows at the top of the page. An open invoice has "+ Add Invoices" beside its status.
