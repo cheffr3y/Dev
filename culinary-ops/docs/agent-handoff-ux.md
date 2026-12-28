@@ -43,7 +43,20 @@ Run the full CI suite list before opening a pull request. Some suites depend on 
 
 **Decided by Jeff (December 27, 2026):** Today always shows every venue. The venue picker must not filter it. This settles 0.3 as Option B in the brief.
 
-**Still open, for 1.4:** which old recipe categories merge into which. Build the tool and propose a mapping. **Jeff approves it before any live recipe changes.**
+**Decided by Jeff (December 28, 2026), for 1.4:** Burger and Fish Fry join the approved recipe categories, which now has 21.
+
+**Still open, for 1.4:** what "gar" means. Cleanup gives it no suggestion, so someone should look at those recipes first. **Jeff approves the mapping before any live recipe changes.** The clear ones, which Cleanup suggests:
+
+| Old | Into |
+|---|---|
+| Burgers | Burger |
+| fish fry | Fish Fry |
+| Entree | Entrée |
+| Garnish / Finishing | Garnish |
+| Marinade / Brine | Marinade/Brine |
+| Salads | Salad |
+| Sides | Side |
+| Stocks | Stock/Broth |
 
 ---
 
@@ -310,7 +323,7 @@ It doesn't filter Today or the banquet, event and proposal lists.
 
 ### 1.3 Cleanup: work in bulk
 
-**Built December 28, 2026.** What differs from the plan below:
+**Built December 28, 2026** and merged to `main` as pull request 45. What differs from the plan below:
 
 - **Suggestions read the name word by word** (`lib/cleanup/label-suggestions.ts`). A diet is suggested only when every word is a known plain product, so "Garlic salt", "Chili powder" and "Caesar salad kit" get nothing. An ingredient filed under the wrong category gets nothing either.
 - **"Use suggestions" also works on the selected rows**, as well as one row at a time.
@@ -342,6 +355,17 @@ Accepting a suggestion fills in the tag. It doesn't mark the label as checked.
 
 ### 1.4 Recipes list: categories, duplicates, speed
 
+**Built December 28, 2026.** What differs from the plan below:
+
+- **Merges move one category at a time** (Cleanup → Recipes & names → Merge recipe categories). Each asks first and names its recipes. If the number of recipes changed after the page loaded, nothing moves. A manager can pick any approved category; there is no "accept all".
+- **A merge leaves a note in each recipe's history,** but keeps the version and last-updated date, because nothing a cook follows changed. Printed cards stay current.
+- **Suggestions cover spelling only** (`lib/recipes/recipe-categories.ts`): case, accents, plurals, spaces around "/", or one half of a paired name. A different word, such as "gar", gets no suggestion.
+- **A recipe page left open during a merge** still saves its other changes and keeps the merged category.
+- **Burger and Fish Fry joined the approved list,** as Jeff decided.
+- **"Specials" isn't listed for merging.** The app files promoted specials there itself.
+- **One table for every screen.** On a phone each row reflows into a card, instead of drawing a second list. 75 rows show at first, then **Show more**.
+- **Menu and Food %** hide when no matching recipe has a menu price, counting matches not drawn yet.
+
 *Jeff approves the category mapping before any live recipe changes.*
 
 **Cause**
@@ -349,14 +373,14 @@ Accepting a suggestion fills in the tag. It doesn't mark the label as checked.
 - Every recipe is drawn twice: once in the desktop table and once in the hidden phone list.
 
 **Do**
-- [ ] Replace the pills with a searchable category dropdown. Keep the `?category=` link working.
-- [ ] Add "Merge recipe categories" to Cleanup. Ingredient categories already have this (`moveIngredientCategory`); follow its pattern. Show how many recipes each merge would move, and ask first.
-- [ ] Propose a mapping for Jeff. Clear ones: Burgers/Burger, Entree → Entrée, Fish Fry/fish fry, Marinade / Brine → Marinade/Brine, Salads → Salad, Sides → Side, Stocks → Stock/Broth. Ask about unclear ones, such as "gar", and whether Burger and Fish Fry join the approved list.
-- [ ] Make the server accept only approved categories for new or changed values. A recipe with an old category must still save until it is merged.
-- [ ] When names repeat, show station, production code and last-updated date. **Corrected:** recipes have no venue field, so venue can't be shown. Station already appears when it is filled in.
-- [ ] Show 50 to 100 rows at a time and render only one layout. Search, filters and sorting must still cover every recipe.
-- [ ] Add `whitespace-nowrap` to Cost / yield unit.
-- [ ] Hide the Menu and Food % columns when no visible recipe has a menu price. **Corrected:** they show "—" because the recipe has no price, not because no menu is active.
+- [x] Replace the pills with a searchable category dropdown. Keep the `?category=` link working.
+- [x] Add "Merge recipe categories" to Cleanup. Ingredient categories already have this (`moveIngredientCategory`); follow its pattern. Show how many recipes each merge would move, and ask first.
+- [x] Propose a mapping for Jeff. Clear ones: Burgers/Burger, Entree → Entrée, Fish Fry/fish fry, Marinade / Brine → Marinade/Brine, Salads → Salad, Sides → Side, Stocks → Stock/Broth. Ask about unclear ones, such as "gar", and whether Burger and Fish Fry join the approved list.
+- [x] Make the server accept only approved categories for new or changed values. A recipe with an old category must still save until it is merged.
+- [x] When names repeat, show station, production code and last-updated date. **Corrected:** recipes have no venue field, so venue can't be shown. Station already appears when it is filled in.
+- [x] Show 50 to 100 rows at a time and render only one layout. Search, filters and sorting must still cover every recipe.
+- [x] Add `whitespace-nowrap` to Cost / yield unit.
+- [x] Hide the Menu and Food % columns when no visible recipe has a menu price. **Corrected:** they show "—" because the recipe has no price, not because no menu is active.
 
 ### 1.5 Invoices: readable list and a real drop area
 

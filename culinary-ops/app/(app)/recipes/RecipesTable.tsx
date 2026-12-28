@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
+import { ComboPicker } from "@/components/ComboPicker";
 import { InspectorLink } from "@/components/InspectorLink";
 import { useWorkspaceUrl } from "@/components/useWorkspaceUrl";
-import { Badge, Button, Card, Select, TableScroll, cn } from "@/components/ui";
+import { Badge, Button, Select, TableScroll } from "@/components/ui";
 import { CostIntegrityBanner } from "@/components/CostAudit";
 import { money, pct, unitMoney } from "@/lib/recipes/costing";
 
@@ -12,6 +13,8 @@ import { money, pct, unitMoney } from "@/lib/recipes/costing";
 export type RecipeRow = {
   id: string;
   name: string;
+  prodCode: string;
+  repeated: string | null; // last-updated date, when another recipe has the same name
   station: string | null;
   category: string;
   cost: number;
@@ -25,6 +28,9 @@ export type RecipeRow = {
   blockers: string[];
 };
 
+// Rows drawn at first and per "Show more". Search, filters and sorting always cover every recipe.
+const PAGE = 75;
+
 export function RecipesTable({ rows, gaps }: { rows: RecipeRow[]; gaps: { unpriced: string[]; stale: string[] } }) {
   const { params, update } = useWorkspaceUrl();
   const query = params.get("q") ?? "";
@@ -32,15 +38,16 @@ export function RecipesTable({ rows, gaps }: { rows: RecipeRow[]; gaps: { unpric
   const sort = params.get("sort") ?? "category";
   const requestedPrice = params.get("price") ?? "all";
   const price = ["missing", "stale", "current"].includes(requestedPrice) ? requestedPrice : "all";
-  const setQuery = (value: string) => update({ q: value || null });
-  const setCategory = (value: string | null) => update({ category: value });
+  const setQuery = (value: string) => update({ q: value || null, show: null });
+  const setCategory = (value: string | null) => update({ category: value, show: null });
 
-  // Categories are free-form, so derive the chips from the data that's
-  // actually present rather than a fixed list.
-  const categories = useMemo(
-    () => Array.from(new Set(rows.map((r) => r.category))).sort((a, b) => a.localeCompare(b)),
-    [rows],
-  );
+  // Built from the data, so an old category can still be found until it's merged on Cleanup.
+  const categories = useMemo(() => {
+    const counts = new Map<string, number>(category ? [[category, 0]] : []);
+    for (const row of rows) counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
+    return [{ id: "", label: "All categories", meta: String(rows.length) },
+      ...[...counts].sort(([a], [b]) => a.localeCompare(b)).map(([name, count]) => ({ id: name, label: name, meta: String(count) }))];
+  }, [rows, category]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -53,10 +60,14 @@ export function RecipesTable({ rows, gaps }: { rows: RecipeRow[]; gaps: { unpric
       return (
         r.name.toLowerCase().includes(q) ||
         r.category.toLowerCase().includes(q) ||
-        (r.station ?? "").toLowerCase().includes(q)
+        (r.station ?? "").toLowerCase().includes(q) ||
+        r.prodCode.toLowerCase() === q
       );
     }).sort((a, b) => sort === "name" ? a.name.localeCompare(b.name) : sort === "cost" ? b.cost - a.cost || a.name.localeCompare(b.name) : a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
   }, [rows, query, category, sort, price]);
+  const shown = filtered.slice(0, Math.max(PAGE, Number(params.get("show")) || 0));
+  const more = Math.min(PAGE, filtered.length - shown.length);
+  const menuPrices = filtered.some((row) => row.menuPrice);
 
   return (
     <div className="recipe-catalog">
@@ -97,8 +108,11 @@ export function RecipesTable({ rows, gaps }: { rows: RecipeRow[]; gaps: { unpric
           )}
         </div>
 
+        <div className="recipe-catalog-category grid gap-1 text-xs text-zinc-500"><span aria-hidden>Category</span>
+          <ComboPicker browse name="recipe-category" ariaLabel="Filter by category" options={categories} defaultId={category ?? ""} valueId={category ?? ""} onSelect={option => setCategory(option?.id || null)} />
+        </div>
         <label className="grid gap-1 text-xs text-zinc-500">Price status
-          <Select aria-label="Filter by price status" value={price} onChange={event => update({ price: event.target.value === "all" ? null : event.target.value })}>
+          <Select aria-label="Filter by price status" value={price} onChange={event => update({ price: event.target.value === "all" ? null : event.target.value, show: null })}>
             <option value="all">All prices</option><option value="missing">Missing prices</option><option value="stale">Stale prices</option><option value="current">Current prices</option>
           </Select>
         </label>
@@ -108,117 +122,73 @@ export function RecipesTable({ rows, gaps }: { rows: RecipeRow[]; gaps: { unpric
         </select>
       </label>
         </div>
-
-        <div className="flex flex-wrap gap-2 text-sm">
-          <Chip active={!category} onClick={() => setCategory(null)}>
-            All
-          </Chip>
-          {categories.map((c) => (
-            <Chip key={c} active={category === c} onClick={() => setCategory(category === c ? null : c)}>
-              {c}
-            </Chip>
-          ))}
-        </div>
       </div>
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p role="status" className="text-sm text-zinc-500">{filtered.length} of {rows.length} recipes</p>
-        {(query || category || price !== "all") && <Button variant="secondary" onClick={() => update({ q: null, category: null, price: null })}>Reset filters</Button>}
+        <p role="status" className="text-sm text-zinc-500">{filtered.length} of {rows.length} recipes{more > 0 ? ` · showing the first ${shown.length}` : ""}</p>
+        {(query || category || price !== "all") && <Button variant="secondary" onClick={() => update({ q: null, category: null, price: null, show: null })}>Reset filters</Button>}
       </div>
-      <Card className="hidden overflow-hidden md:block">
+      {/* One table for every screen: on a phone each row becomes a card with its labels. The roles keep it a table for screen readers either way. */}
+      <div className="md:overflow-hidden md:rounded-lg md:border md:border-hairline md:bg-canvas">
         <TableScroll aria-label="Recipe costs">
-          <table className="w-full text-sm">
-            <thead className="bg-zinc-50 text-left text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold">
-              <tr>
-                <th className="px-3 py-1 font-medium">Recipe</th>
-                <th className="px-3 py-1 font-medium">Category</th>
-                <th className="px-3 py-1 font-medium">Price status</th>
-                <th className="px-3 py-1 text-right tabular-nums font-medium">Cost</th>
-                <th className="px-3 py-1 text-right tabular-nums font-medium">Cost / yield unit</th>
-                <th className="px-3 py-1 text-right tabular-nums font-medium">Menu</th>
-                <th className="px-3 py-1 text-right tabular-nums font-medium">Food %</th>
+          <table role="table" className="block w-full text-sm md:table">
+            <thead role="rowgroup" className="hidden bg-zinc-50 text-left text-xs uppercase tracking-[0.02em] text-zinc-600 font-semibold md:table-header-group">
+              <tr role="row">
+                <th role="columnheader" className="px-3 py-1 font-medium">Recipe</th>
+                <th role="columnheader" className="px-3 py-1 font-medium">Category</th>
+                <th role="columnheader" className="px-3 py-1 font-medium">Price status</th>
+                <th role="columnheader" className="px-3 py-1 text-right tabular-nums font-medium">Cost</th>
+                <th role="columnheader" className="whitespace-nowrap px-3 py-1 text-right tabular-nums font-medium">Cost / yield unit</th>
+                {menuPrices && <><th role="columnheader" className="px-3 py-1 text-right tabular-nums font-medium">Menu</th>
+                <th role="columnheader" className="px-3 py-1 text-right tabular-nums font-medium">Food %</th></>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-hairline">
+            <tbody role="rowgroup" className="block divide-y divide-hairline md:table-row-group">
               {filtered.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
+                <tr role="row" className="block md:table-row">
+                  <td role="cell" colSpan={menuPrices ? 7 : 5} className="block px-4 py-8 text-center text-zinc-500 md:table-cell">
                     {rows.length === 0 ? "No recipes yet." : "No recipes match your filters."}
                   </td>
                 </tr>
               )}
-              {filtered.map((r) => (
-                <tr key={r.id} className="hover:bg-zinc-50">
-                  <td className="px-3 py-1">
-                    <InspectorLink kind="recipe" id={r.id} className="font-medium text-zinc-800 hover:underline">
+              {shown.map((r) => (
+                <tr key={r.id} role="row" className="flex flex-wrap items-start gap-x-4 gap-y-2 py-4 hover:bg-zinc-50 md:table-row">
+                  <td role="cell" className="min-w-0 basis-full md:px-3 md:py-1">
+                    <InspectorLink kind="recipe" id={r.id} className="py-1 text-base font-medium text-ink underline decoration-hairline underline-offset-4 md:py-0 md:text-sm md:text-zinc-800 md:no-underline md:hover:underline">
                       {r.name}
                     </InspectorLink>
-                    {r.station && <span className="ml-2 text-xs text-zinc-500">{r.station}</span>}
+                    {r.repeated ? <span className="block text-xs text-zinc-500">{r.station || "No station"} · {r.prodCode} · updated {r.repeated}</span>
+                      : r.station && <span className="block text-xs text-zinc-500 md:ml-2 md:inline">{r.station}</span>}
                   </td>
-                  <td className="px-3 py-1">
+                  <td role="cell" className="md:px-3 md:py-1">
                     <Badge>{r.category}</Badge>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-1"><RecipePriceStatus row={r} /></td>
-                  <td className="whitespace-nowrap px-3 py-1 text-right tabular-nums text-zinc-600">{r.complete ? money(r.cost) : <span className="text-zinc-500" title={r.blockers.join("; ")}>—</span>}</td>
-                  <td className="px-3 py-1 text-right tabular-nums text-zinc-600">{r.complete ? <>{unitMoney(r.perUnit)} / {r.costUnit}</> : <span className="text-zinc-500">—</span>}</td>
-                  <td className="px-3 py-1 text-right tabular-nums text-zinc-600">{r.menuPrice ? money(r.menuPrice) : "—"}</td>
-                  <td className="px-3 py-1 text-right tabular-nums">
+                  <td role="cell" className="md:whitespace-nowrap md:px-3 md:py-1"><RecipePriceStatus row={r} /></td>
+                  <Amount label="Batch cost">{r.complete ? money(r.cost) : <span className="text-zinc-500" title={r.blockers.join("; ")}>—</span>}</Amount>
+                  <Amount label="Cost / yield unit">{r.complete ? <>{unitMoney(r.perUnit)} / {r.costUnit}</> : <span className="text-zinc-500">—</span>}</Amount>
+                  {menuPrices && <><Amount label="Menu price">{r.menuPrice ? money(r.menuPrice) : "—"}</Amount>
+                  <Amount label="Food cost">
                     {r.fcp == null ? (
                       <span className="text-zinc-500">—</span>
                     ) : (
                       <Badge color={r.fcp <= 30 ? "green" : r.fcp <= 38 ? "amber" : "red"}>{pct(r.fcp)}</Badge>
                     )}
-                  </td>
+                  </Amount></>}
                 </tr>
               ))}
             </tbody>
           </table>
         </TableScroll>
-      </Card>
-
-      <ul className="divide-y divide-hairline md:hidden" aria-label="Recipe summaries">
-        {filtered.map(r => <li key={r.id} className="py-4">
-          <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
-            <div><InspectorLink kind="recipe" id={r.id} className="block py-1 text-base font-medium text-ink underline decoration-hairline underline-offset-4">{r.name}</InspectorLink><p className="text-sm text-zinc-500">{r.category}{r.station ? ` · ${r.station}` : ""}</p></div>
-            <RecipePriceStatus row={r} />
-          </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-            <div><dt className="text-zinc-500">Batch cost</dt><dd className="tabular-nums">{r.complete ? money(r.cost) : "—"}</dd></div>
-            <div><dt className="text-zinc-500">Cost / {r.costUnit}</dt><dd className="tabular-nums">{r.complete ? unitMoney(r.perUnit) : "—"}</dd></div>
-            <div><dt className="text-zinc-500">Menu price</dt><dd className="tabular-nums">{r.menuPrice ? money(r.menuPrice) : "—"}</dd></div>
-            <div><dt className="text-zinc-500">Food cost</dt><dd className="tabular-nums">{r.fcp == null ? "—" : pct(r.fcp)}</dd></div>
-          </dl>
-        </li>)}
-        {!filtered.length && <li className="py-8 text-center text-sm text-zinc-500">{rows.length ? "No recipes match your filters." : "No recipes yet."}</li>}
-      </ul>
+      </div>
+      {more > 0 && <div className="mt-3 text-center"><Button type="button" variant="secondary" onClick={() => update({ show: String(shown.length + PAGE) }, true)}>Show {more} more</Button></div>}
     </div>
   );
 }
 
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "rounded-full px-3 py-1 transition-colors",
-        active
-          ? "border border-transparent bg-primary text-white"
-          : "border border-hairline bg-canvas text-zinc-600 hover:border-zinc-400",
-      )}
-    >
-      {children}
-    </button>
-  );
+function Amount({ label, children }: { label: string; children: ReactNode }) {
+  return <td role="cell" className="basis-[calc(50%-0.5rem)] tabular-nums text-zinc-600 md:whitespace-nowrap md:px-3 md:py-1 md:text-right">
+    <span className="block text-zinc-500 md:hidden">{label}</span>{children}
+  </td>;
 }
 
 function RecipePriceStatus({ row }: { row: RecipeRow }) {

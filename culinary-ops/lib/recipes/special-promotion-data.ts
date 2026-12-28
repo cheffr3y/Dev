@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { generateProdCode } from "../prep/prep";
+import { PROMOTED_CATEGORY } from "./recipe-categories";
 import { specialCostingSchema } from "./special-costing";
 import { planSpecialPromotion } from "./special-promotion";
 
@@ -27,7 +28,7 @@ export async function promoteSpecialCosting(db: PrismaClient, user: { id: string
         for (const recipe of plan.recipes) {
           const prodCode = generateProdCode(recipe.name, taken); taken.add(prodCode);
           const row = await tx.recipe.create({ data: {
-            name: recipe.name, category: "Specials", yieldQty: recipe.yieldQty, yieldUnit: recipe.yieldUnit, menuPrice: recipe.menuPrice, prodCode,
+            name: recipe.name, category: PROMOTED_CATEGORY, yieldQty: recipe.yieldQty, yieldUnit: recipe.yieldUnit, menuPrice: recipe.menuPrice, prodCode,
             items: { create: recipe.items.map(line => ({ itemId: line.itemId, quantity: line.quantity, unit: line.unit })) },
           } });
           if (recipe.components.length) await tx.recipeComponent.createMany({ data: recipe.components.map(line => ({

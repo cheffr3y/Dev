@@ -12,7 +12,9 @@ import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
 import { clearOldInventoryRecords, moveIngredientCategory } from "./actions";
 import { countRetiredRecords } from "@/lib/cleanup/retired-records";
 import { labelTags } from "@/lib/cleanup/label-tags";
+import { otherRecipeCategories } from "@/lib/recipes/recipe-categories";
 import { LabelReview } from "./LabelReview";
+import { RecipeCategories } from "./RecipeCategories";
 import { OldRecordsClear } from "@/components/OldRecordsClear";
 import { ingredientUsageSelect } from "@/lib/ingredients/ingredient-replacement";
 import { ingredientIntegrity } from "@/lib/dashboard/morning-pulse";
@@ -38,7 +40,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
       select: { id: true, name: true, category: true, allergens: true, diet: true, allergenReviewedAt: true, unitCost: true, unit: true, priceUpdatedAt: true, sku: true, gcode: true, vendorId: true, vendor: { select: { name: true } }, _count: { select: ingredientUsageSelect } },
       orderBy: { name: "asc" },
     }),
-    prisma.recipe.findMany({ select: { id: true, name: true, instructions: true }, orderBy: { name: "asc" } }),
+    prisma.recipe.findMany({ select: { id: true, name: true, category: true, instructions: true }, orderBy: { name: "asc" } }),
     prisma.recipeItem.findMany({
       select: { quantity: true, unit: true, recipe: { select: { id: true, name: true } }, item: { select: { id: true, name: true, unit: true, ...measurementSelect } } },
     }),
@@ -70,6 +72,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
   const noMethod = methods.filter(({ steps }) => steps.length === 0).map(({ recipe }) => recipe);
   const clipped = methods.map(({ recipe, steps }) => ({ recipe, steps: steps.map((text, i) => ({ n: i + 1, text })).filter(({ text }) => stepLooksClipped(text)) }))
     .filter(({ steps }) => steps.length);
+  const otherCategories = otherRecipeCategories(recipes);
   const noisyNames = items.filter((item) => nameHasNotes(item.name));
   // Folded in from the old /items/cleanup page (roadmap 3.10).
   const usage = (item: (typeof items)[number]) => Object.values(item._count).reduce((sum, count) => sum + count, 0);
@@ -85,7 +88,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
     { id: "prices", label: "Prices", count: missingPrice.length + stalePrice.length + integrity.length },
     { id: "duplicates", label: "Duplicates", count: duplicates.length + categoryGroups.length },
     { id: "units", label: "Units", count: units.length },
-    { id: "recipes", label: "Recipes & names", count: noMethod.length + clipped.length + noisyNames.length },
+    { id: "recipes", label: "Recipes & names", count: otherCategories.length + noMethod.length + clipped.length + noisyNames.length },
     { id: "unused", label: "Unused", count: unused.length },
   ];
 
@@ -241,6 +244,13 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
     {/* Recipes & names */}
     <section id="recipes" className="scroll-mt-28 space-y-4">
       <SectionTitle title="Recipes & names" note="Things that print wrong on recipe cards and order lists." />
+      <Card id="recipe-categories" className="scroll-mt-28">
+        <CardHeader><h3>Merge recipe categories ({otherCategories.length})</h3></CardHeader>
+        <div className="p-4 text-sm sm:p-5">
+          <p className="mb-2 text-zinc-600">Recipe categories that aren&apos;t on the approved list. {canEdit ? "Pick where each one belongs. Nothing moves until you confirm." : "A manager can move them."}</p>
+          {otherCategories.length ? <RecipeCategories groups={otherCategories} canEdit={canEdit} /> : <Done>Every recipe uses an approved category.</Done>}
+        </div>
+      </Card>
       <Card>
         <CardHeader><h3>Steps that may be missing a first letter ({clipped.length} recipes)</h3></CardHeader>
         <div className="p-4 text-sm sm:p-5">

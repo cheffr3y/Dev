@@ -11,6 +11,8 @@ import { unitLabel } from "@/lib/recipes/units";
 import { generateProdCode } from "@/lib/prep/prep";
 import { allergenLabels, parseAllergens, serializeAllergens } from "@/lib/recipes/allergens";
 import { parseDiet } from "@/lib/recipes/diet";
+import { CATEGORY_MERGED } from "@/lib/recipes/move-recipe-category";
+import { categoryToSave, isRecipeCategory } from "@/lib/recipes/recipe-categories";
 
 const recipeSchema = z.object({
   name: z.string().trim().min(1, "Name is required"),
@@ -108,7 +110,8 @@ async function logChange(
     });
     if (!recipe) return;
     const last = await tx.recipeChange.findFirst({
-      where: { recipeId },
+      // A category merge doesn't start a session: the next real edit still gets its own version.
+      where: { recipeId, summary: { not: CATEGORY_MERGED } },
       orderBy: { createdAt: "desc" },
       select: { createdAt: true, userId: true },
     });
@@ -193,6 +196,7 @@ function diffRecipe(prev: Record<string, unknown>, next: Record<string, unknown>
 export async function createRecipe(formData: FormData) {
   const user = await requireRole("MANAGER");
   const data = parseRecipe(formData);
+  if (!isRecipeCategory(data.category)) throw new Error("Pick a category from the list.");
   // Auto-generate the 3-char production code (hands-off; ban O/I/L; unique).
   const existing = await prisma.recipe.findMany({ select: { prodCode: true } });
   const prodCode = generateProdCode(data.name, new Set(existing.map((r) => r.prodCode)));
@@ -208,6 +212,7 @@ export async function updateRecipe(formData: FormData) {
   const id = String(formData.get("id"));
   const prev = await prisma.recipe.findUnique({ where: { id } });
   const data: ReturnType<typeof parseRecipe> & { dietOverride?: string | null; dietOverrideNote?: string | null } = parseRecipe(formData);
+  data.category = categoryToSave(data.category, prev?.category);
   // Only forms that show the dietary section post it; others leave it alone.
   if (formData.has("dietOverride")) {
     const dietOverride = parseDiet(String(formData.get("dietOverride") ?? ""));

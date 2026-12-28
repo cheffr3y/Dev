@@ -7,6 +7,7 @@ import { Button, Field, Input, LinkButton, PageHeader, Select } from "@/componen
 import { createRecipe } from "./actions";
 import { RecipesTable } from "./RecipesTable";
 import { dishGapNames } from "@/lib/ingredients/ingredient-scope";
+import { repeatedNames } from "@/lib/recipes/recipe-categories";
 import { RECIPE_CATEGORIES } from "@/lib/ingredients/categories";
 
 export default async function RecipesPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
@@ -36,6 +37,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
 
   // One entry per ingredient record used in a recipe, so the count matches Cleanup's price lists.
   const gaps = dishGapNames(recipes, recipes.map(recipe => ({ recipeId: recipe.id })));
+  const repeated = repeatedNames(recipes);
   const rows = recipes.map((r) => {
     const status = costStatus.get(r.id)!;
     const cost = status.total;
@@ -44,6 +46,8 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
     return {
       id: r.id,
       name: r.name,
+      prodCode: r.prodCode,
+      repeated: repeated.has(r.id) ? r.updatedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Chicago" }) : null,
       station: r.station,
       category: r.category,
       cost,

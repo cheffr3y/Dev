@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { AllergenPicker } from "@/components/AllergenPicker";
+import { AskDialog, type Question } from "@/components/AskDialog";
 import { SaveStatus } from "@/components/SaveStatus";
 import { Button } from "@/components/ui";
 import { useLeaveGuard } from "@/components/useLeaveGuard";
@@ -15,7 +16,6 @@ import { acceptLabelSuggestions, markChecked, setLabelAllergens, setLabelDiet, t
 // step that names every ingredient first. Ticks, scroll and the category filter stay put after a save.
 
 export type LabelRow = { id: string; name: string; category: string; detail: string; allergens: string; diet: string };
-type Question = { title: string; body: string; lines: { id: string; name: string; text: string; warn?: string }[]; yes: string; run: () => void };
 
 const seen = ({ id, allergens, diet }: LabelRow) => ({ id, allergens, diet });
 const tagText = (row: { allergens: string; diet: string }) => `${allergenLabels(parseAllergens(row.allergens)) || "No allergens tagged"} · ${row.diet ? dietLabel(parseDiet(row.diet)) : "Diet not tagged"}`;
@@ -123,7 +123,7 @@ export function LabelReview({ rows, limit, showAll }: { rows: LabelRow[]; limit:
       </>}
       {pending ? <SaveStatus state="saving" /> : note && <SaveStatus state={note.failed ? "error" : "saved"} message={note.text} />}
     </div>}
-    {question && <Ask question={question} onClose={() => setQuestion(null)} />}
+    {question && <AskDialog question={question} onClose={() => setQuestion(null)} />}
   </div>;
 }
 
@@ -200,20 +200,4 @@ function AllergenEditor({ name, tagged, saving, onSave, onCancel }: { name: stri
       <span className="text-xs text-zinc-500">Saves the tags only. The label still needs checking.</span>
     </div>
   </form>;
-}
-
-function Ask({ question, onClose }: { question: Question; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { const element = dialog.current; if (element && !element.open) element.showModal(); }, []);
-  return <dialog ref={dialog} aria-labelledby="label-question" onClose={onClose} className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-lg border border-hairline bg-canvas p-5 text-ink shadow-2xl backdrop:bg-ink/40">
-    <h2 id="label-question" className="font-display text-xl">{question.title}</h2>
-    <p className="mt-2 text-sm text-zinc-600">{question.body}</p>
-    <ul className="mt-3 max-h-[45vh] divide-y divide-hairline overflow-y-auto rounded border border-hairline text-sm" tabIndex={0} aria-label="Ingredients">
-      {question.lines.map((line) => <li key={line.id} className="px-3 py-2"><span className="font-medium">{line.name}</span><span className="block text-xs text-zinc-600">{line.text}</span>{line.warn && <span className="block text-xs font-medium text-watch-800">{line.warn}</span>}</li>)}
-    </ul>
-    <div className="mt-4 flex flex-wrap justify-end gap-2">
-      <Button type="button" variant="secondary" autoFocus onClick={() => dialog.current?.close()}>Cancel</Button>
-      <Button type="button" onClick={() => { dialog.current?.close(); question.run(); }}>{question.yes}</Button>
-    </div>
-  </dialog>;
 }
