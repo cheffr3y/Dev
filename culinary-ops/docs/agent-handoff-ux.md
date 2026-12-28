@@ -43,7 +43,20 @@ Run the full CI suite list before opening a pull request. Some suites depend on 
 
 **Decided by Jeff (December 27, 2026):** Today always shows every venue. The venue picker must not filter it. This settles 0.3 as Option B in the brief.
 
-**Still open, for 1.4:** which old recipe categories merge into which. Build the tool and propose a mapping. **Jeff approves it before any live recipe changes.**
+**Decided by Jeff (December 28, 2026), for 1.4:** Burger and Fish Fry join the approved recipe categories, which now has 21.
+
+**Still open, for 1.4:** what "gar" means. Cleanup gives it no suggestion, so someone should look at those recipes first. **Jeff approves the mapping before any live recipe changes.** The clear ones, which Cleanup suggests:
+
+| Old | Into |
+|---|---|
+| Burgers | Burger |
+| fish fry | Fish Fry |
+| Entree | Entrée |
+| Garnish / Finishing | Garnish |
+| Marinade / Brine | Marinade/Brine |
+| Salads | Salad |
+| Sides | Side |
+| Stocks | Stock/Broth |
 
 ---
 
@@ -348,6 +361,7 @@ Accepting a suggestion fills in the tag. It doesn't mark the label as checked.
 - **A merge leaves a note in each recipe's history,** but keeps the version and last-updated date, because nothing a cook follows changed. Printed cards stay current.
 - **Suggestions cover spelling only** (`lib/recipes/recipe-categories.ts`): case, accents, plurals, spaces around "/", or one half of a paired name. A different word, such as "gar", gets no suggestion.
 - **A recipe page left open during a merge** still saves its other changes and keeps the merged category.
+- **Burger and Fish Fry joined the approved list,** as Jeff decided.
 - **"Specials" isn't listed for merging.** The app files promoted specials there itself.
 - **One table for every screen.** On a phone each row reflows into a card, instead of drawing a second list. 75 rows show at first, then **Show more**.
 - **Menu and Food %** hide when no matching recipe has a menu price, counting matches not drawn yet.

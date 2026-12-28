@@ -3,6 +3,8 @@
 export const RECIPE_CATEGORIES = [
   "Starter",
   "Entrée",
+  "Burger",
+  "Fish Fry",
   "Side",
   "Salad",
   "Soup",

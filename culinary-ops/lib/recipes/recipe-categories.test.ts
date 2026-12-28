@@ -4,7 +4,7 @@ import { RECIPE_CATEGORIES } from "../ingredients/categories";
 import { categoryToSave, otherRecipeCategories, repeatedNames, suggestRecipeCategory } from "./recipe-categories";
 
 test("misspelled categories suggest the approved one; different words suggest nothing", () => {
-  const pairs = { Entree: "Entrée", entrees: "Entrée", "Marinade / Brine": "Marinade/Brine", Salads: "Salad", Sides: "Side", "side ": "Side", Stocks: "Stock/Broth", "Garnish / Finishing": "Garnish", Dressings: "Dressing/Vinaigrette", SAUCE: "Sauce" };
+  const pairs = { Entree: "Entrée", entrees: "Entrée", "Marinade / Brine": "Marinade/Brine", Salads: "Salad", Sides: "Side", "side ": "Side", Stocks: "Stock/Broth", "Garnish / Finishing": "Garnish", Dressings: "Dressing/Vinaigrette", SAUCE: "Sauce", Burgers: "Burger", "fish fry": "Fish Fry" };
   for (const [from, to] of Object.entries(pairs)) assert.equal(suggestRecipeCategory(from), to, from);
   for (const name of ["gar", "Mains", "Brunch", "", "Sauce / Soup", "Specials"]) assert.equal(suggestRecipeCategory(name), null, name);
   for (const name of RECIPE_CATEGORIES) assert.equal(suggestRecipeCategory(name), name);
