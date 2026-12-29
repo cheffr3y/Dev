@@ -46,17 +46,6 @@ export function ingredientPurchaseQuantity(quantity: number, unit: string, item:
   const factor = usable && !count ? item.yieldFactor ?? 1 : 1;
   return converted != null && positive(factor) && factor <= 1 && Number.isFinite(converted/factor) ? converted / factor : null;
 }
-/**
- * Edible yield % that raises what must be bought for this amount, or null when nothing is added.
- * Ordering uses a yield as soon as it's entered; recipe costs wait until it's applied.
- */
-export function orderingYieldPercent(unit: string, item: IngredientMeasure): number | null {
-  const factor = item.measurementReviewedAt && !item.usableCosting ? 1 : item.yieldFactor ?? 1;
-  const family = unitFamily(canonical(unit, item));
-  return (family === "weight" || family === "volume") && positive(factor) && factor < 1 ? factor * 100 : null;
-}
-/** The same, for recipe costs. */
-export const costingYieldPercent = (unit: string, item: IngredientMeasure) => item.measurementReviewedAt ? orderingYieldPercent(unit, item) : null;
 export function measurementSnapshot(item: IngredientMeasure & { unit: string }) {
   return { unit: item.unit, measurementReviewedAt: item.measurementReviewedAt instanceof Date ? item.measurementReviewedAt.toISOString() : item.measurementReviewedAt ?? null, eachLabel: item.eachLabel ?? "each", eachWeightOz: item.eachWeightOz ?? null, densityGPerMl: item.densityGPerMl ?? null, packQty: item.packQty ?? null, packUnit: item.packUnit ?? null };
 }

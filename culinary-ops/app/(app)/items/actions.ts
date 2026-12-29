@@ -12,10 +12,9 @@ import { ingredientUsageSelect } from "@/lib/ingredients/ingredient-replacement"
 export async function createItem(formData: FormData) {
   await requireRole("MANAGER");
   const data = parseIngredientForm(formData);
-  // No recipe uses a new ingredient yet, so its yield can count in costs from the start.
   // Only treat it as "priced" when a real cost was entered.
   await prisma.item.create({
-    data: { ...data, ...(data.yieldFactor != null && data.yieldFactor < 1 ? { usableCosting: true, measurementReviewedAt: new Date() } : {}), priceUpdatedAt: data.unitCost > 0 ? new Date() : null, allergenReviewedAt: ingredientReviewed(formData) ? new Date() : null },
+    data: { ...data, priceUpdatedAt: data.unitCost > 0 ? new Date() : null, allergenReviewedAt: ingredientReviewed(formData) ? new Date() : null },
   });
   revalidatePath("/", "layout");
 }
@@ -27,7 +26,7 @@ export async function updateItem(formData: FormData) {
   // Stamp priceUpdatedAt only when the cost actually moved, so freshness
   // reflects the last re-quote — not an unrelated edit to name/vendor/etc.
   const existing = await prisma.item.findUnique({ where: { id }, select: { unitCost: true, unit: true, measurementReviewedAt:true, packQty:true, packUnit:true, yieldFactor:true } });
-  if(existing?.measurementReviewedAt && ["unit","packQty","packUnit","yieldFactor"].some(key=>key in data && existing[key as keyof typeof existing]!==data[key as keyof typeof data])) throw new Error("Use Yield and pack to preview and apply measurement changes.");
+  if(existing?.measurementReviewedAt && ["unit","packQty","packUnit","yieldFactor"].some(key=>existing[key as keyof typeof existing]!==data[key as keyof typeof data])) throw new Error("Use Purchase, prep and recipe amounts to preview and apply measurement changes.");
   const priceChanged = existing != null && (existing.unitCost !== data.unitCost || existing.unit !== data.unit);
   await prisma.item.update({
     where: { id },

@@ -1,4 +1,3 @@
-import { buyText } from "@/lib/purchasing/shopping";
 import { NOT_VERIFIED, packetAllergenCheck } from "@/lib/recipes/likely-missing-data";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -200,7 +199,7 @@ export default async function FestivalPacketPage({ params }: { params: Promise<{
                       {category.items.map((item) => (
                         <tr key={item.itemId}>
                           <th scope="row" className="font-normal">{item.name}</th>
-                          <td className={styles.number}>{item.amounts.map((amount) => `${num(amount.qty)} ${amount.unit}${amount.buy ? ` (${buyText(amount).toLowerCase()})` : ""}`).join(" + ")}</td>
+                          <td className={styles.number}>{item.amounts.map((amount) => `${num(amount.qty)} ${amount.unit}`).join(" + ")}</td>
                         </tr>
                       ))}
                     </tbody>

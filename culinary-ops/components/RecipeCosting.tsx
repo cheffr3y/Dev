@@ -46,7 +46,7 @@ export function RecipeCosting({ costs, trends = {} }: { costs: RecipeCostSheet; 
               <tr key={line.id} className="border-b border-dotted border-[#E2DDD5]">
                 <th scope="row" className="py-1.5 pr-3 font-medium">
                   {line.name}
-                  {group.label === "Ingredients" && <span className="block text-[10px] font-normal text-zinc-500">AP: {money(line.unitCost, 5)} / {line.costUnit}{line.yieldPercent != null ? ` · Edible yield ${preciseNum(line.yieldPercent)}%${line.yieldApplied ? " applied" : " (no trim adjustment on this quantity)"}` : line.waitingYieldPercent != null ? ` · Edible yield ${preciseNum(line.waitingYieldPercent)}% entered, not in this cost yet` : " · No yield set"}{line.edibleUnitCost != null && <> · EP: {money(line.edibleUnitCost, 5)} / {line.costUnit}</>}</span>}
+                  {group.label === "Ingredients" && <span className="block text-[10px] font-normal text-zinc-500">AP: {money(line.unitCost, 5)} / {line.costUnit}{line.yieldPercent != null ? ` · Edible yield ${preciseNum(line.yieldPercent)}%${line.yieldApplied ? " applied" : " (no trim adjustment on this quantity)"}` : " · Yield not reviewed"}{line.edibleUnitCost != null && <> · EP: {money(line.edibleUnitCost, 5)} / {line.costUnit}</>}</span>}
                   {line.purchasedQuantity != null && <span className="block text-[10px] font-normal text-zinc-500">Purchased: {preciseNum(line.purchasedQuantity)} {line.purchasedUnit}</span>}
                   {!line.converted && <span className="block text-[9px] font-normal text-watch-800">Unit mismatch — verify cost</span>}
                 </th>
@@ -68,7 +68,7 @@ export function RecipeCosting({ costs, trends = {} }: { costs: RecipeCostSheet; 
           </tr>
         </tfoot>
       </table></div>
-      <p className="mt-2 text-[9px] text-zinc-500">AP = as-purchased price. EP = edible-portion cost after edible yield; line costs include applicable yield loss. Counts remain whole purchased items. Sub-recipe costs include their nested ingredients. Unit prices stay fixed when scaling.</p>
+      <p className="mt-2 text-[9px] text-zinc-500">AP = as-purchased price. EP = edible-portion cost after reviewed yield; line costs include applicable yield loss. Counts remain whole purchased items. Sub-recipe costs include their nested ingredients. Unit prices stay fixed when scaling.</p>
     </section>
   );
 }

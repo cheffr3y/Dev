@@ -20,25 +20,35 @@ try {
   async function login(target,role="admin") {await target.goto(`${base}/login`);await target.getByLabel("Email").fill(`${role}@local.test`);await target.getByLabel("Password").fill("local-smoke-only");await target.getByRole("button",{name:"Sign in",exact:true}).click();await target.waitForURL(`${base}/`);}
   await login(page);await page.goto(`${base}/items/${celery.id}`);
   const panel=page.getByLabel("Ingredient conversions and yield",{exact:true});
-  await panel.getByText("Weights and conversions",{exact:true}).click();
-  await panel.getByLabel("Reviewed cost unit",{exact:true}).fill("oz");await panel.getByLabel("Each label",{exact:true}).fill("head");await panel.getByLabel("Average purchased weight",{exact:true}).fill("20");await panel.getByLabel("Edible yield",{exact:true}).fill("90");
-  assert.match(await panel.innerText(),/3 head → 60 oz purchased → 54 oz edible/);
+  await panel.getByLabel("Reviewed cost unit",{exact:true}).fill("oz");await panel.getByLabel("Each label",{exact:true}).fill("head");await panel.getByLabel("Average purchased weight",{exact:true}).fill("20");await panel.getByLabel("Reviewed usable yield",{exact:true}).fill("90");
+  assert.match(await panel.innerText(),/3 head → 60 oz purchased → 54 oz usable/);
   await panel.getByRole("button",{name:"Preview recipe cost impact",exact:true}).click();
   await panel.getByRole("heading",{name:"Review 2 affected recipes",exact:true}).waitFor();
   const row=panel.getByRole("row").filter({hasText:"Soigne celery prep"});assert.match(await row.innerText(),/\$36.00.*\$2.00/s);
   assert.equal((await db.item.findUniqueOrThrow({where:{id:celery.id}})).unit,"each");
   await db.recipeItem.updateMany({where:{recipeId:recipe.id},data:{quantity:10}});
-  await panel.getByRole("checkbox").check();await panel.getByRole("button",{name:"Apply to recipes and ordering",exact:true}).click();await panel.getByRole("status").filter({hasText:"changed"}).waitFor();
+  await panel.getByRole("checkbox").check();await panel.getByRole("button",{name:"Apply reviewed measurements",exact:true}).click();await panel.getByRole("status").filter({hasText:"changed"}).waitFor();
   assert.equal((await db.item.findUniqueOrThrow({where:{id:celery.id}})).measurementRevision,0);
   await db.recipeItem.updateMany({where:{recipeId:recipe.id},data:{quantity:9}});
   await panel.getByRole("button",{name:"Preview recipe cost impact",exact:true}).click();await panel.getByRole("heading",{name:"Review 2 affected recipes",exact:true}).waitFor();
   assert.equal(await panel.getByRole("checkbox").isChecked(),false);await panel.getByRole("checkbox").check();
-  await panel.getByRole("button",{name:"Apply to recipes and ordering",exact:true}).click();await panel.getByRole("status").filter({hasText:"Applied."}).waitFor();
+  await panel.getByRole("button",{name:"Apply reviewed measurements",exact:true}).click();await panel.getByRole("status").filter({hasText:"Measurements applied"}).waitFor();
   const reviewed=await db.item.findUniqueOrThrow({where:{id:celery.id}});assert.equal(reviewed.unit,"oz");assert.equal(reviewed.unitCost,.2);assert.equal(await db.ingredientMeasurementChange.count({where:{itemId:celery.id}}),1);
   await page.screenshot({path:`${output}/measurements.png`,fullPage:true});
-  await page.goto(`${base}/recipes/${recipe.id}`);await page.getByText("Buy 10 oz",{exact:true}).waitFor();await page.getByText("90% yield",{exact:true}).waitFor();
+  await page.goto(`${base}/recipes/${recipe.id}`);await page.getByText("Buy 10 oz",{exact:true}).waitFor();
   await page.goto(`${base}/recipes/${recipe.id}/print?costs=1`);const costs=page.getByRole("region",{name:"Recipe Costing",exact:true});assert.match(await costs.innerText(),/Purchased: 10 oz/);assert.match(await costs.innerText(),/\$2.00/);
   await page.goto(`${base}/menus/${menu.id}`);await page.getByRole("img",{name:/Food cost 40.0%/}).waitFor();
+  // The side panel does the same work, and its ingredient form never posts a price for the old unit.
+  await page.goto(`${base}/recipes/${recipe.id}`);await page.getByRole("region",{name:/^About /}).getByRole("link").first().click();
+  const side=page.getByRole("dialog"),rate=side.getByLabel("Unit cost ($)",{exact:true});
+  for(const [unit,cost] of [["lb",3.2],["oz",.2]]){
+    await side.getByLabel("Reviewed cost unit",{exact:true}).fill(unit);await side.getByRole("button",{name:"Preview recipe cost impact",exact:true}).click();
+    await side.locator("#ingredient-measurements").getByRole("checkbox").check();await side.getByRole("button",{name:"Apply reviewed measurements",exact:true}).click();
+    await side.getByText(/Measurements applied/).waitFor();await page.waitForFunction(value=>[...document.querySelectorAll("dialog input[name=unitCost]")].some(input=>Number(input.value)===value),cost);
+    await side.getByLabel("Pack size",{exact:true}).fill(`case ${unit}`);await side.getByRole("button",{name:"Save ingredient",exact:true}).click();await side.getByText("Ingredient saved.",{exact:true}).waitFor();
+    const saved=await db.item.findUniqueOrThrow({where:{id:celery.id}});assert.equal(saved.unit,unit);assert.ok(Math.abs(saved.unitCost-cost)<1e-9);assert.equal(saved.packSize,`case ${unit}`);
+  }
+  assert.equal(Number(await rate.inputValue()),.2);await page.screenshot({path:`${output}/side-panel.png`});await side.getByRole("button",{name:"Close inspector",exact:true}).click();await side.waitFor({state:"detached"});
   const pdf=await PDFDocument.create(),font=await pdf.embedFont(StandardFonts.Courier),sheet=pdf.addPage([1000,800]);
   for(let i=0;i<10;i++)sheet.drawText("99010 CELERY HEAD 1/1EA 3 EA 4.40 13.20",{x:35,y:750-i*55,size:16,font});
   const bytes=Buffer.from(await pdf.save());

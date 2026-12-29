@@ -34,14 +34,3 @@ test("count units round up on the pull list", () => {
   const amounts = buildShoppingList([{ recipeId: "r", recipeName: "R", requestedQty: 1, requestedUnit: "each" }], [recipe]).categories[0].items[0].amounts;
   assert.deepEqual(amounts, [{ qty: 11, unit: "each" }]);
 });
-
-test("trim loss adds a buy amount by weight, never to counts or as-bought recipes", () => {
-  const amounts = (unit: string, measure: object) => buildShoppingList([{ recipeId: "r", recipeName: "R", requestedQty: 1, requestedUnit: "each" }],
-    [{ id: "r", yieldQty: 1, yieldUnit: "each", components: [], items: [{ itemId: "pear", name: "Pear", category: "Produce", quantity: 9, unit, measure: { unit: "oz", yieldFactor: 0.9, ...measure } }] }]).categories[0].items[0].amounts[0];
-  const reviewed = { measurementReviewedAt: "2026-12-01", usableCosting: true };
-  assert.ok(Math.abs(amounts("oz", reviewed).buy!.qty - 10) < 1e-9);
-  assert.ok(Math.abs(amounts("oz", {}).buy!.qty - 10) < 1e-9); // ordering uses an entered yield before costs do
-  assert.equal(amounts("oz", { ...reviewed, usableCosting: false }).buy, undefined);
-  assert.equal(amounts("oz", { ...reviewed, yieldFactor: 1 }).buy, undefined);
-  assert.equal(amounts("each", reviewed).buy, undefined);
-});

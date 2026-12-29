@@ -1,4 +1,3 @@
-import { buyText } from "@/lib/purchasing/shopping";
 import { sentenceCase } from "@/lib/format/sentence-case";
 import { loadBanquetRevision } from "@/lib/banquets/banquet-baseline-data";
 import { BanquetRevision } from "@/components/BanquetRevision";
@@ -256,7 +255,6 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
                               {it.amounts.map((a, j) => (
                                 <div key={j}>
                                   {num(a.qty)} <span className="text-zinc-500">{a.unit}</span>
-                                  {a.buy && <span className="block text-xs font-normal text-zinc-600">{buyText(a)}</span>}
                                 </div>
                               ))}
                             </td>

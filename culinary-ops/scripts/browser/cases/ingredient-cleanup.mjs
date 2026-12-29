@@ -36,9 +36,9 @@ try {
   const ingredient = page.locator("#ingredientForm");
   await ingredient.getByLabel("Pack quantity", { exact: true }).fill("160");
   await ingredient.getByLabel("Pack unit", { exact: true }).fill("oz");
+  await ingredient.getByLabel("Usable yield factor").fill("0.9");
   await save(page, ingredient, "Save"); await page.reload();
   assert.equal(await ingredient.getByLabel("Pack quantity", { exact: true }).inputValue(), "160");
-  assert.equal(await page.getByLabel("Edible yield", { exact: true }).count(), 1); // yield is asked for once
   await page.getByRole("link", { name: "Cleanup test salad", exact: true }).waitFor();
   await screenshot(page, "ingredient-editor.png");
   await page.goto(`${base}/recipes`);

@@ -1,4 +1,3 @@
-import { buyText } from "@/lib/purchasing/shopping";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
@@ -224,7 +223,6 @@ export default async function FestivalPrepSheetPage({ params }: { params: Promis
                           {it.amounts.map((a, i) => (
                             <div key={i}>
                               {num(a.qty)} <span className="font-normal text-zinc-600">{a.unit}</span>
-                              {a.buy && <span className="block text-xs font-normal text-zinc-600">{buyText(a)}</span>}
                             </div>
                           ))}
                         </td>

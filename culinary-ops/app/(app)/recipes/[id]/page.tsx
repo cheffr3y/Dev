@@ -1,5 +1,5 @@
 import { byproductUseSelect } from "@/lib/recipes/byproducts";
-import { measurementSelect, costingYieldPercent, recipePurchaseQuantity } from "@/lib/ingredients/measurements";
+import { measurementSelect, recipePurchaseQuantity } from "@/lib/ingredients/measurements";
 import { PriceTrend } from "@/components/PriceTrend";
 import { loadPriceTrends } from "@/lib/invoices/price-trends-data";
 import Link from "next/link";
@@ -190,7 +190,7 @@ export default async function RecipeDetailPage({ params, searchParams }: { param
       return { id: ri.id, kind: "item", refId: ri.item.id, name: ri.item.name, quantity: ri.quantity, unit: ri.unit, note: ri.note, group: ri.groupName,
         cost: fresh.unpriced || !line.converted ? null : line.cost,
         flag: fresh.unpriced ? "No price" : !line.converted ? `${unitLabel(ri.unit)} can’t convert to ${unitLabel(ri.item.unit)}` : null,
-        purchased: ri.item.measurementReviewedAt ? { quantity: recipePurchaseQuantity(ri.quantity, ri.unit, ri.item), unit: ri.item.unit, yieldPercent: costingYieldPercent(ri.unit, ri.item) } : null,
+        purchased: ri.item.measurementReviewedAt ? { quantity: recipePurchaseQuantity(ri.quantity, ri.unit, ri.item), unit: ri.item.unit } : null,
         price: fresh.unpriced ? null : `${money(ri.item.unitCost, 5)} per ${unitLabel(ri.item.unit)}`, priceNote: fresh.unpriced ? null : fresh.stale ? "Over 90 days old" : fresh.label, old: fresh.stale,
         allergens: allergenLabels(parseAllergens(ri.item.allergens)), trend: priceTrends[ri.item.id] ?? null, impact: impact("item", ri.item.id) };
     }),
@@ -297,7 +297,7 @@ export default async function RecipeDetailPage({ params, searchParams }: { param
                           <div className="mt-1 flex flex-wrap items-center gap-2">{parseAllergens(ri.item.allergens).length > 0 && <AllergenBadges allergens={ri.item.allergens} />}{ri.note && <span className="text-xs text-zinc-500">{ri.note}</span>}{ri.groupName && <span className="text-xs text-gold">{ri.groupName}, {ri.sortOrder}</span>}</div>
                           {!lc.converted && <span title={ri.item.measurementReviewedAt ? "Reviewed ingredient conversion is unavailable; cost remains unknown." : `Can't convert ${unitLabel(ri.unit)} to ${unitLabel(ri.item.unit)} — cost assumes quantity is in ${unitLabel(ri.item.unit)}.`}><Badge color="amber">Unit mismatch</Badge></span>}
                         </td>
-                        <td className="text-right tabular-nums"><ScaledQuantity quantity={ri.quantity} unit={ri.unit} />{ri.item.measurementReviewedAt && <span className="block text-xs text-zinc-500">Purchased: {purchased == null ? "Needs review" : <><ScaledQuantity quantity={purchased} unit={ri.item.unit} purchased />{costingYieldPercent(ri.unit, ri.item) != null && ` at ${preciseNum(costingYieldPercent(ri.unit, ri.item)!)}% yield`}</>}</span>}</td>
+                        <td className="text-right tabular-nums"><ScaledQuantity quantity={ri.quantity} unit={ri.unit} />{ri.item.measurementReviewedAt && <span className="block text-xs text-zinc-500">Purchased: {purchased == null ? "Needs review" : <ScaledQuantity quantity={purchased} unit={ri.item.unit} purchased />}</span>}</td>
                         <td className="text-right text-xs">{freshness.unpriced ? <Badge color="amber">No price</Badge> : <><span className="tabular-nums">{money(ri.item.unitCost, 5)}/{unitLabel(ri.item.unit)}</span><span className={`mt-1 block text-xs ${freshness.stale ? "text-watch-700" : freshness.untracked ? "text-zinc-500" : "text-good-600"}`}>{freshness.stale ? <Badge color="amber">Over 90 days old</Badge> : freshness.label}</span>{priceTrends[ri.item.id] && <PriceTrend trend={priceTrends[ri.item.id]} />}</>}</td>
                         <td className="text-right font-medium"><ScaledCost value={freshness.unpriced ? null : lc.cost} share={complete && totalCost > 0 ? lc.cost / totalCost * 100 : null} /></td>
                         {editing && <td className="recipe-row-actions"><RecipeIngredientEditor recipeId={recipe.id} line={ri} groupNames={groupNames} /><form action={removeRecipeItem}><input type="hidden" name="id" value={ri.id} /><input type="hidden" name="recipeId" value={recipe.id} /><ConfirmSubmitButton message={`Remove ${ri.item.name} from ${recipe.name}?`} className="text-xs text-safety-600 hover:underline" aria-label={`Remove ${ri.item.name}`}>Remove</ConfirmSubmitButton></form></td>}

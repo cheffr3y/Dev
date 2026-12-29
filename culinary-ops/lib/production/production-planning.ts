@@ -1,4 +1,4 @@
-import { convertIngredientQty, ingredientPurchaseQuantity, orderingYieldPercent, type IngredientMeasure } from "../ingredients/measurements";
+import { convertIngredientQty, ingredientPurchaseQuantity, type IngredientMeasure } from "../ingredients/measurements";
 import { businessDate } from "../prep/prep-dates";
 import { convertQty } from "../recipes/units";
 import { countsOrders } from "../menus/custom-menu";
@@ -23,7 +23,7 @@ export function planningRange(from: string, to: string) {
 export function buildPurchasingList(sources: PlanningSource[], recipes: ShoppingRecipeNode[], catalog: PurchasingItem[]) {
   const items = new Map(catalog.map(item => [item.id, item]));
   const warnings = new Set<string>();
-  type Row = { key: string; itemId: string; name: string; category: string; vendor: string; unit: string; quantity: number; basis: string; yieldPercent: number | null;
+  type Row = { key: string; itemId: string; name: string; category: string; vendor: string; unit: string; quantity: number; basis: string;
     packSize: string | null; sku: string | null; suggestedPacks: number | null; packQtyInUnit: number | null; contributions: Array<{ sourceId: string; event: string; quantity: number }> };
   const rows: Row[] = [];
   const buckets = new Map<string, Row[]>();
@@ -75,11 +75,10 @@ export function buildPurchasingList(sources: PlanningSource[], recipes: Shopping
         const basis = converted != null && validYield ? "Raw purchase quantity" : "Recipe-use quantity — review";
         const match = buckets.get(c.itemId)?.find(row => row.basis === basis && convertQty(quantity, unit, row.unit) != null);
         const row = match ?? { key: `${c.itemId}:${rows.length}`, itemId: c.itemId, name: c.name, category: c.category,
-          vendor: item?.vendor?.name ?? "Unassigned vendor", unit, basis, yieldPercent: null, quantity: 0, packSize: item?.packSize ?? null, sku: item?.sku ?? null,
+          vendor: item?.vendor?.name ?? "Unassigned vendor", unit, basis, quantity: 0, packSize: item?.packSize ?? null, sku: item?.sku ?? null,
           suggestedPacks: null, packQtyInUnit: null, contributions: [] };
         const added = convertQty(quantity, unit, row.unit)!;
         row.quantity += added;
-        if (basis === "Raw purchase quantity" && measure) row.yieldPercent ??= orderingYieldPercent(c.unit, measure);
         const contribution = row.contributions.find(part => part.sourceId === source.id);
         if (contribution) contribution.quantity += added;
         else row.contributions.push({ sourceId: source.id, event: `${source.name} · ${source.date ?? "Undated"} · ${source.destination}`, quantity: added });

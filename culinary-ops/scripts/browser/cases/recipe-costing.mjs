@@ -54,7 +54,7 @@ try {
   await inspector.getByRole("heading", { name: "Roma Tomato", exact: true }).waitFor();
   // The whole ingredient is editable here, and closing never drops typing silently.
   const pack = inspector.getByLabel("Pack size", { exact: true }), saveItem = inspector.getByRole("button", { name: "Save ingredient", exact: true });
-  await inspector.getByLabel("Edible yield", { exact: true }).waitFor();
+  await inspector.getByLabel("Reviewed usable yield", { exact: true }).waitFor();
   assert.ok(await inspector.evaluate(element => element.scrollWidth <= element.clientWidth));
   assert.equal(await saveItem.isDisabled(), true);
   await pack.fill("25 lb case");

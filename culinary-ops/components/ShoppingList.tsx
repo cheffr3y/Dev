@@ -4,7 +4,7 @@
 // so the prep team can pull or buy everything before building.
 
 import { num } from "@/lib/recipes/costing";
-import { buyText, type ShoppingList } from "@/lib/purchasing/shopping";
+import type { ShoppingList } from "@/lib/purchasing/shopping";
 
 export function ShoppingListBody({ list }: { list: ShoppingList }) {
   return (
@@ -35,7 +35,6 @@ export function ShoppingListBody({ list }: { list: ShoppingList }) {
                       {it.amounts.map((a, i) => (
                         <div key={i}>
                           {num(a.qty)} <span className="font-normal text-zinc-600">{a.unit}</span>
-                          {a.buy && <span className="block text-xs font-normal text-zinc-600">{buyText(a)}</span>}
                         </div>
                       ))}
                     </td>

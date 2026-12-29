@@ -1,4 +1,3 @@
-import { buyText } from "@/lib/purchasing/shopping";
 import { loadBanquetRevision } from "@/lib/banquets/banquet-baseline-data";
 import { BanquetRevision } from "@/components/BanquetRevision";
 import { AtelierHeader } from "@/components/AtelierHeader";
@@ -132,7 +131,6 @@ export default async function BanquetPrepSheetPage({ params }: { params: Promise
                           {it.amounts.map((a, i) => (
                             <div key={i}>
                               {num(a.qty)} <span className="font-normal text-zinc-600">{a.unit}</span>
-                              {a.buy && <span className="block text-xs font-normal text-zinc-600">{buyText(a)}</span>}
                             </div>
                           ))}
                         </td>

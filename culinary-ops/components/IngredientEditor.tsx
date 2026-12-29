@@ -16,6 +16,21 @@ export function IngredientEditor({ item: loaded, vendors, onSaved }: { item: Ite
   const [dirty, setDirty] = useState(false), [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false), [message, setMessage] = useState("");
   useEffect(() => { if (form.current) saved.current = formValue(form.current); }, []);
+  // Applying a measurement change moves these on the server; the form must not post the old ones back.
+  const applied = useRef(item.measurementRevision);
+  useEffect(() => {
+    if (!form.current || applied.current === item.measurementRevision) return;
+    applied.current = item.measurementRevision;
+    const before = new Map<string, unknown>(JSON.parse(saved.current)), unitMoved = before.get("unit") !== item.unit;
+    const next = { unit: item.unit, unitCost: String(item.unitCost), packQty: String(item.packQty ?? ""), packUnit: item.packUnit ?? "", yieldFactor: String(item.yieldFactor) };
+    for (const [name, value] of Object.entries(next)) {
+      const input = form.current.elements.namedItem(name);
+      // A price still being typed stays, unless the unit it was typed for has changed.
+      if (input instanceof HTMLInputElement && (name !== "unitCost" || unitMoved || input.value === before.get(name))) input.value = value;
+    }
+    saved.current = JSON.stringify((JSON.parse(saved.current) as [string, unknown][]).map(([name, value]) => [name, name in next ? next[name as keyof typeof next] : value]));
+    setDirty(formValue(form.current) !== saved.current);
+  }, [item.measurementRevision, item.unit, item.unitCost, item.packQty, item.packUnit, item.yieldFactor]);
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => { if (root.current?.querySelector('[data-unsaved="true"], [aria-busy="true"]')) event.preventDefault(); };
     window.addEventListener("beforeunload", warn);
