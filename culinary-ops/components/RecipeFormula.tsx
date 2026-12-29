@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { PriceTrend as Trend } from "@/lib/invoices/price-trends";
 import { withPriceChange, type PriceImpactRecipe } from "@/lib/recipes/price-impact";
-import { money, pct, unitMoney } from "@/lib/recipes/costing";
+import { money, pct, unitMoney, preciseNum } from "@/lib/recipes/costing";
 import { InspectorLink } from "./InspectorLink";
 import { PriceTrend } from "./PriceTrend";
 import { ScaledCost, ScaledQuantity, useRecipeWorkspace } from "./RecipeWorkspace";
@@ -16,7 +16,7 @@ export type FormulaRow = {
   /** Null when it can't be costed; `flag` says why. */
   cost: number | null;
   flag: string | null;
-  purchased: { quantity: number | null; unit: string } | null;
+  purchased: { quantity: number | null; unit: string; yieldPercent: number | null } | null;
   price: string | null; priceNote: string | null; old: boolean;
   allergens: string; trend: Trend | null;
   impact: { batchPart: number; dishes: PriceImpactRecipe[] } | null;
@@ -39,7 +39,7 @@ export function RecipeFormula({ rows, total }: { rows: FormulaRow[]; total: numb
       <tbody className="divide-y divide-line">{rows.map((row) => {
         const on = row.id === current?.id;
         return <tr key={row.id} id={row.kind === "item" ? `formula-item-${row.refId}` : undefined} aria-selected={on}>
-          <td className="py-1 pl-2 pr-3 font-medium"><ScaledQuantity quantity={row.quantity} unit={row.unit} />{row.purchased && <span className="block text-[13px] font-normal text-muted">Buy {row.purchased.quantity === null ? "needs review" : <ScaledQuantity quantity={row.purchased.quantity} unit={row.purchased.unit} purchased />}</span>}</td>
+          <td className="py-1 pl-2 pr-3 font-medium"><ScaledQuantity quantity={row.quantity} unit={row.unit} />{row.purchased && <span className="block text-[13px] font-normal text-muted">Buy {row.purchased.quantity === null ? "needs review" : <ScaledQuantity quantity={row.purchased.quantity} unit={row.purchased.unit} purchased />}</span>}{row.purchased?.yieldPercent != null && <span className="block text-[13px] font-normal text-muted">{preciseNum(row.purchased.yieldPercent)}% yield</span>}</td>
           <th scope="row" className="py-1 pr-3 text-left font-normal"><button type="button" aria-pressed={on} onClick={() => pick(row.id)} className="min-h-11 w-full text-left [overflow-wrap:anywhere]">{row.name}
             {(row.note || row.group || row.kind === "byproduct") && <span className="block text-[13px] text-muted">{[row.group, row.note].filter(Boolean).join(", ")}</span>}
             {row.flag && <span className="block text-[13px] text-warn">{row.flag}</span>}</button></th>

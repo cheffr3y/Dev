@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RecipeCosting } from "../../components/RecipeCosting";
-import { costPerYieldUnit, costUnitLabel, money, type RecipeCostNode } from "./costing";
+import { costPerYieldUnit, costUnitLabel, kitchenUnitCost, money, type RecipeCostNode } from "./costing";
 import { recipeCostSheet, type CostSheetRecipe } from "./recipe-cost-sheet";
 
 const stock: RecipeCostNode = {
@@ -62,6 +62,17 @@ test("yield rates label servings, grams, ounces, volume and free-text yields cor
   assert.equal(grams.perUnit, 0.001);
   assert.equal(money(grams.perUnit, 5), "$0.001");
   assert.equal(costPerYieldUnit(4, 0), 0);
+});
+
+test("on-screen rates read per oz, fl oz or each, and free-text yields keep their unit", () => {
+  for (const [cost, yieldUnit, expected, unit] of [
+    [4.08, "lb", 0.255, "oz"], [8, "quart", 0.25, "fl oz"], [12.8, "gal", 0.1, "fl oz"], [0.5, "oz", 0.5, "oz"],
+    [6, "dozen", 0.5, "each"], [2, "servings", 2, "serving"], [9, "batch", 9, "batch"],
+  ] as const) {
+    const shown = kitchenUnitCost(cost, yieldUnit);
+    assert.ok(Math.abs(shown.cost - expected) < 1e-9, yieldUnit);
+    assert.equal(shown.unit, unit);
+  }
 });
 
 test("print breakdown shows scaled costs, unit labels and optional menu pricing", () => {

@@ -40,12 +40,16 @@ test("replacement blocks ambiguous measurement bases and conflicting line units"
 
 test("ingredient editor round-trips structured packs, custom categories, yield and allergen tags", () => {
   const form = new FormData();
-  for (const [key, value] of Object.entries({ name: "Tomato, Roma", category: "House produce", unit: "lb", unitCost: "1.23456", packSize: "2 x 10 lb", packQty: "20", packUnit: "lb", yieldFactor: "0.9", sku: "TOM", gcode: "G001", vendorId: "vendor" })) form.set(key, value);
+  for (const [key, value] of Object.entries({ name: "Tomato, Roma", category: "House produce", unit: "lb", unitCost: "1.23456", packSize: "2 x 10 lb", packQty: "20", packUnit: "lb", yieldPercent: "90", sku: "TOM", gcode: "G001", vendorId: "vendor" })) form.set(key, value);
   form.append("allergen", "soy"); form.append("allergen", "milk");
   const item = parseIngredientForm(form);
   assert.equal(item.category, "House produce"); assert.equal(item.packQty, 20);
   assert.equal(item.packUnit, "lb"); assert.equal(item.yieldFactor, 0.9);
   assert.equal(item.unitCost, 1.23456); assert.equal(item.allergens, "milk,soy");
+  form.set("yieldPercent", "120"); assert.throws(() => parseIngredientForm(form));
+  for (const key of ["packQty", "packUnit", "yieldPercent"]) form.delete(key);
+  const partial = parseIngredientForm(form); // the editor's main form: a missing field must never reset the saved one
+  for (const key of ["packQty", "packUnit", "yieldFactor"]) assert.equal(key in partial, false);
   form.set("packQty", "-1"); assert.throws(() => parseIngredientForm(form));
 });
 

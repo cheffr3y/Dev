@@ -6,7 +6,7 @@
 // the UI can flag the line.
 
 import { recipePurchaseQuantity, type IngredientMeasure } from "../ingredients/measurements";
-import { convertQty, unitLabel } from "./units";
+import { convertQty, unitFamily, unitLabel } from "./units";
 import type { ByproductUse } from "./byproducts";
 
 export type RecipeItemWithCost = {
@@ -150,6 +150,17 @@ export function costUnitLabel(yieldUnit: string): string {
   const unit = yieldUnit.trim();
   const serving = unit.match(/^(serving|portion)s?$/i);
   return serving ? serving[1].toLowerCase() : unitLabel(unit) || "unit";
+}
+
+const SMALL_UNITS = { weight: "oz", volume: "fl oz", count: "each" } as const;
+
+// The rate a chef reads: per oz for weight, per fl oz for volume, each for counts.
+// Servings, batches and other free-text yields keep their own unit. Display only:
+// menu price and food cost stay on the yield unit.
+export function kitchenUnitCost(perYieldUnit: number, yieldUnit: string): { cost: number; unit: string } {
+  const family = unitFamily(yieldUnit), small = family && SMALL_UNITS[family];
+  const size = small ? convertQty(1, yieldUnit, small) : null;
+  return small && size ? { cost: perYieldUnit / size, unit: small } : { cost: perYieldUnit, unit: costUnitLabel(yieldUnit) };
 }
 
 // --- Price integrity -------------------------------------------------------

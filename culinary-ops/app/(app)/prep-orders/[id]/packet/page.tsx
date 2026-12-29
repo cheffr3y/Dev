@@ -90,6 +90,7 @@ export default async function CookPacketPage({
       category: ri.item.category,
       quantity: ri.quantity,
       unit: ri.unit,
+      ...(ri.item.unit ? { measure: ri.item } : {}), // older packets didn\'t save it
     })),
     components: r.components,
   }));

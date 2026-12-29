@@ -1,3 +1,4 @@
+import { buyText } from "@/lib/purchasing/shopping";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -281,7 +282,7 @@ export default async function CustomMenuPacket({ params, searchParams }: { param
               {category.items.map((item) => <tr key={item.itemId}>
                 <td><span aria-hidden className="inline-block h-3 w-3 border border-zinc-500" /></td>
                 <th scope="row" className="font-normal">{item.name}</th>
-                <td className={styles.number}>{item.amounts.map((amount) => `${num(amount.qty)} ${amount.unit}`).join(" + ")}</td>
+                <td className={styles.number}>{item.amounts.map((amount) => `${num(amount.qty)} ${amount.unit}${amount.buy ? ` (${buyText(amount).toLowerCase()})` : ""}`).join(" + ")}</td>
               </tr>)}
             </tbody>)}
           </table>

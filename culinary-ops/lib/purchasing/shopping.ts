@@ -6,8 +6,8 @@ import type { IngredientMeasure } from "../ingredients/measurements";
 // instead of cost. The result is grouped by item category for the printout.
 
 import { convertQty, canConvert, displayMeasure } from "../recipes/units";
-import { convertIngredientQty } from "../ingredients/measurements";
-import { componentBatchFactor } from "../recipes/costing";
+import { convertIngredientQty, orderingYieldPercent } from "../ingredients/measurements";
+import { componentBatchFactor, num } from "../recipes/costing";
 
 // A recipe reduced to what the explosion needs: its raw items (with the parent
 // Item's identity/category for grouping) and its sub-recipe components.
@@ -36,7 +36,9 @@ export type ShoppingRootLine = {
 };
 
 // Display-ready amount (already rolled up to a natural unit).
-export type ShoppingAmount = { qty: number; unit: string };
+// `buy` is set only when trim loss means buying more than the recipes use.
+export type ShoppingAmount = { qty: number; unit: string; buy?: { qty: number; unit: string } };
+export const buyText = (amount: ShoppingAmount) => amount.buy ? `Buy ${num(amount.buy.qty)} ${amount.buy.unit}` : "";
 
 export type ShoppingListItem = {
   itemId: string;
@@ -66,7 +68,7 @@ export type ShoppingList = {
 type ItemAccumulator = {
   name: string;
   category: string;
-  buckets: Array<{ unit: string; qty: number }>;
+  buckets: Array<{ unit: string; qty: number; buy: number }>;
 };
 
 // Walk a recipe, adding its raw items (scaled by `factor`) and recursing into
@@ -111,9 +113,11 @@ export function buildShoppingList(roots: ShoppingRootLine[], recipes: ShoppingRe
       agg = { name, category, buckets: [] };
       items.set(itemId, agg);
     }
+    const trim = 100 / ((measure && orderingYieldPercent(unit, measure)) ?? 100);
     const bucket = agg.buckets.find((b) => canConvert(unit, b.unit));
     if (bucket) {
-      bucket.qty += convertQty(qty, unit, bucket.unit)!;
+      const converted = convertQty(qty, unit, bucket.unit)!;
+      bucket.qty += converted; bucket.buy += converted * trim;
       return;
     }
     // Weight ↔ volume ↔ each only when the ingredient records a density or
@@ -122,12 +126,12 @@ export function buildShoppingList(roots: ShoppingRootLine[], recipes: ShoppingRe
       for (const b of agg.buckets) {
         const converted = convertIngredientQty(qty, unit, b.unit, measure);
         if (converted != null) {
-          b.qty += converted;
+          b.qty += converted; b.buy += converted * trim;
           return;
         }
       }
     }
-    agg.buckets.push({ unit, qty });
+    agg.buckets.push({ unit, qty, buy: qty * trim });
   };
 
   for (const line of roots) {
@@ -148,7 +152,9 @@ export function buildShoppingList(roots: ShoppingRootLine[], recipes: ShoppingRe
   for (const [itemId, agg] of items) {
     const amounts = agg.buckets.map((b) => {
       const m = displayMeasure(b.qty, b.unit, false, true);
-      return { qty: m.qty, unit: m.label };
+      if (b.buy <= b.qty * (1 + 1e-9)) return { qty: m.qty, unit: m.label };
+      const buy = displayMeasure(b.buy, b.unit, false, true);
+      return { qty: m.qty, unit: m.label, buy: { qty: buy.qty, unit: buy.label } };
     });
     const arr = byCategory.get(agg.category) ?? [];
     arr.push({ itemId, name: agg.name, category: agg.category, amounts });

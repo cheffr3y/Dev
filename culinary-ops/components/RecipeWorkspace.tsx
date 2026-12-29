@@ -6,7 +6,7 @@ import Link from "next/link";
 import { AllergenSuggestions } from "./AllergenSuggestions";
 import { Button, Input, LinkButton } from "./ui";
 import type { LikelyMissing } from "@/lib/recipes/allergen-suggestions";
-import { costPerYieldUnit, costUnitLabel, foodCostPct, money, num, pct, preciseNum, unitMoney } from "@/lib/recipes/costing";
+import { costPerYieldUnit, costUnitLabel, foodCostPct, kitchenUnitCost, money, num, pct, preciseNum, unitMoney } from "@/lib/recipes/costing";
 import { allergenLabels, parseAllergens } from "@/lib/recipes/allergens";
 import { recipeFormValue } from "@/lib/recipes/recipe-form";
 import { displayMeasure } from "@/lib/recipes/units";
@@ -108,7 +108,8 @@ export function RecipeWorkspace({ recipe, canEdit, editing, saved, labelWarning,
   const perUnit = complete && Number(yieldQty) > 0 ? costPerYieldUnit(totalCost, Number(yieldQty)) : null;
   const price = menuPrice.trim() !== "" && Number.isFinite(Number(menuPrice)) ? Number(menuPrice) : null;
   const foodCost = perUnit == null ? null : foodCostPct(perUnit, price);
-  const costUnit = costUnitLabel(yieldUnit.trim() || recipe.yieldUnit);
+  const typedUnit = yieldUnit.trim() || recipe.yieldUnit, costUnit = costUnitLabel(typedUnit);
+  const small = kitchenUnitCost(perUnit ?? 0, typedUnit), smallCost = perUnit == null ? null : small.cost;
 
   useLeaveGuard({
     unsaved: () => editing && (dirty || saving || unfinishedRow(root.current)),
@@ -224,7 +225,7 @@ export function RecipeWorkspace({ recipe, canEdit, editing, saved, labelWarning,
       </div>
       <aside aria-label="Cost and details" data-recipe-tab="formula" hidden={activeTab !== "formula"} className="two-pane-panel">
         <section aria-label="Recipe cost overview" className="recipe-kpis">
-          <Kpi label={`Cost per ${costUnit}`}><p className="recipe-kpi-value" title={money(perUnit, 5)}>{unitMoney(perUnit)}</p>{!complete && <p className="recipe-kpi-note text-warn"><RecipeTabButton tab="dependencies">Incomplete. See what’s missing</RecipeTabButton></p>}</Kpi>
+          <Kpi label={`Cost per ${small.unit}`}><p className="recipe-kpi-value" title={money(smallCost, 5)}>{unitMoney(smallCost)}</p>{!complete && <p className="recipe-kpi-note text-warn"><RecipeTabButton tab="dependencies">Incomplete. See what’s missing</RecipeTabButton></p>}</Kpi>
           {perPlate && complete && !editing && <Kpi label={perPlate.label}><p className="recipe-kpi-value" title={money(perPlate.cost, 5)}>{unitMoney(perPlate.cost)}</p><p className="recipe-kpi-note">{perPlate.note}</p></Kpi>}
           <Kpi label="Batch cost"><p className="recipe-kpi-value"><ScaledCost plain value={complete ? totalCost : null} /></p>{complete && subRecipesCost > 0 && <p className="recipe-kpi-note"><ScaledCost plain value={ingredientsCost} /> ingredients, <ScaledCost plain value={subRecipesCost} /> sub-recipes</p>}</Kpi>
           {(editing || price !== null) && <Kpi label="Menu price">

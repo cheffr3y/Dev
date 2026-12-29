@@ -69,7 +69,7 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
         <div className="overflow-x-auto"><table className="atelier-table purchasing-table w-full text-left text-sm"><thead><tr><th>Vendor / ingredient</th><th>Required quantity</th><th>Pack reference</th><th>Event contributions</th><th>Stock checked / order</th></tr></thead>
           <tbody>{list?.rows.map(row => <tr key={row.key}>
             <td><span className="block text-xs">{row.vendor} · {row.category}</span><strong>{row.name}</strong>{row.sku && <span className="block text-xs">SKU {row.sku}</span>}</td>
-            <td className="tabular-nums">{preciseNum(row.quantity)} {row.unit}<span className="block font-sans text-xs">{row.basis}</span></td><td>{row.packSize || "Confirm vendor pack"}{row.suggestedPacks != null && <span className="block text-xs">{row.suggestedPacks} packs before stock</span>}</td>
+            <td className="tabular-nums">{preciseNum(row.quantity)} {row.unit}<span className="block font-sans text-xs">{row.basis}{row.yieldPercent != null && `, trim included at ${preciseNum(row.yieldPercent)}% yield`}</span></td><td>{row.packSize || "Confirm vendor pack"}{row.suggestedPacks != null && <span className="block text-xs">{row.suggestedPacks} packs before stock</span>}</td>
             <td>{row.contributions.map(part => <p key={part.sourceId} className="mb-1 text-xs">{part.event}: <strong>{preciseNum(part.quantity)} {row.unit}</strong></p>)}</td>
             <td className="print-write-in min-w-28">[  ] Stock<br />Order: __________</td>
           </tr>)}</tbody></table></div>
