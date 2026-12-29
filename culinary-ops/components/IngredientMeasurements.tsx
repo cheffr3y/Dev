@@ -10,10 +10,13 @@ import { Button, Card, Field, Input, Select } from "./ui";
 
 type Preview = { token: string; unitCost: number; unit: string; blocked: boolean; rows: { id: string; name: string; pricePending:boolean; before: number | null; after: number | null; lines: { id: string; quantity: number; unit: string; purchased: number | null }[] }[] };
 const optional = (value: string) => value.trim() ? Number(value) : null;
-export function IngredientMeasurements({ item, canEdit }: { item: Item; canEdit: boolean }) {
+export function IngredientMeasurements({ item, canEdit, onApplied }: { item: Item; canEdit: boolean; onApplied?: (message: string) => void }) {
   const [unit, setUnit] = useState(item.unit), [packQty, setPackQty] = useState(item.packQty?.toString() ?? ""), [packUnit, setPackUnit] = useState(item.packUnit ?? (item.packQty ? item.unit : ""));
   const [label, setLabel] = useState(item.eachLabel), [weight, setWeight] = useState(item.eachWeightOz?.toString() ?? ""), [density, setDensity] = useState(item.densityGPerMl?.toString() ?? ""), [yieldValue, setYield] = useState(String(item.yieldFactor * 100));
   const [usable, setUsable] = useState(item.measurementReviewedAt ? item.usableCosting : true), [confirmed, setConfirmed] = useState(false), [preview, setPreview] = useState<Preview | null>(null), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
+  // The ingredient form saves these too, so follow it.
+  const savedFields = [item.unit, item.packQty, item.packUnit, item.yieldFactor].join("|"), [seen, setSeen] = useState(savedFields);
+  if (seen !== savedFields) { setSeen(savedFields); setUnit(item.unit); setPackQty(item.packQty?.toString() ?? ""); setPackUnit(item.packUnit ?? (item.packQty ? item.unit : "")); setYield(String(item.yieldFactor * 100)); setPreview(null); setConfirmed(false); }
   const operation = useRef<string | null>(null), router = useRouter();
   const settings: MeasurementSettings = { unit, packQty: optional(packQty), packUnit: packUnit.trim() || null, eachLabel: label, eachWeightOz: optional(weight), densityGPerMl: optional(density), yieldFactor: Number(yieldValue) / 100, usableCosting: usable };
   const proposed = { ...item, ...settings };
@@ -29,7 +32,10 @@ export function IngredientMeasurements({ item, canEdit }: { item: Item; canEdit:
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
       if (action === "preview") setPreview(result);
-      else { setPreview(null); setConfirmed(false); setMessage("Measurements applied. Current recipe costs and purchasing use the reviewed basis."); router.refresh(); }
+      else { setPreview(null); setConfirmed(false);
+        const done = "Measurements applied. Current recipe costs and purchasing use the reviewed basis.";
+        if (onApplied) onApplied(done); else { setMessage(done); router.refresh(); }
+      }
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save this review. Retry the same change."); } finally { setBusy(false); }
   }
   return <Card id="ingredient-measurements" className="space-y-4 p-5" aria-label="Ingredient conversions and yield">

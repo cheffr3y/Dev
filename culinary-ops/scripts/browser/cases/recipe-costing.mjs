@@ -43,7 +43,7 @@ try {
 
   const soup = await openRecipe("Cleanup test soup");
   await setYield(5, "lb");
-  await page.getByText("Cost per lb", { exact: true }).waitFor();
+  await page.getByText("Cost per oz", { exact: true }).waitFor();
   await page.screenshot({ path: join(output, "recipe-detail-desktop.png"), caret: "initial" });
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -52,6 +52,28 @@ try {
   await item.click();
   const inspector = page.getByRole("dialog");
   await inspector.getByRole("heading", { name: "Roma Tomato", exact: true }).waitFor();
+  // The whole ingredient is editable here, and closing never drops typing silently.
+  const pack = inspector.getByLabel("Pack size", { exact: true }), saveItem = inspector.getByRole("button", { name: "Save ingredient", exact: true });
+  await inspector.getByLabel("Reviewed usable yield", { exact: true }).waitFor();
+  assert.ok(await inspector.evaluate(element => element.scrollWidth <= element.clientWidth));
+  assert.equal(await saveItem.isDisabled(), true);
+  await pack.fill("25 lb case");
+  await inspector.getByRole("button", { name: "Close inspector", exact: true }).click();
+  await inspector.getByRole("alert").filter({ hasText: "Some edits have not saved" }).waitFor();
+  await saveItem.click();
+  await inspector.getByText("Ingredient saved.", { exact: true }).waitFor();
+  assert.equal(await pack.inputValue(), "25 lb case");
+  await page.screenshot({ path: join(output, "ingredient-panel-phone.png") });
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.screenshot({ path: join(output, "ingredient-panel-desktop.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await inspector.waitFor();
+  assert.equal(await pack.inputValue(), "25 lb case");
+  await inspector.getByRole("button", { name: "Close inspector", exact: true }).click();
+  await inspector.waitFor({ state: "detached" });
+  await item.click();
+  await pack.waitFor();
   await inspector.getByRole("button", { name: "Close inspector", exact: true }).click();
   await inspector.waitFor({ state: "detached" });
   assert.equal(page.url(), soup);
@@ -85,10 +107,10 @@ try {
   assert.equal(await costs.count(), 0);
   console.log("Kitchen/costing toggle and 4x batch quantities, totals, fixed rates, and print visibility passed.");
 
-  for (const [qty, unit, label, amount] of [[1000, "gram", "g", "$0.00025"], [4, "servings", "serving", "$0.0625"]]) {
+  for (const [qty, unit, label, amount, shown] of [[1000, "gram", "g", "$0.00025", "oz"], [4, "servings", "serving", "$0.0625", "serving"]]) {
     await page.goto(soup);
     await setYield(qty, unit);
-    await page.getByText(`Cost per ${label}`, { exact: true }).waitFor();
+    await page.getByText(`Cost per ${shown}`, { exact: true }).waitFor();
     await page.getByRole("link", { name: "Print with Costing", exact: true }).click();
     await costs.getByText(`Cost / ${label}`, { exact: true }).waitFor();
     assert.ok((await costs.innerText()).includes(amount));

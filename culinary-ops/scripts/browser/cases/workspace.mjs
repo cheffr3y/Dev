@@ -118,7 +118,7 @@ try {
   await inspector.getByRole("link", { name: "Clipboard Sauce", exact: true }).click(); await inspector.getByRole("heading", { name: "Clipboard Sauce", exact: true }).first().waitFor();
   await inspector.getByRole("link", { name: "Clipboard Base", exact: true }).click(); await inspector.getByRole("heading", { name: "Clipboard Base", exact: true }).first().waitFor();
   await inspector.getByRole("link", { name: "Clipboard Butter", exact: true }).click(); await inspector.getByRole("heading", { name: "Clipboard Butter", exact: true }).waitFor();
-  await cost(inspector, "Clipboard Butter").fill("12"); await cost(inspector, "Clipboard Butter").press("Tab"); await saved(admin);
+  await inspector.getByLabel("Unit cost ($)", { exact: true }).fill("12"); await inspector.getByRole("button", { name: "Save ingredient", exact: true }).click(); await inspector.getByText("Ingredient saved.", { exact: true }).waitFor();
   await inspector.getByRole("button", { name: "Back", exact: true }).click(); await inspector.getByRole("heading", { name: "Clipboard Base", exact: true }).first().waitFor();
   await until(() => inspector.getByText("$12.00", { exact: true }).count().then(count => count > 0), "Nested recipe cost did not refresh");
   await admin.screenshot({ path: `${output}/recipe-inspector.png`, fullPage: true });

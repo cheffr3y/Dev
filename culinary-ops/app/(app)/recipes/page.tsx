@@ -3,7 +3,7 @@ import { Drawer, DrawerButton } from "@/components/Drawer";
 import { WorkspaceInspector } from "@/components/WorkspaceInspector";
 import { prisma } from "@/lib/db/prisma";
 import { requireUser, hasRole } from "@/lib/auth/session";
-import { buildCostStatus, buildPriceGapMap, costPerYieldUnit, costUnitLabel, foodCostPct, num } from "@/lib/recipes/costing";
+import { buildCostStatus, buildPriceGapMap, costPerYieldUnit, foodCostPct, kitchenUnitCost, num } from "@/lib/recipes/costing";
 import { Button, Field, Input, LinkButton, PageHeader, Select } from "@/components/ui";
 import { createRecipe } from "./actions";
 import { RecipesTable, type RecipeRow } from "./RecipesTable";
@@ -51,6 +51,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
   const rows: RecipeRow[] = recipes.map((r) => {
     const status = costStatus.get(r.id)!, gap = gapMap.get(r.id);
     const perUnit = costPerYieldUnit(status.total, r.yieldQty);
+    const small = kitchenUnitCost(perUnit, r.yieldUnit);
     const problems = recipeProblems(r, byId, status, { unpriced: names(gap?.unpriced), stale: names(gap?.stale) });
     return {
       id: r.id,
@@ -60,8 +61,8 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
       station: r.station,
       category: r.category,
       cost: status.total,
-      perUnit,
-      costUnit: costUnitLabel(r.yieldUnit),
+      perUnit: small.cost,
+      costUnit: small.unit,
       yieldText: `${num(r.yieldQty)} ${r.yieldUnit}`,
       menuPrice: r.menuPrice,
       // A margin is only shown for a complete cost; an estimate never reads as a food-cost %.

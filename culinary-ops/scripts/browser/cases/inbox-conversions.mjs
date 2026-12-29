@@ -38,6 +38,17 @@ try {
   await page.goto(`${base}/recipes/${recipe.id}`);await page.getByText("Buy 10 oz",{exact:true}).waitFor();
   await page.goto(`${base}/recipes/${recipe.id}/print?costs=1`);const costs=page.getByRole("region",{name:"Recipe Costing",exact:true});assert.match(await costs.innerText(),/Purchased: 10 oz/);assert.match(await costs.innerText(),/\$2.00/);
   await page.goto(`${base}/menus/${menu.id}`);await page.getByRole("img",{name:/Food cost 40.0%/}).waitFor();
+  // The side panel does the same work, and its ingredient form never posts a price for the old unit.
+  await page.goto(`${base}/recipes/${recipe.id}`);await page.getByRole("region",{name:/^About /}).getByRole("link").first().click();
+  const side=page.getByRole("dialog"),rate=side.getByLabel("Unit cost ($)",{exact:true});
+  for(const [unit,cost] of [["lb",3.2],["oz",.2]]){
+    await side.getByLabel("Reviewed cost unit",{exact:true}).fill(unit);await side.getByRole("button",{name:"Preview recipe cost impact",exact:true}).click();
+    await side.locator("#ingredient-measurements").getByRole("checkbox").check();await side.getByRole("button",{name:"Apply reviewed measurements",exact:true}).click();
+    await side.getByText(/Measurements applied/).waitFor();await page.waitForFunction(value=>[...document.querySelectorAll("dialog input[name=unitCost]")].some(input=>Number(input.value)===value),cost);
+    await side.getByLabel("Pack size",{exact:true}).fill(`case ${unit}`);await side.getByRole("button",{name:"Save ingredient",exact:true}).click();await side.getByText("Ingredient saved.",{exact:true}).waitFor();
+    const saved=await db.item.findUniqueOrThrow({where:{id:celery.id}});assert.equal(saved.unit,unit);assert.ok(Math.abs(saved.unitCost-cost)<1e-9);assert.equal(saved.packSize,`case ${unit}`);
+  }
+  assert.equal(Number(await rate.inputValue()),.2);await page.screenshot({path:`${output}/side-panel.png`});await side.getByRole("button",{name:"Close inspector",exact:true}).click();await side.waitFor({state:"detached"});
   const pdf=await PDFDocument.create(),font=await pdf.embedFont(StandardFonts.Courier),sheet=pdf.addPage([1000,800]);
   for(let i=0;i<10;i++)sheet.drawText("99010 CELERY HEAD 1/1EA 3 EA 4.40 13.20",{x:35,y:750-i*55,size:16,font});
   const bytes=Buffer.from(await pdf.save());
