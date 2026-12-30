@@ -11,6 +11,8 @@ export type Measure = { quantity: number; unit: string };
 export type ParsedLine = { raw: string; name: string; measures: Measure[]; note: string; group: string };
 export type ParsedRecipe = {
   name: string; category: string; station: string;
+  /** False when the category is only a guess from the name. An update keeps the recipe's own category then. */
+  categoryStated: boolean;
   yieldQty: number | null; yieldUnit: string; yieldText: string;
   prepMinutes: number | null; cookMinutes: number | null;
   shelfLife: string; storage: string; criticalNotes: string;
@@ -300,7 +302,7 @@ function specKind(label: string): "yield" | "yieldQty" | "yieldUnit" | "timing" 
 }
 
 function parseOne(lines: Line[], title: string): ParsedRecipe {
-  const recipe: ParsedRecipe = { name: title, category: "", station: "", yieldQty: null, yieldUnit: "servings", yieldText: "", prepMinutes: null, cookMinutes: null,
+  const recipe: ParsedRecipe = { name: title, category: "", categoryStated: false, station: "", yieldQty: null, yieldUnit: "servings", yieldText: "", prepMinutes: null, cookMinutes: null,
     shelfLife: "", storage: "", criticalNotes: "", allergens: [], allergenText: "", ingredients: [], steps: [], leftovers: [] };
   const method: Array<{ heading: string } | { label: string; detail: string; text: string; list: Line["list"] }> = [];
   const add = (current: string, text: string) => current ? `${current}\n${text}` : text;
@@ -387,6 +389,7 @@ function parseOne(lines: Line[], title: string): ParsedRecipe {
     else { open = -1; recipe.steps.push(step); }
   }
   recipe.allergens = allergensIn(recipe.allergenText);
+  recipe.categoryStated = recipe.category !== "";
   recipe.category ||= guessCategory(recipe.name, recipe.yieldText);
   return recipe;
 }

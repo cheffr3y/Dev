@@ -192,6 +192,7 @@ export function RecipeWorkspace({ recipe, canEdit, editing, saved, labelWarning,
               <Link href={`/recipes/${recipe.id}/print`} aria-label="Print Recipe Card">Print</Link>
               <Link href={`/recipes/${recipe.id}/print?costs=1`} aria-label="Print with Costing">Print with costing</Link>
             </div>
+            {canEdit && <LinkButton href={`/recipes/import?update=${recipe.id}`} variant="secondary">Paste an update</LinkButton>}
             {canEdit && !editing && <LinkButton href={`/recipes/${recipe.id}?edit=1`}>Edit recipe</LinkButton>}
             {editing && <><LinkButton href={`/recipes/${recipe.id}`} variant="secondary">Done editing</LinkButton>
               <Button type="submit" form="recipeForm" disabled={saving || !dirty}>{saving ? "Saving…" : "Save changes"}</Button></>}

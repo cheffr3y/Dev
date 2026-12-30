@@ -47,3 +47,9 @@ export function splitMethodAndNotes(instructions: string | null | undefined): { 
   }
   return { steps, notes };
 }
+
+/** The carried-over notes block, marker included, so a new method can keep it. Empty when there is none. */
+export function migratedNotes(steps: string[]): string[] {
+  const at = steps.findIndex((step) => MIGRATED_MARKER.test(step.trim()));
+  return at < 0 ? [] : steps.slice(at);
+}
