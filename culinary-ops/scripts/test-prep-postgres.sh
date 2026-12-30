@@ -37,6 +37,7 @@ node --import tsx --test lib/cleanup/label-tags.integration.test.ts
 node --import tsx --test lib/production/event-calendar.integration.test.ts
 node --import tsx --test lib/recipes/special-promotion.integration.test.ts
 node --import tsx --test lib/recipes/import-save.integration.test.ts
+node --import tsx --test lib/recipes/import-update.integration.test.ts
 node --import tsx --test lib/recipes/move-recipe-category.integration.test.ts
 node scripts/archive/test-annex-repairs.mjs
 if [ "${PREP_BROWSER_SMOKE:-0}" = "1" ]; then

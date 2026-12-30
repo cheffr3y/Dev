@@ -24,6 +24,12 @@ export const recipeImportSchema = z.object({
   lines: z.array(z.object({ source: text(300), target: importTargetSchema, quantity: z.number().finite().min(0).max(100000000), unit: text(40).min(1), note: text(1000), group: text(100) })).min(1, "Keep at least one ingredient.").max(200),
 }).strict();
 export type RecipeImport = z.infer<typeof recipeImportSchema>;
+/** A paste that changes a recipe already here. `basis` is the recipe as it was reviewed; `keep` holds lines the paste leaves out but the chef wants. */
+export const recipeUpdateSchema = recipeImportSchema.extend({
+  // An older recipe can still hold a category that isn't on the approved list; categoryToSave decides at the save.
+  category: text(100), recipeId: z.string().min(1).max(200), basis: z.string().min(1).max(200), keep: z.array(z.string().min(1).max(210)).max(200),
+}).strict();
+export type RecipeUpdate = z.infer<typeof recipeUpdateSchema>;
 export type ImportTarget = RecipeImport["lines"][number]["target"];
 
 export type ImportItem = IngredientMeasure & { id: string; name: string; unit: string };
@@ -62,11 +68,13 @@ export function unitProblem(unit: string, target: ImportTarget, catalog: ImportC
   return `${resolved.name} is ${target.kind === "recipe" ? "made" : "bought"} by the ${unitLabel(resolved.costUnit)}, so ${unitLabel(unit)} can't be costed. Enter ${family ? FAMILY_WORDS[family] : `it in ${resolved.costUnit}`} instead.`;
 }
 
-export function planImport(input: Pick<RecipeImport, "name" | "lines">, catalog: ImportCatalog): ImportPlan {
+/** `updating` is the recipe being changed: its own name is free to use, and nothing that contains it (`loops`, itself included) can go in it. */
+export function planImport(input: Pick<RecipeImport, "name" | "lines">, catalog: ImportCatalog, updating?: { id: string; loops: ReadonlySet<string> }): ImportPlan {
   const problems: ImportPlan["problems"] = [], grouped = new Map<string, number[]>();
-  if (catalog.recipes.some(recipe => same(recipe.name) === same(input.name))) problems.push({ line: null, message: `A recipe named "${input.name.trim()}" already exists. Change this name so the existing recipe isn't touched.` });
+  if (catalog.recipes.some(recipe => recipe.id !== updating?.id && same(recipe.name) === same(input.name))) problems.push({ line: null, message: `A recipe named "${input.name.trim()}" already exists. Change this name so the existing recipe isn't touched.` });
   input.lines.forEach((line, index) => {
     if (!resolveTarget(line.target, catalog)) problems.push({ line: index, message: `"${line.source}" was matched to something that no longer exists. Pick it again.` });
+    else if (line.target.kind === "recipe" && updating?.loops.has(line.target.id)) problems.push({ line: index, message: line.target.id === updating.id ? "A recipe can't be an ingredient of itself. Pick something else." : `${resolveTarget(line.target, catalog)!.name} is made with this recipe, so it can't go in it. Pick something else.` });
     else if (line.target.kind === "new" && catalog.items.some(item => same(item.name) === same((line.target as { name: string }).name))) problems.push({ line: index, message: `${line.target.name} is already in your ingredients. Pick it from the list instead.` });
     else {
       const wrong = unitProblem(line.unit, line.target, catalog);

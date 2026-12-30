@@ -21,11 +21,24 @@ A copied chat can hold several recipes. The last one is opened, and the others c
 | Listed twice | A recipe holds an ingredient once. Repeats are added up, and the prep note keeps the split as percentages, which stay right when the recipe is scaled. |
 | Allergens | Points out an allergen the recipe lists that no matched ingredient carries, and the reverse for the Big 9. It never clears a tag. |
 | Yield | Points out a weight or volume yield larger than everything that went in. |
-| Name | A name already in use must be changed. An existing recipe is never overwritten. |
+| Name | A name already in use must be changed. To change the recipe that has it, use **Update that recipe instead**. |
 
 A new ingredient is added with no price, allergen or diet tags, so its recipe shows an estimate until it has a price, and Cleanup lists it for a label check.
 
 Saving is one transaction and runs every check again. The changelog records new ingredients and lines left out. Confirmed wording is kept in `RecipeImportMatch`; merging duplicate ingredients moves it to the one that stays, and deleting an ingredient removes it.
+
+## Updating a recipe you already have
+
+Open the recipe and press **Paste an update** (`/recipes/import?update=<id>`), or paste as usual and press **Update that recipe instead** when the name is already in use. Paste the whole new version.
+
+- **Shown before saving:** each ingredient reads "Was 16 lb", "New to this recipe" or "No change", and changed boxes show what the recipe says now.
+- **Not in the paste:** ingredients the paste leaves out are listed as "Will be removed". **Keep it** leaves one as it is.
+- **Blank in the paste:** anything the paste doesn't mention stays, including prep notes, the method and carried-over notes. The recipe also keeps its name unless you change it.
+- **Yield:** converted to the recipe's own unit when it can be (4 gal becomes 512 fl oz), because the menu price and other recipes use that unit. A unit that breaks a recipe using this one is refused.
+- **Allergens:** tags set by hand stay unless unticked. The review says which allergens the update adds or takes off.
+- **Never touched:** lot code, menu price, hold life for labels, labor, diet, by-products, photo and where the recipe is used.
+
+The version goes up by one, and the history lists every change with the old method. If the recipe was changed after the paste was read, the save is refused.
 
 ## Better matches from ChatGPT
 
@@ -33,4 +46,4 @@ Saving is one transaction and runs every check again. The changelog records new 
 
 ## Code
 
-`lib/recipes/import-parse.ts` (reading), `import-match.ts` (matching), `import-plan.ts` (units, repeats; shared by the review and the save), `import-checks.ts` (allergens, yield), `import-save.ts` (transaction), `import-chatgpt.ts` (export and rules). Browser suite: `recipe-import`. The repository is public: keep real recipes out of the tests.
+`lib/recipes/import-parse.ts` (reading), `import-match.ts` (matching), `import-plan.ts` (units, repeats; shared by the review and the save), `import-checks.ts` (allergens, yield), `import-save.ts` (transaction), `import-changes.ts` (what an update changes; shared by the review and the save), `import-update.ts` (update transaction), `import-chatgpt.ts` (export and rules). Browser suites: `recipe-import`, `recipe-update`. The repository is public: keep real recipes out of the tests.
