@@ -14,6 +14,7 @@ export const suites = {
   "ticketed-dinner": "prep_workflow_test",
   "custom-menu-list": "prep_workflow_test",
   "custom-menu-dishes": "prep_workflow_test",
+  "custom-menu-recap": "prep_workflow_test",
   kitchen: "prep_workflow_test",
   "command-search": "prep_workflow_test",
   "page-frame": "prep_workflow_test",

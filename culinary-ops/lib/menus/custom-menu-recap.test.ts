@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { applyResults, difference, readRecap, recapNumbers, recapReady, recapSummary, relockDishes, type RecapDish } from "./custom-menu-recap";
+
+const dish = (id: string, data: Partial<RecapDish> = {}): RecapDish => ({ id, title: id, section: "Mains", expected: 10, price: 50, cost: 10, sold: null, sales: null, ...data });
+const input = (dishes: Record<string, { sold: string; sales: string }>, guests = "") => ({ guests, notes: " Busy night ", dishes });
+
+test("totals compare results with the projection", () => {
+  const n = recapNumbers([dish("Steak", { sold: 12 }), dish("Soup", { expected: 20, price: 10, cost: 2, sold: 15, sales: 140 })]);
+  assert.deepEqual(n.projected, { orders: 30, sales: 700, cost: 140, margin: 560, foodCost: 20 });
+  // 12 × $50, plus the reported $140 rather than 15 × $10.
+  assert.deepEqual([n.actual.orders, n.actual.sales, n.actual.cost, n.actual.margin], [27, 740, 150, 590]);
+});
+
+test("a dish with no count holds the totals back; zero does not", () => {
+  const n = recapNumbers([dish("Steak", { sold: 12 }), dish("Soup")]);
+  assert.equal(n.actual.sales, null); assert.equal(n.actual.orders, null); assert.deepEqual(n.waiting, ["Soup"]);
+  assert.equal(recapNumbers([dish("Steak", { sold: 12 }), dish("Soup", { sold: 0, price: null, cost: null })]).actual.sales, 600);
+});
+
+test("no price or an incomplete cost is named, never guessed; comped plates still cost", () => {
+  const n = recapNumbers([dish("Steak", { sold: 2, price: null }), dish("Soup", { sold: 3, cost: null })]);
+  assert.deepEqual([n.unpriced, n.uncosted, n.actual.sales, n.actual.cost], [["Steak"], ["Soup"], null, null]);
+  assert.deepEqual(recapNumbers([dish("Steak", { sold: 2, sales: 0 })]).rows[0].actual, { orders: 2, sales: 0, cost: 20, margin: -20, foodCost: null });
+});
+
+test("typed results are checked before they're stored", () => {
+  const ok = applyResults([dish("a"), dish("b", { sold: 4 })], input({ a: { sold: "1,200", sales: "$5,000.50" } }, "90"));
+  assert.ok(ok.ok); assert.deepEqual([ok.dishes[0].sold, ok.dishes[0].sales, ok.dishes[1].sold, ok.guests, ok.notes], [1200, 5000.5, 4, 90, "Busy night"]);
+  assert.equal(applyResults([dish("a")], input({ a: { sold: "-1", sales: "" } })).ok, false);
+  assert.equal(applyResults([dish("a")], input({ a: { sold: "ten", sales: "" } })).ok, false);
+  assert.equal(applyResults([dish("a")], input({ a: { sold: "", sales: "40" } })).ok, false);
+  assert.equal(applyResults([dish("a")], input({}, "4.5")).ok, false);
+});
+
+test("relocking takes new costs, keeps counts, and keeps a sold dish that left the menu", () => {
+  const out = relockDishes([dish("a", { sold: 3 }), dish("gone", { sold: 2 }), dish("unsold", { sold: 0 })], [dish("a", { cost: 12 }), dish("new")]);
+  assert.deepEqual(out.map((d) => [d.id, d.cost, d.sold]), [["a", 12, 3], ["new", 10, null], ["gone", 10, 2]]);
+});
+
+test("differences carry their sign, and a rounded nothing is zero", () => {
+  assert.equal(difference(12, 10, "count"), "+2"); assert.equal(difference(90, 100, "money"), "−$10");
+  assert.equal(difference(100.2, 100, "money"), "$0"); assert.equal(difference(24, 25.7, "points"), "−1.7 pts"); assert.equal(difference(null, 1, "count"), null);
+});
+
+test("the summary states results and waits for the counts", () => {
+  const dishes = [dish("Steak", { sold: 14 }), dish("Soup", { sold: 5 })];
+  assert.deepEqual(recapSummary({ dishes, targetFcp: 25, guests: 10 }), [
+    "Sales were $950, $50 (5.0%) under projection.", "10 guests, $95.00 a guest in food sales.", "Food cost was 20.0%, 5.0 points under the 25% target.",
+    "Steak sold the most: 14, against 10 projected.", "Steak beat its projected margin by the most: $160.", "Soup fell furthest short: $200 under its projected margin.",
+  ]);
+  assert.deepEqual(recapSummary({ dishes: [dish("Steak", { sold: 14 }), dish("Soup")], targetFcp: 25, guests: null }), []);
+});
+
+test("results open on the day, for à la carte menus", () => {
+  const now = new Date("2027-01-01T03:00:00Z"); // still New Year's Eve in Chicago
+  const menu = { style: "A_LA_CARTE", status: "CONFIRMED", date: new Date("2026-12-31T00:00:00Z") };
+  assert.equal(recapReady(menu, now), true); assert.equal(recapReady({ ...menu, date: new Date("2027-01-01T00:00:00Z") }, now), false);
+  assert.equal(recapReady({ ...menu, style: "TICKETED" }, now), false); assert.equal(recapReady({ ...menu, date: null }, now), false); assert.equal(recapReady({ ...menu, date: null, status: "COMPLETE" }, now), true);
+  assert.equal(readRecap(null), null); assert.equal(readRecap({ version: 9 }), null);
+});

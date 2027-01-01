@@ -108,6 +108,28 @@ make the file to send.
 
 The kitchen / client copy contains no dollar amounts.
 
+## After the event: the recap
+
+An à la carte menu dated today or earlier (or marked Complete) gets an **Enter results** button. Type
+what each dish sold, from the Toast item sales report. Nothing is imported from Toast.
+
+- **Sold**: plates sold. Blank means not entered yet; type 0 for a dish that sold none. The totals
+  wait until every dish has a count.
+- **Net sales** (optional): use Toast's figure when there were comps or discounts. Left blank, sales
+  are sold × menu price.
+- **Guests served** and **notes for the team** are optional. The notes print; the menu's internal
+  notes never do.
+
+The first save **locks the projection**: expected orders, prices and plate costs as they stood. Later
+invoices and menu edits don't change a recap. **Update from menu** relocks on purpose, for example
+after fixing a recipe cost, and keeps the counts already entered.
+
+The recap prints to one document for the executive team: sales, gross margin, food cost and orders
+against projection, then every dish. Food cost is *recipe* cost (sold × plate cost), not a count of
+what was bought, wasted or comped off the books. Labor is not included.
+
+Per-guest and ticketed events use the reconciliation on a linked Event Proposal instead.
+
 ## Calculations
 
 - Dish amount = guests × portion, or the fixed total; converted to the recipe's
@@ -129,7 +151,8 @@ Everyone signed in can view and print. Managers and admins create, edit,
 duplicate and delete; these writes check the account's current role in the
 database.
 
-Apply migration `20261228000000_custom_menu_section_order` (the chef's own
+Apply migration `20270101000000_custom_menu_recap` (results after the event; additive, empty means
+none yet). Earlier: `20261228000000_custom_menu_section_order` (the chef's own
 section order; additive, empty means course order). Earlier: `20261226000000_custom_menu_ticketed` (how each dish is sold on
 a ticketed dinner; additive). Earlier: `20261209000000_custom_menu_a_la_carte` (menu style, plus
 menu price and expected orders on dishes; additive, existing menus stay per

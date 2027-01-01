@@ -51,6 +51,7 @@ export default async function CustomMenusPage({ searchParams }: { searchParams: 
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-data">
               <Link href={`/custom-menus/${menu.id}/packet`} className="underline">Full packet (with costing)</Link>
               <Link href={`/custom-menus/${menu.id}/packet?copy=kitchen`} className="underline">Kitchen / client copy</Link>
+              {menu.recap != null && <Link href={`/custom-menus/${menu.id}/recap`} className="underline">Recap</Link>}
             </div>
             {past && canEdit && <form action={markCustomMenuComplete} className="mt-4 border-t border-hairline pt-3">
               <input type="hidden" name="id" value={menu.id} />
