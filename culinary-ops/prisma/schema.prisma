@@ -534,6 +534,7 @@ model CustomMenu {
   notes         String? // internal planning notes; costed copy only
   serviceNotes  String? // prints on both copies
   sectionOrder  String[]         @default([]) // the chef's own section order; empty = course order
+  recap         Json? // results against the locked projection (lib/menus/custom-menu-recap.ts); null = none yet
   items         CustomMenuItem[]
   events        Event[]
   proposals     EventProposal[]

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser, hasRole } from "@/lib/auth/session";
 import { getVenues } from "@/lib/venues/venue";
 import { buildCustomMenuPlan, describeQuantity, formatMenuDate, ISSUE_TEXT, menuStyle, rowAllergenKeys, STYLE_TEXT, CUSTOM_MENU_STYLES } from "@/lib/menus/custom-menu";
+import { readRecap, recapReady } from "@/lib/menus/custom-menu-recap";
 import { dishValues } from "@/lib/menus/custom-menu-dish";
 import { loadCustomMenu, loadCustomMenuIngredients } from "@/lib/menus/custom-menu-data";
 import { buildRecipeTree } from "@/components/RecipeBuild";
@@ -29,6 +30,7 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
   const canEdit = hasRole(user, "MANAGER");
   const plan = buildCustomMenuPlan(menu, menu.items, recipes);
   const aLaCarte = plan.aLaCarte, ticket = plan.ticket, style = menuStyle(menu.style);
+  const hasRecap = readRecap(menu.recap) != null;
   const tree = buildRecipeTree(recipes);
   const missingFor = await loadLikelyMissing(plan.rows);
   const recipeOptions = recipes.map((r) => ({ id: r.id, name: r.name, prodCode: r.prodCode, yieldQty: r.yieldQty, yieldUnit: r.yieldUnit }));
@@ -66,6 +68,7 @@ export default async function CustomMenuWorkspace({ params }: { params: Promise<
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap gap-2">
         <LinkButton href={`/custom-menus/${id}/packet`} variant="secondary">Print packet with costing</LinkButton>
+        {(hasRecap || (canEdit && recapReady(menu) && plan.rows.length > 0)) && <LinkButton href={`/custom-menus/${id}/recap`} variant="secondary">{hasRecap ? "View recap" : "Enter results"}</LinkButton>}
         {canEdit && <form action={proposeMenu}><input type="hidden" name="id" value={id} /><Button type="submit" variant="secondary">Propose this event</Button></form>}
       </div>
       {canEdit && <form action={setCustomMenuStyle} className="inline-flex max-w-full overflow-x-auto rounded-[9px] bg-control p-[3px]" aria-label="How this menu is sold">
