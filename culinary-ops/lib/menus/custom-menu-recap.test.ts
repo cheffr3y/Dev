@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyResults, difference, readRecap, recapNumbers, recapReady, recapSummary, relockDishes, type RecapDish } from "./custom-menu-recap";
+import { applyResults, difference, readRecap, recapNumbers, recapReady, recapSummary, relockDishes, type ExtraInput, type RecapDish } from "./custom-menu-recap";
 
 const dish = (id: string, data: Partial<RecapDish> = {}): RecapDish => ({ id, title: id, section: "Mains", expected: 10, price: 50, cost: 10, sold: null, sales: null, ...data });
-const input = (dishes: Record<string, { sold: string; sales: string }>, guests = "") => ({ guests, notes: " Busy night ", dishes });
+const input = (dishes: Record<string, { sold: string; sales: string }>, guests = "") => ({ guests, notes: " Busy night ", dishes, extras: [] as ExtraInput[] });
 
 test("totals compare results with the projection", () => {
   const n = recapNumbers([dish("Steak", { sold: 12 }), dish("Soup", { expected: 20, price: 10, cost: 2, sold: 15, sales: 140 })]);
@@ -58,4 +58,30 @@ test("results open on the day, for à la carte menus", () => {
   assert.equal(recapReady(menu, now), true); assert.equal(recapReady({ ...menu, date: new Date("2027-01-01T00:00:00Z") }, now), false);
   assert.equal(recapReady({ ...menu, style: "TICKETED" }, now), false); assert.equal(recapReady({ ...menu, date: null }, now), false); assert.equal(recapReady({ ...menu, date: null, status: "COMPLETE" }, now), true);
   assert.equal(readRecap(null), null); assert.equal(readRecap({ version: 9 }), null);
+});
+
+const extra = (title: string, data: Partial<ExtraInput> = {}): ExtraInput => ({ title, price: "8", cost: "2", sold: "5", sales: "", ...data });
+const withExtras = (extras: ExtraInput[], dishes = [dish("Steak", { sold: 10 })]) => applyResults(dishes, { ...input({}), extras });
+
+test("added items count toward results but never the projection", () => {
+  const out = withExtras([extra("Fries"), extra("", { price: "", cost: "", sold: " " })]); assert.ok(out.ok);
+  assert.deepEqual(out.dishes.map((d) => [d.title, d.extra]), [["Steak", undefined], ["Fries", true]]);
+  const n = recapNumbers(out.dishes);
+  assert.deepEqual([n.projected.orders, n.projected.sales], [10, 500]); assert.deepEqual([n.actual.orders, n.actual.sales, n.actual.cost, n.actual.margin], [15, 540, 110, 430]);
+  // Saving again replaces the list, so a removed row is gone; relocking keeps it.
+  const again = applyResults(out.dishes, input({})); assert.ok(again.ok); assert.deepEqual(again.dishes.map((d) => d.title), ["Steak"]);
+  assert.deepEqual(relockDishes(out.dishes, [dish("Steak")]).map((d) => d.title), ["Steak", "Fries"]);
+});
+
+test("an added item with no cost counts in sales only, and is named", () => {
+  const out = withExtras([extra("Flatbread", { cost: "" })]); assert.ok(out.ok);
+  const n = recapNumbers(out.dishes);
+  assert.deepEqual([n.actual.sales, n.actual.margin, n.actual.foodCost, n.uncosted, n.leftOut.map((d) => d.title)], [540, 400, 20, [], ["Flatbread"]]);
+  const said = recapSummary({ dishes: out.dishes, targetFcp: 25, guests: null }).join(" ");
+  assert.match(said, /Items added that night brought in \$40: Flatbread \(5\)\./); assert.match(said, /leave out Flatbread \(\$40 in sales\), which has no plate cost/);
+});
+
+test("a started added item needs a name, a count and a price or sales", () => {
+  for (const line of [extra(" "), extra("Fries", { sold: "" }), extra("Fries", { price: "" }), extra("Fries", { cost: "x" })]) assert.equal(withExtras([line]).ok, false);
+  assert.equal(withExtras([extra("Fries", { price: "", sales: "36" })]).ok, true);
 });

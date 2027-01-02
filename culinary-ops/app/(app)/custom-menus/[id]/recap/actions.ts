@@ -12,6 +12,7 @@ const text = z.string().max(20);
 const schema = z.object({
   id: z.string().min(1).max(100), savedAt: z.string().max(40).nullable(), relock: z.boolean(),
   guests: text, notes: z.string().max(5000), dishes: z.record(z.string().max(100), z.object({ sold: text, sales: text })),
+  extras: z.array(z.object({ title: z.string().max(200), price: text, cost: text, sold: text, sales: text })).max(100),
 });
 
 /** The first save locks the projection; later ones change only the results, unless asked to relock. */

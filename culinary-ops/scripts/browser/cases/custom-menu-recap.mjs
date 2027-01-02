@@ -48,8 +48,21 @@ try {
   await db.item.update({ where: { id: items[2] }, data: { unitCost: 20 } }); await db.customMenuItem.updateMany({ where: { customMenuId: menu.id, menuTitle: "Bisque" }, data: { expectedOrders: 1 } });
   await staff.goto(`${url}/recap`); const seen = staff.locator("dl[aria-label='Results']"); await seen.getByText("$3,134", { exact: true }).waitFor(); assert.match(await seen.innerText(), /Projected 114/);
   assert.equal(await staff.getByText("Edit results and notes").count(), 0);
-  await page.emulateMedia({ media: "print" }); await page.pdf({ path: "/tmp/custom-menu-recap.pdf", format: "Letter", margin: { top: "0.5in", bottom: "0.5in", left: "0.5in", right: "0.5in" } }); await page.emulateMedia({ media: "screen" });
   await page.screenshot({ path: "/tmp/custom-menu-recap.png", fullPage: true });
+
+  // Items that came up that night: on the recap, never in the recipe or ingredient lists.
+  const counts = async () => [await db.recipe.count(), await db.item.count(), await db.customMenuItem.count({ where: { customMenuId: menu.id } })], before = await counts();
+  const added = (index, label) => page.getByLabel(`Added item ${index}: ${label}`, { exact: true });
+  await page.getByText("Edit results and notes").click(); await page.getByRole("button", { name: "Add an item" }).click();
+  await added(1, "item").fill("Side of fries"); await added(1, "price").fill("8"); await added(1, "plate cost").fill("1.50"); await added(1, "sold").fill("10");
+  await page.getByRole("button", { name: "Add an item" }).click(); await added(2, "item").fill("Flatbread"); await added(2, "price").fill("16"); await save();
+  await page.getByText("Flatbread needs how many sold, or remove its row.").waitFor(); assert.equal(await added(1, "item").inputValue(), "Side of fries");
+  await added(2, "sold").fill("5"); await page.screenshot({ path: "/tmp/custom-menu-results.png", fullPage: true }); await save();
+  // Sales 4,174 + 80 + 80. Margin 3,134 + 65: the flatbread has no cost, so it stays out. The projection doesn't move.
+  await results.getByText("$4,334", { exact: true }).waitFor(); await results.getByText("$3,199", { exact: true }).waitFor(); assert.match(await results.innerText(), /Projected 114/);
+  await page.getByText(/leave out Flatbread \(\$80 in sales\)/).waitFor(); assert.deepEqual(await counts(), before);
+  await page.getByText("Edit results and notes").click(); await page.getByRole("button", { name: "Remove Flatbread" }).click(); await page.getByRole("button", { name: "Remove Side of fries" }).click(); await save();
+  await results.getByText("$4,174", { exact: true }).waitFor();
 
   // A page left open can't overwrite newer results.
   const stale = await open("admin@local.test"); await stale.goto(`${url}/recap`);
@@ -57,6 +70,17 @@ try {
   await results.getByText("$2,674", { exact: true }).waitFor(); assert.match(await results.innerText(), /Projected 87/);
   await stale.getByText("Edit results and notes").click(); await stale.getByRole("button", { name: "Save results" }).click(); await stale.getByText(/Someone else saved results/).waitFor();
   await page.goto(url); await page.getByRole("link", { name: "View recap" }).waitFor();
+
+  // A full menu with added items and a note still prints on one sheet.
+  const names = ["A5 Miyazaki Wagyu", "Lobster Bisque", "Toasted Butternut Ravioli", "Shrimp Cocktail", "Beef Tenderloin Tartare", "Kusshi Oysters", "Poached Halibut", "Lobster Cappelletti", "Beef Tenderloin", "Steak Frites", "Ratatouille"];
+  const extras = ["Side of fries", "Chocolate torte", "Margherita flatbread", "Kids pasta", "Extra bread"];
+  const at = new Date().toISOString(), full = { version: 1, lockedAt: at, savedAt: at, savedBy: "Admin", targetFcp: 25, guests: 96, notes: "Sample data. Ran out of halibut at 9:30.\nSell more starters by the glass pairing next year, and prep flatbread dough ahead.", dishes: [
+    ...names.map((title, i) => ({ id: `d${i}`, title, section: i < 6 ? "Starters" : "Mains", expected: 20, price: 30, cost: 8, sold: 16 + i, sales: null })),
+    ...extras.map((title, i) => ({ id: `extra-${i}`, title, section: "Added that night", expected: null, price: 12, cost: i ? null : 2, sold: 6 + i, sales: null, extra: true }))] };
+  await db.customMenu.update({ where: { id: later.id }, data: { name: "Sample event", recap: full } });
+  await page.goto(`${base}/custom-menus/${later.id}/recap`); await results.waitFor(); await page.emulateMedia({ media: "print" });
+  const pdf = await page.pdf({ path: "/tmp/custom-menu-recap.pdf", format: "Letter", margin: { top: "0.5in", bottom: "0.5in", left: "0.5in", right: "0.5in" } });
+  assert.equal((pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) ?? []).length, 1, "one page");
   console.log("Custom menu recap: results against a locked projection, errors keep typing, stale saves refused, staff read only.");
 } finally {
   await db.customMenu.deleteMany({ where: { id: { in: menus } } }).catch(() => {});

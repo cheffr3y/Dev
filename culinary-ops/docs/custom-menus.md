@@ -117,6 +117,10 @@ what each dish sold, from the Toast item sales report. Nothing is imported from 
   wait until every dish has a count.
 - **Net sales** (optional): use Toast's figure when there were comps or discounts. Left blank, sales
   are sold × menu price.
+- **Added that night**: anything that sold but wasn't on the menu (a side of fries, a dessert). Give
+  it a name, a count and a price or net sales. It is stored in the recap only: no recipe, ingredient
+  or menu line is created, and the projection doesn't change. Plate cost is optional; without it the
+  item counts in sales but is left out of food cost and margin, and the recap says so.
 - **Guests served** and **notes for the team** are optional. The notes print; the menu's internal
   notes never do.
 
