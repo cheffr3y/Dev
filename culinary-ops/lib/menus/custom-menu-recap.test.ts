@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyResults, difference, readRecap, recapNumbers, recapReady, recapSummary, relockDishes, type ExtraInput, type RecapDish } from "./custom-menu-recap";
+import { applyResults, difference, marginGaps, readRecap, recapNumbers, recapReady, recapSummary, relockDishes, soldPoints, type ExtraInput, type RecapDish } from "./custom-menu-recap";
 
 const dish = (id: string, data: Partial<RecapDish> = {}): RecapDish => ({ id, title: id, section: "Mains", expected: 10, price: 50, cost: 10, sold: null, sales: null, ...data });
 const input = (dishes: Record<string, { sold: string; sales: string }>, guests = "") => ({ guests, notes: " Busy night ", dishes, extras: [] as ExtraInput[] });
@@ -84,4 +84,14 @@ test("an added item with no cost counts in sales only, and is named", () => {
 test("a started added item needs a name, a count and a price or sales", () => {
   for (const line of [extra(" "), extra("Fries", { sold: "" }), extra("Fries", { price: "" }), extra("Fries", { cost: "x" })]) assert.equal(withExtras([line]).ok, false);
   assert.equal(withExtras([extra("Fries", { price: "", sales: "36" })]).ok, true);
+});
+
+test("the charts plot what sold, and the margin bars add up to the headline difference", () => {
+  const n = recapNumbers([dish("Steak", { sold: 12 }), dish("Soup", { sold: 5, sales: 200 }), dish("Cake", { sold: 0 }), dish("Fries", { expected: null, sold: 4, cost: null, extra: true })]);
+  const { points, averageSold, averageMargin } = soldPoints(n.rows, 22);
+  assert.deepEqual(points.map((p) => [p.title, p.sold, p.margin, p.over]), [["Steak", 12, 40, false], ["Soup", 5, 30, true]]);
+  assert.equal(averageSold, 8.5); assert.equal(averageMargin, 630 / 17);
+  const gaps = marginGaps(n.rows); assert.deepEqual(gaps.bars.map((b) => [b.title, b.gap]), [["Steak", 80], ["Soup", -250], ["Cake", -400]]);
+  assert.equal(gaps.total, n.actual.margin! - n.projected.margin!);
+  const short = marginGaps(n.rows, 2); assert.deepEqual(short.bars.map((b) => [b.title, b.gap]), [["Cake", -400], ["2 smaller dishes", -170]]);
 });

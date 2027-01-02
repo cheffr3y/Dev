@@ -9,6 +9,7 @@ import { loadCustomMenu } from "@/lib/menus/custom-menu-data";
 import { difference, projectedDishes, readRecap, recapNumbers, recapReady, recapSummary, wholeDollars, type EventRecap } from "@/lib/menus/custom-menu-recap";
 import { num, pct } from "@/lib/recipes/costing";
 import styles from "../packet/packet.module.css";
+import { RecapCharts } from "./RecapCharts";
 import { ResultsForm } from "./ResultsForm";
 
 const stamp = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Chicago" });
@@ -45,6 +46,8 @@ export default async function CustomMenuRecap({ params }: { params: Promise<{ id
 function RecapSheet({ recap, numbers, name, context }: { recap: EventRecap; numbers: ReturnType<typeof recapNumbers>; name: string; context: string }) {
   const { rows, projected, actual } = numbers, summary = recapSummary(recap);
   const against = (shown: string, gap: string | null) => `Projected ${shown}${gap ? ` (${gap})` : ""}`;
+  // A half-entered night would draw a false picture, and two dishes need no chart.
+  const charts = actual.margin != null && projected.margin != null && rows.filter((row) => (row.sold ?? 0) > 0).length > 2;
   const sections = [...new Set(rows.map((row) => row.section))];
   return <div className={`recipe-print mx-auto max-w-[8.5in] ${styles.packet}`}>
     <section className={styles.sheet} aria-labelledby="recap-title">
@@ -61,6 +64,8 @@ function RecapSheet({ recap, numbers, name, context }: { recap: EventRecap; numb
       </dl>
       {summary.length > 0 && <ul aria-label="Summary" className="mt-4 list-disc gap-x-8 space-y-1 pl-5 text-sm sm:columns-2 print:mt-3 print:columns-2 print:space-y-0.5 print:text-[12px]">{summary.map((line) => <li key={line} className="break-inside-avoid">{line}</li>)}</ul>}
       {recap.notes && <p className="mt-4 whitespace-pre-line text-sm print:mt-3"><strong>Notes:</strong> {recap.notes}</p>}
+      {charts && <RecapCharts rows={rows} target={recap.targetFcp} />}
+      {charts && <h2 className="mt-6 text-base font-semibold text-ink print:mt-0 print:break-before-page">Every dish<span className="hidden font-normal text-zinc-600 print:inline"> · {name}</span></h2>}
       <div className={styles.tableWrap}>
         <table className={`${styles.table} ${styles.tight}`} aria-label="Results by dish">
           <thead>

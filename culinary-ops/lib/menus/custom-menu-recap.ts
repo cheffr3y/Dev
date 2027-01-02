@@ -141,6 +141,23 @@ export function recapNumbers(dishes: RecapDish[]) {
   };
 }
 
+/** Dishes that sold and are fully costed, for the sold-against-earned chart. Averages are over these dishes. */
+export function soldPoints(rows: RecapRow[], target: number) {
+  const points = rows.flatMap((row) => (row.sold && row.actual.margin != null
+    ? [{ id: row.id, title: row.title, sold: row.sold, margin: row.actual.margin / row.sold, over: (row.actual.foodCost ?? Infinity) > target }] : []));
+  const plates = points.reduce((total, point) => total + point.sold, 0);
+  return { points, averageSold: points.length ? plates / points.length : 0, averageMargin: plates ? points.reduce((total, point) => total + point.margin * point.sold, 0) / plates : 0 };
+}
+
+/** Margin against projection by dish, best first. Past `most`, the smallest are added together so the bars still sum to the total. */
+export function marginGaps(rows: RecapRow[], most = 18) {
+  const all = rows.flatMap((row) => (row.actual.margin != null && row.projected.margin != null ? [{ id: row.id, title: row.title, gap: row.actual.margin - row.projected.margin }] : []));
+  const bySize = [...all].sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap)), rest = all.length > most ? bySize.slice(most - 1) : [];
+  const bars = (rest.length ? bySize.slice(0, most - 1) : all).sort((a, b) => b.gap - a.gap);
+  if (rest.length) bars.push({ id: "rest", title: `${rest.length} smaller dishes`, gap: rest.reduce((total, row) => total + row.gap, 0) });
+  return { bars, total: all.reduce((total, row) => total + row.gap, 0) };
+}
+
 const dollars = (value: number) => Math.abs(value).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 export const wholeDollars = (value: number | null) => (value == null ? "Not yet" : `${Math.round(value) < 0 ? "−" : ""}${dollars(value)}`);
 const plates = (value: number) => Number(value.toFixed(2)).toLocaleString("en-US");
