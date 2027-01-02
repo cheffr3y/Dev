@@ -62,6 +62,11 @@
     overflow: visible;
   }
 
+  /* The event recap: a full menu plus a few added items on one sheet. */
+  .tight :is(th, td) {
+    padding-block: 0.1rem;
+  }
+
   .table thead {
     display: table-header-group;
   }

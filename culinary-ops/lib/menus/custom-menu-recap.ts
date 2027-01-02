@@ -16,11 +16,13 @@ const dishSchema = z.object({
   cost: amount, // one plate; null unless it was fully costed
   sold: amount, // null = not entered, which is not the same as 0
   sales: amount, // net sales as reported; null = sold × price
+  extra: z.boolean().optional(), // sold that night without being on the menu; exists only in the recap
 });
 const recapSchema = z.object({
   version: z.literal(1), lockedAt: z.string(), savedAt: z.string(), savedBy: z.string().nullable(),
   targetFcp: z.number(), guests: amount, notes: z.string(), dishes: z.array(dishSchema),
 });
+export const EXTRA_SECTION = "Added that night";
 export type RecapDish = z.infer<typeof dishSchema>;
 export type EventRecap = z.infer<typeof recapSchema>;
 
@@ -43,13 +45,13 @@ export function projectedDishes(plan: Pick<CustomMenuPlan, "rows">): RecapDish[]
   }));
 }
 
-/** Relock on today's menu. Counts stay, and so does a dish that sold but has since left the menu. */
+/** Relock on today's menu. Counts stay, and so do added items and a dish that sold but has since left the menu. */
 export function relockDishes(locked: RecapDish[], fresh: RecapDish[]): RecapDish[] {
   const before = new Map(locked.map((dish) => [dish.id, dish]));
   const now = new Set(fresh.map((dish) => dish.id));
   return [
     ...fresh.map((dish) => ({ ...dish, sold: before.get(dish.id)?.sold ?? null, sales: before.get(dish.id)?.sales ?? null })),
-    ...locked.filter((dish) => !now.has(dish.id) && (dish.sold ?? 0) > 0),
+    ...locked.filter((dish) => !now.has(dish.id) && (dish.extra || (dish.sold ?? 0) > 0)),
   ];
 }
 
@@ -63,14 +65,36 @@ const typed = (label: string, whole = false) => z.string().trim().max(20).transf
   return value;
 });
 
-export type RecapInput = { guests: string; notes: string; dishes: Record<string, { sold: string; sales: string }> };
+export type ExtraInput = { title: string; price: string; cost: string; sold: string; sales: string };
+export type RecapInput = { guests: string; notes: string; dishes: Record<string, { sold: string; sales: string }>; extras: ExtraInput[] };
 
-/** Checks what was typed and puts it on the locked dishes. Dishes left out keep what they had. */
+/** Items added that night. An empty row is skipped; a started one needs a name, a count and what it sold for. */
+function readExtras(extras: ExtraInput[]): { ok: true; dishes: RecapDish[] } | { ok: false; error: string } {
+  const dishes: RecapDish[] = [];
+  for (const line of extras) {
+    const title = line.title.trim();
+    if (!title && ![line.price, line.cost, line.sold, line.sales].some((value) => value.trim())) continue;
+    if (!title) return { ok: false, error: "Name each added item, or remove its row." };
+    const values: Record<"price" | "cost" | "sold" | "sales", number | null> = { price: null, cost: null, sold: null, sales: null };
+    for (const [field, label] of [["price", "price"], ["cost", "plate cost"], ["sold", "sold"], ["sales", "net sales"]] as const) {
+      const value = typed(`${title}: ${label}`).safeParse(line[field]);
+      if (!value.success) return { ok: false, error: value.error.issues[0].message };
+      values[field] = value.data;
+    }
+    if (!values.sold) return { ok: false, error: `${title} needs how many sold, or remove its row.` };
+    if (values.price == null && values.sales == null) return { ok: false, error: `${title} needs a price or net sales.` };
+    dishes.push({ id: `extra-${dishes.length + 1}`, title, section: EXTRA_SECTION, expected: null, ...values, extra: true });
+  }
+  return { ok: true, dishes };
+}
+
+/** Checks what was typed and puts it on the locked dishes. Dishes left out keep what they had; added items are replaced by the list sent. */
 export function applyResults(dishes: RecapDish[], input: RecapInput): { ok: true; guests: number | null; notes: string; dishes: RecapDish[] } | { ok: false; error: string } {
   const guests = typed("Guests served", true).safeParse(input.guests);
   if (!guests.success) return { ok: false, error: guests.error.issues[0].message };
   const out: RecapDish[] = [];
   for (const dish of dishes) {
+    if (dish.extra) continue;
     const line = input.dishes[dish.id];
     if (!line) { out.push(dish); continue; }
     const sold = typed(`${dish.title}: sold`).safeParse(line.sold), sales = typed(`${dish.title}: net sales`).safeParse(line.sales);
@@ -79,6 +103,9 @@ export function applyResults(dishes: RecapDish[], input: RecapInput): { ok: true
     if (sales.data && !sold.data) return { ok: false, error: `${dish.title} has sales but no plates sold. Enter how many sold.` };
     out.push({ ...dish, sold: sold.data, sales: sales.data });
   }
+  const extras = readExtras(input.extras);
+  if (!extras.ok) return extras;
+  out.push(...extras.dishes);
   return { ok: true, guests: guests.data, notes: input.notes.trim(), dishes: out };
 }
 
@@ -100,13 +127,17 @@ export function recapNumbers(dishes: RecapDish[]) {
   }));
   // The same sums as the menu page, so the projection here is the one the chef saw there.
   const plan = eventNumbers(dishes.map((dish) => ({ orders: dish.expected, price: dish.price, cost: dish.cost })));
+  // A side of fries nobody costed shouldn't blank the night's food cost. It counts in sales, stays out
+  // of food cost and margin on both sides of the sum, and is named. Menu dishes get no such pass.
+  const leftOut = rows.filter((row) => row.extra && row.cost == null && (row.sold ?? 0) > 0), costed = rows.filter((row) => !leftOut.includes(row));
+  const earned = totals(null, sum(costed.map((row) => row.actual.sales)), sum(costed.map((row) => row.actual.cost)));
   return {
-    rows,
+    rows, leftOut,
     projected: { orders: plan.orders, sales: plan.sales, cost: plan.cost, margin: plan.margin, foodCost: plan.foodCost } as RecapTotals,
-    actual: totals(sum(rows.map((row) => row.actual.orders)), sum(rows.map((row) => row.actual.sales)), sum(rows.map((row) => row.actual.cost))),
+    actual: { ...earned, orders: sum(rows.map((row) => row.actual.orders)), sales: sum(rows.map((row) => row.actual.sales)) } as RecapTotals,
     waiting: rows.filter((row) => row.sold == null).map((row) => row.title),
     unpriced: rows.filter((row) => (row.sold ?? 0) > 0 && row.actual.sales == null).map((row) => row.title),
-    uncosted: rows.filter((row) => ((row.sold ?? 0) > 0 || (row.expected ?? 0) > 0) && row.cost == null).map((row) => row.title),
+    uncosted: rows.filter((row) => !row.extra && ((row.sold ?? 0) > 0 || (row.expected ?? 0) > 0) && row.cost == null).map((row) => row.title),
   };
 }
 
@@ -125,7 +156,7 @@ export function difference(actual: number | null, projected: number | null, kind
 
 /** The result in a few plain sentences. Only facts the numbers hold: no reasons, which are the chef's to add. */
 export function recapSummary(recap: Pick<EventRecap, "dishes" | "targetFcp" | "guests">): string[] {
-  const { rows, projected, actual } = recapNumbers(recap.dishes);
+  const { rows, projected, actual, leftOut } = recapNumbers(recap.dishes);
   const lines: string[] = [];
   if (actual.sales != null) {
     const gap = projected.sales == null ? null : actual.sales - projected.sales;
@@ -134,14 +165,17 @@ export function recapSummary(recap: Pick<EventRecap, "dishes" | "targetFcp" | "g
       : `Sales were ${wholeDollars(actual.sales)}, ${dollars(gap)} (${Math.abs(gap / projected.sales! * 100).toFixed(1)}%) ${gap > 0 ? "over" : "under"} projection.`);
     if (recap.guests) lines.push(`${plates(recap.guests)} guests, ${(actual.sales / recap.guests).toLocaleString("en-US", { style: "currency", currency: "USD" })} a guest in food sales.`);
   }
+  const extras = rows.filter((row) => row.extra), extraSales = sum(extras.map((row) => row.actual.sales));
+  if (extras.length && extraSales != null) lines.push(`Items added that night brought in ${wholeDollars(extraSales)}: ${extras.map((row) => `${row.title} (${plates(row.sold ?? 0)})`).join(", ")}.`);
   if (actual.foodCost != null) {
     const gap = Number((actual.foodCost - recap.targetFcp).toFixed(1));
     lines.push(`Food cost was ${actual.foodCost.toFixed(1)}%, ${gap === 0 ? "on" : `${Math.abs(gap).toFixed(1)} points ${gap > 0 ? "over" : "under"}`} the ${Number(recap.targetFcp.toFixed(1))}% target.`);
   }
+  if (leftOut.length && actual.foodCost != null) lines.push(`Food cost and gross margin leave out ${leftOut.map((row) => row.title).join(", ")} (${wholeDollars(sum(leftOut.map((row) => row.actual.sales)))} in sales), which ${leftOut.length === 1 ? "has" : "have"} no plate cost.`);
   if (rows.length < 2 || rows.some((row) => row.sold == null)) return lines;
   const top = Math.max(...rows.map((row) => row.sold!)), best = rows.filter((row) => row.sold === top);
-  if (top > 0 && best.length === 1) lines.push(`${best[0].title} sold the most: ${plates(top)}, against ${plates(best[0].expected ?? 0)} projected.`);
-  const moved = rows.filter((row) => row.actual.margin != null && row.projected.margin != null)
+  if (top > 0 && best.length === 1) lines.push(`${best[0].title} sold the most: ${plates(top)}, ${best[0].extra ? "and it wasn’t on the menu" : `against ${plates(best[0].expected ?? 0)} projected`}.`);
+  const moved = rows.filter((row) => !row.extra && row.actual.margin != null && row.projected.margin != null)
     .map((row) => ({ title: row.title, gap: row.actual.margin! - row.projected.margin! })).sort((a, b) => b.gap - a.gap);
   const up = moved[0], down = moved.at(-1);
   if (up && Math.round(up.gap) > 0) lines.push(`${up.title} beat its projected margin by the most: ${dollars(up.gap)}.`);
