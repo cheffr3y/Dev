@@ -128,8 +128,9 @@ The first save **locks the projection**: expected orders, prices and plate costs
 invoices and menu edits don't change a recap. **Update from menu** relocks on purpose, for example
 after fixing a recipe cost, and keeps the counts already entered.
 
-The recap prints to one document for the executive team: sales, gross margin, food cost and orders
-against projection, then every dish. Food cost is *recipe* cost (sold × plate cost), not a count of
+The recap prints to one document for the executive team. Page one has sales, gross margin, food cost
+and orders against projection, a summary, and two charts: what sold against what it earned, and where
+margin beat or missed projection. Page two lists every dish. The charts wait until every dish has a count. Food cost is *recipe* cost (sold × plate cost), not a count of
 what was bought, wasted or comped off the books. Labor is not included.
 
 Per-guest and ticketed events use the reconciliation on a linked Event Proposal instead.

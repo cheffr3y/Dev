@@ -71,16 +71,19 @@ try {
   await stale.getByText("Edit results and notes").click(); await stale.getByRole("button", { name: "Save results" }).click(); await stale.getByText(/Someone else saved results/).waitFor();
   await page.goto(url); await page.getByRole("link", { name: "View recap" }).waitFor();
 
-  // A full menu with added items and a note still prints on one sheet.
+  // A full menu with added items and a note: figures and charts on the first sheet, every dish on the second.
   const names = ["A5 Miyazaki Wagyu", "Lobster Bisque", "Toasted Butternut Ravioli", "Shrimp Cocktail", "Beef Tenderloin Tartare", "Kusshi Oysters", "Poached Halibut", "Lobster Cappelletti", "Beef Tenderloin", "Steak Frites", "Ratatouille"];
   const extras = ["Side of fries", "Chocolate torte", "Margherita flatbread", "Kids pasta", "Extra bread"];
   const at = new Date().toISOString(), full = { version: 1, lockedAt: at, savedAt: at, savedBy: "Admin", targetFcp: 25, guests: 96, notes: "Sample data. Ran out of halibut at 9:30.\nSell more starters by the glass pairing next year, and prep flatbread dough ahead.", dishes: [
-    ...names.map((title, i) => ({ id: `d${i}`, title, section: i < 6 ? "Starters" : "Mains", expected: 20, price: 30, cost: 8, sold: 16 + i, sales: null })),
+    ...names.map((title, i) => ({ id: `d${i}`, title, section: i < 6 ? "Starters" : "Mains", expected: [26, 28, 14, 18, 12, 12, 21, 30, 40, 34, 11][i], price: [22, 14, 22, 20, 30, 30, 48, 60, 45, 50, 32][i], cost: [6.47, 3.07, 3.08, 7.18, 5.57, 8.84, 11.68, 18.34, 10.05, 14.34, 3.09][i], sold: [31, 24, 16, 22, 9, 14, 17, 33, 46, 29, 12][i], sales: null })),
     ...extras.map((title, i) => ({ id: `extra-${i}`, title, section: "Added that night", expected: null, price: 12, cost: i ? null : 2, sold: 6 + i, sales: null, extra: true }))] };
   await db.customMenu.update({ where: { id: later.id }, data: { name: "Sample event", recap: full } });
   await page.goto(`${base}/custom-menus/${later.id}/recap`); await results.waitFor(); await page.emulateMedia({ media: "print" });
   const pdf = await page.pdf({ path: "/tmp/custom-menu-recap.pdf", format: "Letter", margin: { top: "0.5in", bottom: "0.5in", left: "0.5in", right: "0.5in" } });
-  assert.equal((pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) ?? []).length, 1, "one page");
+  assert.equal((pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) ?? []).length, 2, "two pages");
+  await page.getByRole("img", { name: /^Plates sold against margin a plate/ }).waitFor(); await page.getByRole("img", { name: /^Gross margin by dish/ }).waitFor();
+  await page.emulateMedia({ media: "screen" }); await page.screenshot({ path: "/tmp/custom-menu-recap-full.png", fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "no sideways scroll on a phone");
   console.log("Custom menu recap: results against a locked projection, errors keep typing, stale saves refused, staff read only.");
 } finally {
   await db.customMenu.deleteMany({ where: { id: { in: menus } } }).catch(() => {});
